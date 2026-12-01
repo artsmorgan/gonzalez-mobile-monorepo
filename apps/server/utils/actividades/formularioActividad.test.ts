@@ -30,7 +30,7 @@ test("le toca al día: diaria según vigencia y «cuando aplica» mientras esté
     assert.equal(leTocaAlDia({ frecuencia: diaria, fecha_inicio: "2026-12-01" }, new Date("2026-12-05T00:00:00.000Z")), true);
     assert.equal(leTocaAlDia({ frecuencia: diaria, fecha_inicio: "2026-12-10" }, "2026-12-05"), false);
     assert.equal(leTocaAlDia({ frecuencia: cuando, fecha_inicio: "2026-12-01", fecha_fin: null }, "2026-12-20"), true);
-    assert.equal(leTocaAlDia({ frecuencia: cuando, fecha_inicio: "2026-12-01", fecha_fin: "2026-12-10" }, "2026-12-20"), false);
+    assert.equal(leTocaAlDia({ frecuencia: JSON.stringify({ type: "on-demand", interval: 1, endType: "date", endDate: "2026-12-10" }), fecha_inicio: "2026-12-01", fecha_fin: "2026-12-10" }, "2026-12-20"), false);
 });
 
 test("los formularios conectados cumplen la actividad y el marcado a mano se rechaza", () => {
@@ -78,4 +78,12 @@ test("#240: la edición cambia el tipo solo si la app lo manda, el cumplimiento 
         assert.match(fs.readFileSync(path.resolve(server, `../mobile/screens/${f}Screen.tsx`), "utf8"), /contextoDeAccion\(\)/, f);
     }
     assert.match(fs.readFileSync(path.resolve(server, "../mobile/screens/CorporateVehiclesScreen.tsx"), "utf8"), /hora_accion: new Date\(horaAccion\)\.toISOString\(\)/);
+});
+
+test("«cuando aplica» creada sin fecha de fin (el servidor guarda fecha_fin = fecha_inicio) sigue vigente en los días siguientes; con fecha de fin, no", () => {
+    const sinFin = JSON.stringify({ type: "on-demand", interval: 1, endType: "never", title: "Cuando aplica" });
+    const conFin = JSON.stringify({ type: "on-demand", interval: 1, endType: "date", endDate: "2026-12-05", title: "Cuando aplica" });
+    assert.equal(leTocaAlDia({ frecuencia: sinFin, fecha_inicio: "2026-12-01", fecha_fin: "2026-12-01" }, "2026-12-10"), true);
+    assert.equal(leTocaAlDia({ frecuencia: conFin, fecha_inicio: "2026-12-01", fecha_fin: "2026-12-05" }, "2026-12-10"), false);
+    assert.equal(leTocaAlDia({ frecuencia: conFin, fecha_inicio: "2026-12-01", fecha_fin: "2026-12-05" }, "2026-12-05"), true);
 });

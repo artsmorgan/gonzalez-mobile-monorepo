@@ -55,7 +55,7 @@ describe("Frecuencia «Cuando aplica» (#229)", () => {
     it("el servidor: vigente → una fila abierta; fuera de vigencia → no se muestra ni queda pendiente; nunca «toca» por fecha", () => {
         const s = leer(server, "utils/createActivities.ts");
         assert.match(s, /const cuandoAplica = esCuandoAplica\(actividad\.frecuencia\);/);
-        assert.match(s, /is_today = cuandoAplica\s*\?\s*vigenteCuandoAplica\(fechaInicio, fechaMarca, fechaFin\)\s*:\s*validateDates\(/);
+        assert.match(s, /is_today = cuandoAplica\s*\?\s*vigenteCuandoAplica\(fechaInicio, fechaMarca, finVigenciaCuandoAplica\(actividad\.frecuencia, fechaFin\)\)\s*:\s*validateDates\(/);
         // La búsqueda/creación de la fila vive en `ensureEjecucion` (#240): para «cuando aplica» es la fila abierta de la plaza.
         assert.match(s, /ensureEjecucion\(req, \{[\s\S]*?cuandoAplica,/);
         assert.match(leer(server, "utils/actividades/ejecucion.ts"), /where: p\.cuandoAplica\s*\?\s*\{ actividad_puesto_id: p\.actividadPuestoId, plaza_id: p\.plazaId, marcada: false \}/);

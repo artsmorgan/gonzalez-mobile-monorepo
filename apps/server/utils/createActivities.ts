@@ -3,7 +3,7 @@ import { toZonedTime } from "date-fns-tz";
 import { callDynamicPrisma } from "./callDynamicPrisma";
 import { prisma } from "./prismaClient";
 import { actividadAplicaAlTurno, loadTiposTurnoByActividad } from "./actividadTipoTurno";
-import { esCuandoAplica, vigenteCuandoAplica } from "./frecuenciaCuandoAplica";
+import { esCuandoAplica, finVigenciaCuandoAplica, vigenteCuandoAplica } from "./frecuenciaCuandoAplica";
 import { validateDates } from "./actividadFrecuencia";
 import { ensureEjecucion } from "./actividades/ejecucion";
 
@@ -81,7 +81,7 @@ export async function getActivities(req: NextRequest, id: number) {
             // (sin marcar) a la vez: así se puede marcar cada vez que hace falta, sin arrastrar pendientes de turnos anteriores.
             const cuandoAplica = esCuandoAplica(actividad.frecuencia);
             is_today = cuandoAplica
-                ? vigenteCuandoAplica(fechaInicio, fechaMarca, fechaFin)
+                ? vigenteCuandoAplica(fechaInicio, fechaMarca, finVigenciaCuandoAplica(actividad.frecuencia, fechaFin))
                 : validateDates(fechaInicio, fechaMarca, actividad.frecuencia, fechaFin);
 
             let pendiente = false;

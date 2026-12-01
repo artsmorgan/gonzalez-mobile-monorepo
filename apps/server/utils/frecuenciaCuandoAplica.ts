@@ -36,3 +36,16 @@ export function vigenteCuandoAplica(inicio: Date, hoy: Date, fin?: Date | null):
     if (fin && !Number.isNaN(fin.getTime()) && dia(hoy) > dia(fin)) return false;
     return true;
 }
+
+/**
+ * Fin de vigencia de una actividad «cuando aplica». Al crear una actividad sin fecha de fin el servidor guarda `fecha_fin = fecha_inicio`, y con «Nunca termina»
+ * esa fecha no debe limitar nada: solo cuenta si la frecuencia termina en una fecha (`endType = "date"`).
+ */
+export function finVigenciaCuandoAplica(frecuencia: unknown, fechaFin: Date | null | undefined): Date | null {
+    try {
+        const cfg = typeof frecuencia === "string" ? JSON.parse(frecuencia) : frecuencia;
+        return cfg && typeof cfg === "object" && (cfg as { endType?: unknown }).endType === "date" ? fechaFin ?? null : null;
+    } catch {
+        return fechaFin ?? null;
+    }
+}
