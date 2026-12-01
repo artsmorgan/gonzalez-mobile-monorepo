@@ -290,8 +290,8 @@
     "id": "294f0f73-8c94-48c1-84dc-f121791f9f36",
     "name": "MonitoreApp",
     "created_at": "2026-12-01T00:00:00Z",
-    "title": "Permisos sin cerrar sesión, menú según Guardify y cambio de servidor sin perder pendientes",
-    "description": "Un permiso faltante ya no te saca de la sesión, el menú respeta tu rol de Guardify, el cambio de servidor espera a lo que tienes pendiente sin conexión y las actividades pueden ser «Cuando aplica».",
+    "title": "Permisos sin cerrar sesión, menú según Guardify, actividades de formulario y cambio de servidor sin perder pendientes",
+    "description": "Un permiso faltante ya no te saca de la sesión, el menú respeta tu rol de Guardify, las actividades pueden ser de un formulario o «Cuando aplica», el estado de permisos y mutuos se ve por color y el cambio de servidor espera a lo que tienes pendiente sin conexión.",
     "notas": [
       {
         "title": "Permisos sin cerrar la sesión",
@@ -308,6 +308,22 @@
       {
         "title": "Actividades «Cuando aplica»",
         "description": "Puedes crear actividades con la frecuencia «Cuando aplica»: se muestran en cada turno mientras estén vigentes y se pueden marcar cada vez que ocurren, sin acumular pendientes de turnos anteriores."
+      },
+      {
+        "title": "Actividades de formulario",
+        "description": "Al crear una actividad puedes elegir «Formulario: …» en el tipo de actividad (tiempo de alimentación, entrega de puesto, checklist de supervisión, incidentes, llaves y demás). La actividad se cumple sola cuando se guarda ese formulario en tu turno, incluso si lo guardas sin conexión; no se marca a mano. La tarjeta trae el botón «Llenar formulario» y, ya cumplida, el número del registro. Los formularios «cuando aplica» llevan siempre esa frecuencia."
+      },
+      {
+        "title": "Crear actividades en tu turno",
+        "description": "El tipo de turno de una actividad nueva ahora empieza con el de tu marca actual, para que la actividad creada para hoy aparezca en tu lista y no solo cuando el turno es diurno."
+      },
+      {
+        "title": "Estado de solicitudes con color",
+        "description": "En la lista de Solicitud de permiso y de Mutuos acuerdos el estado se muestra como una etiqueta de color: amarillo para Pendiente, verde para Aprobado y rojo para Rechazado."
+      },
+      {
+        "title": "Ubicación del puesto sin permiso",
+        "description": "Si no tienes permiso para cambiar la ubicación de un puesto, la app lo avisa con «No tienes permiso para realizar esta acción» y tu sesión sigue abierta."
       }
     ]
   }
