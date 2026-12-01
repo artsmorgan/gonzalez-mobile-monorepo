@@ -55,9 +55,9 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ status: false, message: formulario.message }, { status: 400 });
         }
 
-        // Los formularios «cuando aplica» llevan siempre esa frecuencia (no tienen esperado).
+        // Los formularios Â«cuando aplicaÂ» llevan siempre esa frecuencia (no tienen esperado).
         if (formulario.tipo && tipoFormulario(formulario.tipo)?.grupo === "cuando_aplica" && !esCuandoAplica(frecuencia)) {
-            const msg = `La actividad del formulario «${tipoFormulario(formulario.tipo)!.etiqueta}» debe tener la frecuencia «Cuando aplica».`;
+            const msg = `La actividad del formulario Â«${tipoFormulario(formulario.tipo)!.etiqueta}Â» debe tener la frecuencia Â«Cuando aplicaÂ».`;
             await reportError(req, "api/activities", "POST", 400, msg);
             return NextResponse.json({ status: false, message: msg }, { status: 400 });
         }
