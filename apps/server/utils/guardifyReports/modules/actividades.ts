@@ -1,5 +1,5 @@
 import { batchFindManyByIds } from "../../reportDynamicPrisma";
-import { tiposTurnoLabel } from "../../actividadTipoTurno";
+import { actividadAplicaAlTurno, tiposTurnoLabel } from "../../actividadTipoTurno";
 import { plazaCodigoExcluyeArroba, queryActividadesReportRows } from "../../reports-functions/actividadesReport";
 import { ejecutivoPorCorpo, nombresEmpleado, usuarioInserta } from "../enrich";
 import type { OutRow } from "../listing";
@@ -92,6 +92,9 @@ export function mapActividadPuestoRow(act: any, ap: any | null, h: Hierarchy | u
     const plazas: any[] = (ap?.e_actividades_puesto_plaza ?? []).filter((pl: any) => !plazaCodigoExcluyeArroba(pl?.e_estructura_plazas?.codigo_plaza));
     // Una actividad puede tener varios tipos de turno (`tipos_turno`, de c_actividades_tipo_turno); sin ellos, el valor único anterior.
     const turnoTexto = tiposTurnoLabel(act.tipos_turno ?? [], act.tipo_turno, "");
+    // «Sí» o «No» por tipo de turno (#206), con el mismo criterio del Excel de actividades: sin tipos definidos aplica a los tres, y una actividad
+    // anterior a la tabla nueva usa su único tipo.
+    const aplica = (t: "D" | "M" | "N") => (actividadAplicaAlTurno(act.tipos_turno ?? [], act.tipo_turno, t) ? "Sí" : "No");
     const desc = txt(act.descripcion_actividad);
     return {
         id: Number(ap?.id ?? act.id),
@@ -105,6 +108,9 @@ export function mapActividadPuestoRow(act: any, ap: any | null, h: Hierarchy | u
         frecuencia: txt(act.frecuencia_titulo),
         horario: txt(act.frecuencia_horario),
         tipo_turno: turnoTexto || null,
+        horario_diurno: aplica("D"),
+        horario_mixto: aplica("M"),
+        horario_nocturno: aplica("N"),
         revision_equipo: act.es_revision_equipo ? "Sí" : "No",
         descripcion: desc ? desc.slice(0, 500) : null,
         empresa: name("empresa"),
@@ -166,8 +172,8 @@ export const actividades: GuardifyReportModule = {
     id: "actividades",
     supportsScope: true,
     searchKeys: ["nombre_actividad", "descripcion", "puesto", "sucursal", "contrato", "creado_por", "modificado_por"],
-    filterKeys: ["tipo_turno", "revision_equipo", "frecuencia", "empresa", "cliente", "division", "contrato", "sucursal", "puesto", "ejecutivo_cuenta", "creado_por", "modificado_por"],
-    sortKeys: ["nombre_actividad", "fecha_inicio", "fecha_fin", "frecuencia", "tipo_turno", "empresa", "cliente", "contrato", "sucursal", "puesto", "plazas", "marcadas", "ejecutivo_cuenta", "creado", "creado_por", "modificado", "modificado_por"],
+    filterKeys: ["tipo_turno", "horario_diurno", "horario_mixto", "horario_nocturno", "revision_equipo", "frecuencia", "empresa", "cliente", "division", "contrato", "sucursal", "puesto", "ejecutivo_cuenta", "creado_por", "modificado_por"],
+    sortKeys: ["nombre_actividad", "fecha_inicio", "fecha_fin", "frecuencia", "tipo_turno", "horario_diurno", "horario_mixto", "horario_nocturno", "empresa", "cliente", "contrato", "sucursal", "puesto", "plazas", "marcadas", "ejecutivo_cuenta", "creado", "creado_por", "modificado", "modificado_por"],
     defaultSort: "fecha_inicio",
     form: actividadesForm,
     async load(db, p) {

@@ -4,6 +4,7 @@ import type { OutRow } from "../listing";
 import { fmtDt } from "../mappers";
 import { addDays } from "../params";
 import { buildNombre } from "../names";
+import { PERSONA_SISTEMA_PNC, estadoPncTexto, origenPncTexto, reglaPncTexto } from "../../pnc/reglas";
 import { matchesScope } from "../scope";
 import type { GuardifyReportModule } from "../types";
 import { productoNoConformeForm } from "./productoNoConformeForm";
@@ -30,6 +31,28 @@ function nodo(nombre: unknown, id: unknown): string | null {
     if (!(Number(id) > 0)) return null;
     const t = text(nombre, 200);
     return t === String(id).trim() ? null : t;
+}
+
+/** Lo que agrega el PNC automático (#230). Los registros de antes de la migración no lo tienen: salen como manuales. */
+export type ExtraPnc = { origen?: unknown; regla?: unknown; estado?: unknown; registro_origen?: unknown };
+
+/**
+ * `origen`, `regla`, `estado` y `registro_origen` de cada PNC (#230), por la `dynamic-api` (la tabla vive allí). Si las columnas aún no existen
+ * (migración sin aplicar) o la consulta falla, el reporte sigue y todo sale como manual.
+ */
+export async function extrasPnc(db: any, ids: unknown[]): Promise<Map<number, ExtraPnc>> {
+    const out = new Map<number, ExtraPnc>();
+    const unicos = [...new Set(ids.map(Number).filter((n) => Number.isFinite(n) && n > 0))];
+    try {
+        for (let i = 0; i < unicos.length; i += 1000) {
+            const filas: any[] = await db.c_producto_no_conforme.findMany({ where: { id: { in: unicos.slice(i, i + 1000) } }, select: { id: true, origen: true, regla: true, estado: true, registro_origen: true } });
+            for (const f of filas) out.set(Number(f.id), f);
+        }
+    } catch (e) {
+        console.warn("[guardifyReports] producto_no_conforme: origen, regla y estado no disponibles (¿migración sin aplicar?)", (e as Error)?.message);
+        return new Map();
+    }
+    return out;
 }
 
 /** Datos de la última modificación de un registro (ver `modificacionesPorRegistro`). */
@@ -79,7 +102,8 @@ export async function modificacionesPorRegistro(db: any, tabla: string, ids: unk
  * `firma_persona_identifico_pnc`, `firma_persona_origino_pnc` y sus `*_data_uri`): son imágenes.
  * `ejecutivo`: ejecutivo de cuenta de la sucursal y `modificacion`: último cambio del historial (null si nunca se editó); ambos se cargan por lote en `load`.
  */
-export function mapProductoNoConformeRow(r: any, ejecutivo?: string | null, modificacion?: Modificacion | null): OutRow {
+export function mapProductoNoConformeRow(r: any, ejecutivo?: string | null, modificacion?: Modificacion | null, extra?: ExtraPnc | null): OutRow {
+    const automatico = origenPncTexto(extra?.origen) === "Automático";
     return {
         id: Number(r.id),
         creado: fmtDt(r.created_at),
@@ -98,7 +122,11 @@ export function mapProductoNoConformeRow(r: any, ejecutivo?: string | null, modi
         accion_implementada: text(r.accion_implementada),
         fecha_solucion: fmtDt(r.fecha_solucion),
         responsable_aprobar: text(r.responsable_aprobar, 200),
-        creado_por: text(r.created_by_nombre, 200),
+        creado_por: automatico ? PERSONA_SISTEMA_PNC : text(r.created_by_nombre, 200),
+        origen: origenPncTexto(extra?.origen),
+        regla: reglaPncTexto(extra?.regla),
+        estado: estadoPncTexto(extra?.estado, r.fecha_solucion),
+        registro_origen: text(extra?.registro_origen, 255),
         ejecutivo_cuenta: text(ejecutivo, 200),
         modificado: modificacion?.cuando ?? null,
         modificado_por: modificacion?.quien ?? null,
@@ -114,9 +142,9 @@ export function mapProductoNoConformeRow(r: any, ejecutivo?: string | null, modi
 export const productoNoConforme: GuardifyReportModule = {
     id: "producto_no_conforme",
     supportsScope: true,
-    searchKeys: ["descripcion", "accion_implementada", "tipo_servicio", "persona_identifico", "persona_origino", "responsable_cuenta", "creado_por", "puesto", "sucursal", "modificado_por"],
-    filterKeys: ["empresa", "cliente", "division", "contrato", "sucursal", "puesto", "tipo_servicio", "ejecutivo_cuenta", "creado_por", "modificado_por"],
-    sortKeys: ["creado", "fecha_identificacion", "fecha_solucion", "empresa", "cliente", "division", "contrato", "sucursal", "puesto", "tipo_servicio", "responsable_cuenta", "creado_por", "ejecutivo_cuenta", "modificado", "modificado_por"],
+    searchKeys: ["descripcion", "accion_implementada", "tipo_servicio", "persona_identifico", "persona_origino", "responsable_cuenta", "creado_por", "puesto", "sucursal", "modificado_por", "registro_origen"],
+    filterKeys: ["origen", "regla", "estado", "empresa", "cliente", "division", "contrato", "sucursal", "puesto", "tipo_servicio", "ejecutivo_cuenta", "creado_por", "modificado_por"],
+    sortKeys: ["creado", "fecha_identificacion", "fecha_solucion", "empresa", "cliente", "division", "contrato", "sucursal", "puesto", "tipo_servicio", "responsable_cuenta", "creado_por", "ejecutivo_cuenta", "modificado", "modificado_por", "origen", "regla", "estado"],
     defaultSort: "creado",
     form: productoNoConformeForm,
     async load(db, p) {
@@ -134,6 +162,7 @@ export const productoNoConforme: GuardifyReportModule = {
             );
         const ejecutivos = await ejecutivoPorCorpo(db as any, visibles.map((r: any) => r.corpo_id));
         const modificaciones = await modificacionesPorRegistro(db, "c_producto_no_conforme", visibles.map((r: any) => r.id));
-        return visibles.map((r: any) => mapProductoNoConformeRow(r, ejecutivos.get(Number(r.corpo_id)) ?? null, modificaciones.get(Number(r.id)) ?? null));
+        const extras = await extrasPnc(db, visibles.map((r: any) => r.id));
+        return visibles.map((r: any) => mapProductoNoConformeRow(r, ejecutivos.get(Number(r.corpo_id)) ?? null, modificaciones.get(Number(r.id)) ?? null, extras.get(Number(r.id)) ?? null));
     },
 };

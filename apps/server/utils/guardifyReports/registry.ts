@@ -19,7 +19,7 @@ import { llaveros } from "./modules/llaveros";
 import { llaves } from "./modules/llaves";
 import { loginMarca } from "./modules/loginMarca";
 import { maestroQuejas } from "./modules/maestroQuejas";
-import { mantenimientoArticulos } from "./modules/mantenimientoArticulos";
+import { cumplimientoActividades } from "./modules/cumplimientoActividades"; import { cumplimientoSupervisiones } from "./modules/cumplimientoSupervisiones"; import { marcasDia } from "./modules/marcasDia"; import { mantenimientoArticulos } from "./modules/mantenimientoArticulos";
 import { manualesPuesto } from "./modules/manualesPuesto";
 import { mutuosAcuerdos } from "./modules/mutuosAcuerdos";
 import { notasVoz } from "./modules/notasVoz";
@@ -60,6 +60,6 @@ const TABLA_DE_EVIDENCIA: Record<string, string | ((row: OutRow) => string)> = {
 /** Reportes disponibles para Guardify. Agregar uno nuevo = un módulo en `modules/` y una línea aquí (y su definición en el manifiesto de Guardify). */
 export const GUARDIFY_REPORT_MODULES: Record<string, GuardifyReportModule> = Object.fromEntries(
     [
-        accionesPersonales, actaEntregaProductos, actividades, agendaMinuta, aperturaCierrePuesto, apreciacionVulnerabilidad, articulosPuesto, bitacoraNovedades, cambiosUbicacionPuesto, checklistSupervision, controlAsistencia, documentosEntregados, encuestaSatisfaccion, entregaPuesto, evaluacionPersonal, incidentes, ingresosUsuario, llaveros, llaves, loginMarca, maestroQuejas, mantenimientoArticulos, manualesPuesto, mutuosAcuerdos, notasVoz, productoNoConforme, registroCapacitaciones, registroInduccionGeneral, registroInduccionRecorrido, registroVehiculosCorporativos, registroVisitas, revisionVehiculos, solicitudVacaciones, solicitudesPermiso, tiempoAlmuerzo, visitasVehiculos,
+        accionesPersonales, actaEntregaProductos, actividades, agendaMinuta, aperturaCierrePuesto, apreciacionVulnerabilidad, articulosPuesto, bitacoraNovedades, cambiosUbicacionPuesto, checklistSupervision, controlAsistencia, cumplimientoActividades, cumplimientoSupervisiones, documentosEntregados, encuestaSatisfaccion, entregaPuesto, evaluacionPersonal, incidentes, ingresosUsuario, llaveros, llaves, loginMarca, maestroQuejas, marcasDia, mantenimientoArticulos, manualesPuesto, mutuosAcuerdos, notasVoz, productoNoConforme, registroCapacitaciones, registroInduccionGeneral, registroInduccionRecorrido, registroVehiculosCorporativos, registroVisitas, revisionVehiculos, solicitudVacaciones, solicitudesPermiso, tiempoAlmuerzo, visitasVehiculos,
     ].map((m) => [m.id, conEvidencia(m, TABLA_DE_EVIDENCIA[m.id] ?? "")]),
 );

@@ -21,7 +21,7 @@ import { getEmbeddedAppVersionInfo, resolveRuntimeAppVariant } from './appVarian
 import isDeviceOnline from './isDeviceOnline';
 import { eventBus } from './eventBus';
 import { getDeviceUid, guardifyStorage } from './installSecureStorage';
-import { decideServerChange, sameServerUrl, setPolicyServerUrl } from './apiServerCore';
+import { decideServerChange, sameServerUrl, setPolicyServerUrl } from './apiServerCore'; import { SERVER_SWITCH_PENDING_KEY, decideServerSwitch, parseServerSwitchPending } from './serverSwitchPending';
 import { allowedServerHosts, buildApiServer } from '../utils/apiServer';
 import { queueRaw } from './installQueueOwnership';
 import getHoraAccion from './getHoraAccion';
@@ -161,12 +161,15 @@ function currentAppVersion(): string {
 const LAST_SERVER_URL_KEY = 'last_server_url';
 let serverSync: Promise<void> | null = null;
 let serverSyncAgain = false;
+/** Hay un cambio de servidor esperando a que se sincronice lo pendiente: el ciclo de segundo plano lo vuelve a evaluar. */
+let serverSwitchWaiting = false;
 
 /**
  * El servidor de la app lo entrega Guardify en la política del equipo (issue #214, SDK 0.7.0). Aquí se conoce esa URL y se aplica:
  *  - se valida contra `ALLOWED_SERVER_HOSTS` (lista fija del build): una URL de otro dominio se ignora y se usa la del build;
  *  - si la URL resultante es distinta de la última con la que trabajó la app, esos datos son de OTRO servidor: se cierra la sesión, se borran los
- *    datos locales (cachés y colas sin conexión) y la persona vuelve al inicio de sesión contra el servidor nuevo;
+ *    datos locales (cachés y colas sin conexión) y la persona vuelve al inicio de sesión contra el servidor nuevo. Si hay acciones pendientes sin
+ *    conexión NO se borra todavía: se sigue con el servidor anterior hasta que se sincronicen (máximo 72 h; ver `serverSwitchPending.ts`);
  *  - sin política conocida (equipo sin registrar) no se cambia nada.
  * Se ejecuta al arrancar y cada vez que la política puede haber cambiado (estado del SDK, `refreshStatus`, renovación). Nunca lanza.
  */
@@ -197,10 +200,30 @@ async function applyServerUrlOnce(): Promise<void> {
   const next = dev.serverUrl({ allowedHosts: allowedServerHosts(), fallback: build });
   const last = await guardifyStorage.get(LAST_SERVER_URL_KEY).catch(() => null);
   if (decideServerChange({ last, next, buildUrl: build }) === 'switch') {
-    console.warn('[guardify] el servidor de la app cambió: se cierra la sesión y se borran los datos locales del servidor anterior');
+    // Lo pendiente sin conexión es del servidor ANTERIOR: no se borra hasta que se sincronice (misma regla del borrado remoto, tope de 72 h). Mientras tanto
+    // se sigue con el servidor anterior y las colas se sincronizan contra él.
+    const before = last && last.trim() ? last : build;
+    const saved = parseServerSwitchPending(await guardifyStorage.get(SERVER_SWITCH_PENDING_KEY).catch(() => null));
+    const now = Number(await getHoraAccion(false));
+    const since = saved?.since ?? now;
+    const pending = await countPendingInQueues().catch(() => 1); // si no se pueden contar, se asume que hay algo (el tope de 72 h evita esperar sin fin)
+    const decision = decideServerSwitch({ pending, since, now });
+    if (decision.action === 'wait') {
+      if (!saved) {
+        console.warn(`[guardify] el servidor de la app cambió pero hay ${pending} acción(es) pendiente(s): se sigue con el servidor anterior hasta sincronizarlas (máximo 72 h)`);
+        await guardifyStorage.set(SERVER_SWITCH_PENDING_KEY, JSON.stringify({ since, from: before, to: next })).catch(() => undefined);
+      }
+      serverSwitchWaiting = true;
+      setPolicyServerUrl(sameServerUrl(before, build) ? null : before);
+      eventBus.emit('syncCachesRequested'); // empuja la sincronización global de App.tsx (también corre sola cada 60 s)
+      return; // no se cambia la última URL: se vuelve a evaluar en el siguiente ciclo
+    }
+    console.warn(`[guardify] el servidor de la app cambió: se cierra la sesión y se borran los datos locales del servidor anterior (${decision.cause === 'synced' ? 'todo sincronizado' : 'venció el plazo de 72 h'})`);
     await handlers?.logout().catch(() => undefined); // antes de cambiar la URL: lo que cierre sesión todavía habla con el servidor anterior
     await wipeAllLocalData();
   }
+  serverSwitchWaiting = false;
+  await guardifyStorage.remove(SERVER_SWITCH_PENDING_KEY).catch(() => undefined);
   setPolicyServerUrl(sameServerUrl(next, build) ? null : next);
   await guardifyStorage.set(LAST_SERVER_URL_KEY, next).catch(() => undefined);
 }
@@ -761,7 +784,7 @@ function syncLiveTracking(): Promise<void> {
 
 /** Arranca el ciclo mientras la app está abierta. Devuelve la función que lo detiene. */
 export function startGuardifyBackground(): () => void {
-  const last = { status: 0, commands: 0, heartbeat: 0, update: 0, wipe: 0 };
+  const last = { status: 0, commands: 0, heartbeat: 0, update: 0, wipe: 0, serverSwitch: 0 };
   let running = false;
   let stopped = false;
   let tracked: { id: string; exp: number; issuedAt: number } | null = null;
@@ -779,6 +802,7 @@ export function startGuardifyBackground(): () => void {
     try {
       // El borrado pendiente se revisa aunque no haya conexión: el plazo de 72 h corre igual.
       if (snapshot.wipe && due('wipe', WIPE_CHECK_MS, Date.now())) await runWipeStep();
+      if (serverSwitchWaiting && due('serverSwitch', WIPE_CHECK_MS, Date.now())) await syncServerUrl(); // cambio de servidor en espera (#214): también corre el plazo de 72 h
       const online = await isDeviceOnline().catch(() => true);
       dev.setConnectivity(online);
       if (!online) return;

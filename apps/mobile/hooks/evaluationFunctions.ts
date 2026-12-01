@@ -1,6 +1,6 @@
 import { apiServer } from '../utils/apiServer';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { hydrateAgendaMinutaRequestData } from '@/hooks/agendaMinutaImageHydration';
+import { hydrateAgendaMinutaRequestData } from '@/hooks/agendaMinutaImageHydration'; import { handleForbidden } from './forbiddenResponse';
 
 interface CreateEvaluationParams {
   requestData: {
@@ -114,8 +114,8 @@ export const createEvaluation = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -175,8 +175,8 @@ export const createMileageControl = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -238,8 +238,8 @@ export const updateMileageControl = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -299,8 +299,8 @@ export const deleteMileageControl = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -468,8 +468,8 @@ export const createUniformRequest = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -531,8 +531,8 @@ export const updateUniformRequest = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -592,8 +592,8 @@ export const deleteUniformRequest = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -653,8 +653,8 @@ export const listUniformRequestsByCorpo = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -770,8 +770,8 @@ export const createRouteAndTour = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -889,8 +889,8 @@ export const deleteRouteAndTour = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -1122,8 +1122,8 @@ export const updateEmployeeSatisfaction = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -1183,8 +1183,8 @@ export const deleteEmployeeSatisfaction = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -1244,8 +1244,8 @@ export const listEmployeeSatisfactionByCorpo = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -1341,8 +1341,8 @@ export const createVehicleMaintenance = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -1404,8 +1404,8 @@ export const updateVehicleMaintenance = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -1465,8 +1465,8 @@ export const deleteVehicleMaintenance = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -1526,8 +1526,8 @@ export const listVehicleMaintenanceByCorpo = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -1781,8 +1781,8 @@ export const createNonConformingProduct = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -1844,8 +1844,8 @@ export const updateNonConformingProduct = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -1905,8 +1905,8 @@ export const deleteNonConformingProduct = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -1970,8 +1970,8 @@ export const deleteNonConformingProductArchivo = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -2031,8 +2031,8 @@ export const listNonConformingProductByCorpo = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -2089,8 +2089,8 @@ export const createCorporateVehicle = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -2147,8 +2147,8 @@ export const updateCorporateVehicle = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -2209,8 +2209,8 @@ export const deleteCorporateVehicleImage = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -2265,8 +2265,8 @@ export const deleteCorporateVehicle = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -2321,8 +2321,8 @@ export const listCorporateVehiclesByCorpo = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -2392,8 +2392,8 @@ export const listCorporateVehicles = async ({
     }
 
     if (response.status === 403) {
-      if (logout) await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -2502,8 +2502,8 @@ export const createCorporateVehicleUse = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -2560,8 +2560,8 @@ export const updateCorporateVehicleUse = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -2707,8 +2707,8 @@ export const listCorporateVehicleMaintenances = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -2766,8 +2766,8 @@ export const createCorporateVehicleMaintenance = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -2824,8 +2824,8 @@ export const updateCorporateVehicleMaintenance = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -2897,8 +2897,8 @@ export const deleteCorporateVehicleMaintenanceImage = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -2953,8 +2953,8 @@ export const deleteCorporateVehicleMaintenance = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -3106,8 +3106,8 @@ export const createComplaintsMaster = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -3169,8 +3169,8 @@ export const updateComplaintsMaster = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -3230,8 +3230,8 @@ export const deleteComplaintsMaster = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -3292,8 +3292,8 @@ export const deleteComplaintsMasterFile = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -3353,8 +3353,8 @@ export const listComplaintsMasterByCorpo = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -3487,8 +3487,8 @@ export const createCleanersControl = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -3550,8 +3550,8 @@ export const updateCleanersControl = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -3611,8 +3611,8 @@ export const deleteCleanersControl = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -3672,8 +3672,8 @@ export const listCleanersControlByCorpo = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -3787,8 +3787,8 @@ export const createAgendaMinuta = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -3852,8 +3852,8 @@ export const updateAgendaMinuta = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -3913,8 +3913,8 @@ export const deleteAgendaMinuta = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -3975,8 +3975,8 @@ export const deleteAgendaMinutaImage = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -4036,8 +4036,8 @@ export const listAgendaMinutaByCorpo = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -4139,8 +4139,8 @@ export const createActionPlan = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -4202,8 +4202,8 @@ export const updateActionPlan = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -4263,8 +4263,8 @@ export const deleteActionPlan = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -4324,8 +4324,8 @@ export const listActionPlanByCorpo = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -4425,8 +4425,8 @@ export const createWorkRole = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -4488,8 +4488,8 @@ export const updateWorkRole = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -4549,8 +4549,8 @@ export const deleteWorkRole = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -4718,8 +4718,8 @@ export const createContractBasicData = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -4781,8 +4781,8 @@ export const updateContractBasicData = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -4842,8 +4842,8 @@ export const deleteContractBasicData = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -4903,8 +4903,8 @@ export const listContractBasicDataByCorpo = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -5006,8 +5006,8 @@ export const createDeliverySchedule = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -5069,8 +5069,8 @@ export const updateDeliverySchedule = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -5130,8 +5130,8 @@ export const deleteDeliverySchedule = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -5191,8 +5191,8 @@ export const listDeliveryScheduleByCorpo = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -5319,8 +5319,8 @@ export const createEnvironmentalManagementPlan = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -5382,8 +5382,8 @@ export const updateEnvironmentalManagementPlan = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -5443,8 +5443,8 @@ export const deleteEnvironmentalManagementPlan = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -5504,8 +5504,8 @@ export const listEnvironmentalManagementPlanByCorpo = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -5623,8 +5623,8 @@ export const createCleaningWorkPlan = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -5686,8 +5686,8 @@ export const updateCleaningWorkPlan = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -5747,8 +5747,8 @@ export const deleteCleaningWorkPlan = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -5808,8 +5808,8 @@ export const listCleaningWorkPlanByCorpo = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -5905,8 +5905,8 @@ export const createSpecialSituationsPlan = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -5968,8 +5968,8 @@ export const updateSpecialSituationsPlan = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -6029,8 +6029,8 @@ export const deleteSpecialSituationsPlan = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -6090,8 +6090,8 @@ export const listSpecialSituationsPlanByCorpo = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -6225,8 +6225,8 @@ export const createCleaningTasksActivities = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -6288,8 +6288,8 @@ export const updateCleaningTasksActivities = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -6349,8 +6349,8 @@ export const deleteCleaningTasksActivities = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -6410,8 +6410,8 @@ export const listCleaningTasksActivitiesByCorpo = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -6503,8 +6503,8 @@ export const createRiskMatrix = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -6566,8 +6566,8 @@ export const updateRiskMatrix = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -6627,8 +6627,8 @@ export const deleteRiskMatrix = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -6688,8 +6688,8 @@ export const listRiskMatrixByCorpo = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -6781,8 +6781,8 @@ export const createOpportunityMatrix = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -6844,8 +6844,8 @@ export const updateOpportunityMatrix = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -6905,8 +6905,8 @@ export const deleteOpportunityMatrix = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -6966,8 +6966,8 @@ export const listOpportunityMatrixByCorpo = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -7059,8 +7059,8 @@ export const createProcessIndicatorMatrix = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -7122,8 +7122,8 @@ export const updateProcessIndicatorMatrix = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -7183,8 +7183,8 @@ export const deleteProcessIndicatorMatrix = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -7244,8 +7244,8 @@ export const listProcessIndicatorMatrixByCorpo = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -7341,8 +7341,8 @@ export const createMonthlyWorkRole = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -7404,8 +7404,8 @@ export const updateMonthlyWorkRole = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -7465,8 +7465,8 @@ export const deleteMonthlyWorkRole = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -7526,8 +7526,8 @@ export const listMonthlyWorkRoleByCorpo = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -7643,8 +7643,8 @@ export const createPermitRequest = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -7706,8 +7706,8 @@ export const updatePermitRequest = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -7767,8 +7767,8 @@ export const deletePermitRequest = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -7828,8 +7828,8 @@ export const listPermitRequestByCorpo = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -7896,8 +7896,8 @@ export const listPermitRequestMine = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -8038,8 +8038,8 @@ export const createActaEntregaProducto = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -8096,8 +8096,8 @@ export const updateActaEntregaProducto = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -8152,8 +8152,8 @@ export const deleteActaEntregaProducto = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -8209,8 +8209,8 @@ export const deleteActaEntregaProductoImage = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -8292,8 +8292,8 @@ export const listActaEntregaProducto = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -8349,8 +8349,8 @@ export const listActaEntregaProductoByCorpo = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -8471,8 +8471,8 @@ export const createAttendanceControl = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -8534,8 +8534,8 @@ export const updateAttendanceControl = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -8595,8 +8595,8 @@ export const deleteAttendanceControl = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -8665,8 +8665,8 @@ export const deleteAttendanceControlImage = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -8737,8 +8737,8 @@ export const updateAttendanceEmpleadoSignature = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -8820,8 +8820,8 @@ export const listAttendanceControl = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -8885,8 +8885,8 @@ export const listAttendanceControlByCorpo = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -9025,8 +9025,8 @@ export const createOpeningClosingPosition = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -9081,8 +9081,8 @@ export const deleteOpeningClosingPositionImage = async ({
       throw new Error('Sesión expirada');
     }
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
@@ -9142,8 +9142,8 @@ export const updateOpeningClosingPosition = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -9203,8 +9203,8 @@ export const deleteOpeningClosingPosition = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -9264,8 +9264,8 @@ export const listOpeningClosingPositionByCorpo = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -9396,8 +9396,8 @@ export const createInductionTourRecord = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -9459,8 +9459,8 @@ export const updateInductionTourRecord = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -9520,8 +9520,8 @@ export const deleteInductionTourRecord = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -9605,8 +9605,8 @@ export const listInductionTourRecords = async ({
     }
 
     if (response.status === 403) {
-      if (logout) await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -9670,8 +9670,8 @@ export const listInductionTourRecordByCorpo = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -9788,8 +9788,8 @@ export const createGeneralInductionRegister = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -9846,8 +9846,8 @@ export const updateGeneralInductionRegister = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -9915,8 +9915,8 @@ export const deleteGeneralInductionRegisterImage = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -9970,8 +9970,8 @@ export const deleteGeneralInductionRegister = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -10041,8 +10041,8 @@ export const listGeneralInductionRegisters = async ({
     }
 
     if (response.status === 403) {
-      if (logout) await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -10101,8 +10101,8 @@ export const listGeneralInductionRegisterByCorpo = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -10220,8 +10220,8 @@ export const createSupervisionReport = async ({
       }
     }
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -10283,8 +10283,8 @@ export const updateSupervisionReport = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -10344,8 +10344,8 @@ export const deleteSupervisionReport = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -10405,8 +10405,8 @@ export const listSupervisionReportByCorpo = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -10508,8 +10508,8 @@ export const createElectricBrushGuide = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -10571,8 +10571,8 @@ export const updateElectricBrushGuide = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -10632,8 +10632,8 @@ export const deleteElectricBrushGuide = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -10693,8 +10693,8 @@ export const listElectricBrushGuideByCorpo = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -10824,8 +10824,8 @@ export const createGeneralClientsList = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -10887,8 +10887,8 @@ export const updateGeneralClientsList = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -11004,8 +11004,8 @@ export const listGeneralClientsListByCorpo = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -11163,8 +11163,8 @@ export const createImprovementActionsControl = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -11282,8 +11282,8 @@ export const deleteImprovementActionsControl = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -11343,8 +11343,8 @@ export const listImprovementActionsControlByCorpo = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -11440,8 +11440,8 @@ export const createQualityPolicy = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -11503,8 +11503,8 @@ export const updateQualityPolicy = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -11564,8 +11564,8 @@ export const deleteQualityPolicy = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -11625,8 +11625,8 @@ export const listQualityPolicyByCorpo = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -11722,8 +11722,8 @@ export const createBusinessQualityObjectives = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -11785,8 +11785,8 @@ export const updateBusinessQualityObjectives = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -11846,8 +11846,8 @@ export const deleteBusinessQualityObjectives = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -11995,8 +11995,8 @@ export const createStakeholderAnalysisMatrix = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -12058,8 +12058,8 @@ export const updateStakeholderAnalysisMatrix = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -12119,8 +12119,8 @@ export const deleteStakeholderAnalysisMatrix = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -12180,8 +12180,8 @@ export const listStakeholderAnalysisMatrixByCorpo = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -12279,8 +12279,8 @@ export const createCommunicationPlan = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -12342,8 +12342,8 @@ export const updateCommunicationPlan = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -12403,8 +12403,8 @@ export const deleteCommunicationPlan = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -12464,8 +12464,8 @@ export const listCommunicationPlanByCorpo = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -12557,8 +12557,8 @@ export const createKnowledgeManagementMatrix = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -12620,8 +12620,8 @@ export const updateKnowledgeManagementMatrix = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -12737,8 +12737,8 @@ export const listKnowledgeManagementMatrixByCorpo = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -12838,8 +12838,8 @@ export const createChangePlanning = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -12901,8 +12901,8 @@ export const updateChangePlanning = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -12962,8 +12962,8 @@ export const deleteChangePlanning = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {
@@ -13023,8 +13023,8 @@ export const listChangePlanningByCorpo = async ({
     }
 
     if (response.status === 403) {
-      await logout();
-      throw new Error('Acceso denegado');
+      // #248: la falta de permiso no cierra la sesión (ver hooks/forbiddenResponse.ts).
+      throw await handleForbidden(response, logout);
     }
 
     if (!response.ok) {

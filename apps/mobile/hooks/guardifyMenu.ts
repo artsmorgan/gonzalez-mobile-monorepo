@@ -11,6 +11,7 @@
  * Sin dependencias de React Native: lo prueba `apps/server/utils/guardifyMenu.test.ts`.
  */
 import { conditionsMet, type Conditions } from '../vendor/guardify-sdk';
+import { sameCedula } from './cedulaGuardify';
 
 /** Nombre de la pantalla en la app (`releaseAction(...)`) → permiso en Guardify (`modulo.accion`). Igual que el manifiesto publicado. */
 export const GUARDIFY_SCREENS: Record<string, string> = {
@@ -60,6 +61,61 @@ export const GUARDIFY_SCREENS: Record<string, string> = {
 /** Lo que la app sabe de la sesión de Guardify de la persona (lo copia `guardifyClient.ts` desde el SDK). */
 export type GuardifyAccess = { externalUserId: string; role: string | null; grants: string[]; conditions: Conditions };
 
+/**
+ * Nombre de la ruta (pantalla del navegador) → pantalla del menú, para comprobar el permiso también al ABRIR la pantalla (#248). Quedan fuera las de uso
+ * básico que la app abre por su cuenta (marcar ingreso/salida, tiempo de alimentación, firma, jerarquía, mis puestos).
+ */
+export const GUARDIFY_ROUTE_SCREENS: Record<string, string> = {
+  ModuleVisibility: 'module-visibility',
+  SuperAdmins: 'super-admins',
+  ActaEntregaProductos: 'acta-entrega-productos',
+  Activities: 'activities',
+  PhysicalMinuteAgenda: 'physical-minute-agenda',
+  OpeningClosingPosition: 'opening-closing-position',
+  ApreciacionVulnerabilidad: 'apreciacion-vulnerabilidad',
+  TrasladoPlazas: 'traslado-plazas',
+  Notes: 'notes',
+  ChecklistSupervision: 'checklist-supervision',
+  AttendanceControl: 'attendance-control',
+  JobManuals: 'job-manuals',
+  DocumentosEntregados: 'documentos-entregados',
+  SatisfactionSurveys: 'surveys',
+  EntregaPuestos: 'entrega-puestos',
+  MantenimientoEquipo: 'mantenimiento-equipo',
+  StaffEvaluations: 'staffEvaluations',
+  Incidents: 'incidents',
+  Llaves: 'llaves',
+  ComplaintsMaster: 'complaints-master',
+  MutuosAcuerdos: 'mutuos-acuerdos',
+  Nomencladores: 'nomencladores',
+  VoiceNotes: 'voice-notes',
+  NonConformingProduct: 'non-conforming-product',
+  Trainings: 'trainings',
+  InductionTourRecord: 'induction-tour-record',
+  Visitors: 'visitors',
+  Reportes: 'reportes',
+  CorporateVehicles: 'corporate-vehicles',
+  GeneralInductionRegister: 'general-induction-register',
+  BitacoraVehiculosDetenidos: 'bitacora-vehiculos-detenidos',
+  PermitRequest: 'permit-request',
+  PuestoUbicacion: 'puesto-ubicacion',
+  Vehicles: 'vehicles',
+};
+
+/**
+ * Permiso que le falta a la persona para abrir esta pantalla, o null si puede (o si Guardify no la gobierna: sin sesión de Guardify propia rige la regla
+ * de siempre). Solo mira el permiso (no las condiciones de marca o división, que dependen de datos que pueden tardar en cargar).
+ */
+export function routeBlockedByGuardify(
+  route: string | null | undefined,
+  opts: { access: GuardifyAccess | null | undefined; cedula: string | null | undefined },
+): string | null {
+  const screen = route ? GUARDIFY_ROUTE_SCREENS[route] : undefined;
+  const perm = screen ? GUARDIFY_SCREENS[screen] : undefined;
+  if (!perm || !guardifyGoverns(opts.access, opts.cedula)) return null;
+  return opts.access.grants.includes(perm) ? null : perm;
+}
+
 /** Datos del momento con los que se evalúan las condiciones (`context` del manifiesto): marca vigente y división de su puesto. */
 export function menuContext(marca: { hasCurrentMarca: boolean; division: string | null }): Record<string, string | null> {
   return { marca: marca.hasCurrentMarca ? 'vigente' : null, division: marca.division };
@@ -67,7 +123,7 @@ export function menuContext(marca: { hasCurrentMarca: boolean; division: string 
 
 /** ¿Manda Guardify para esta persona? Solo con su propia sesión (no la de otra persona que usó el equipo antes). */
 export function guardifyGoverns(access: GuardifyAccess | null | undefined, cedula: string | null | undefined): access is GuardifyAccess {
-  return !!access && !!cedula && String(access.externalUserId).trim() === String(cedula).trim();
+  return !!access && sameCedula(access.externalUserId, cedula);
 }
 
 /**

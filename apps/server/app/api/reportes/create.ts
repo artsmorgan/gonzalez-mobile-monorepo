@@ -23,7 +23,7 @@ import { purgeOldMobileReports } from "../../../utils/purgeOldMobileReports";
 import { authorizeReportesOperation } from "../../../utils/reportesAccess";
 import { slimRefreshTokenRow } from "../../../utils/reportesUserLogin";
 import { isAdminFor } from "../../../utils/isSuperAdminEmpleado";
-import { PERM_REGISTROS_DE_OTROS } from "../../../utils/guardifyPermissions";
+import { PERM_REGISTROS_DE_OTROS, guardifyAdmin } from "../../../utils/guardifyPermissions"; import { serverPermissionDeps } from "../../../utils/guardifyPermissionDeps"; import { PERM_REPORTES } from "../../../utils/reportesAccess";
 import { DEFAULT_REPORT_MAX_ATTEMPTS } from "../../../utils/reportJobQueue";
 import { drainPendingReportJobs } from "../../../utils/runReportJobCycle";
 import { signalReportWorkerActivity } from "../../../utils/reportWorkerSchedule";
@@ -622,6 +622,8 @@ export async function executeReportesOperation(
         const access = await authorizeReportesOperation(op, {
             empleadoId: auth.empleadoId,
             isAdmin: () => isAdminFor(req, auth.empleadoId, PERM_REGISTROS_DE_OTROS),
+            // Con Guardify en `on` decide el permiso de Reportes; sin Guardify (o si no tiene a la persona) cualquier empleado con sesión, como siempre.
+            hasPermission: () => guardifyAdmin({ empleadoId: auth.empleadoId, permission: PERM_REPORTES, legacy: async () => true, route: "api/reportes" }, serverPermissionDeps),
         });
         if (!access.ok) {
             return { status: false, message: access.message, httpStatus: access.httpStatus };

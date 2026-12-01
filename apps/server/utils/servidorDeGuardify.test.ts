@@ -138,6 +138,7 @@ describe("#214: en la app, un solo punto de lectura", () => {
         for (const rel of ["app.config.js", "eas.json"]) assert.equal(/trycloudflare/.test(leer(rel)), false, rel);
         for (const f of archivos) {
             if (/\.test\./.test(f)) continue;
+            if (/verificarBuildSinGuardify\.js$/.test(f)) continue; // la verificación de producción (#227) los nombra en su lista de direcciones prohibidas
             assert.equal(/trycloudflare/.test(fs.readFileSync(f, "utf8")), false, path.relative(mobile, f));
         }
     });
@@ -159,7 +160,7 @@ describe("#214: en la app, un solo punto de lectura", () => {
         const g = leer("hooks/guardifyClient.ts");
         assert.match(
             g,
-            /=== 'switch'\) \{[\s\S]*?await handlers\?\.logout\(\)\.catch\(\(\) => undefined\);[\s\S]*?await wipeAllLocalData\(\);\s*\}\s*setPolicyServerUrl\(sameServerUrl\(next, build\) \? null : next\);\s*await guardifyStorage\.set\(LAST_SERVER_URL_KEY, next\)/,
+            /=== 'switch'\) \{[\s\S]*?await handlers\?\.logout\(\)\.catch\(\(\) => undefined\);[\s\S]*?await wipeAllLocalData\(\);\s*\}\s*serverSwitchWaiting = false;\s*await guardifyStorage\.remove\(SERVER_SWITCH_PENDING_KEY\)\.catch\(\(\) => undefined\);\s*setPolicyServerUrl\(sameServerUrl\(next, build\) \? null : next\);\s*await guardifyStorage\.set\(LAST_SERVER_URL_KEY, next\)/,
         );
     });
 

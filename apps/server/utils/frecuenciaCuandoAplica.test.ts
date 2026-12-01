@@ -58,7 +58,8 @@ describe("Frecuencia «Cuando aplica» (#229)", () => {
         assert.match(s, /is_today = cuandoAplica\s*\?\s*vigenteCuandoAplica\(fechaInicio, fechaMarca, fechaFin\)\s*:\s*validateDates\(/);
         assert.match(s, /where: cuandoAplica\s*\?\s*\{ actividad_puesto_id: actividadPuesto\.id, plaza_id: marcaDia\.plaza_id, marcada: false \}/);
         assert.match(s, /\} else if \(cuandoAplica\) \{\s*\/\/[^\n]*\n\s*continue;/);
-        assert.match(s, /case 'on-demand':[\s\S]*?result = false;/);
+        // El motor de frecuencias vive en su propio archivo (#238).
+        assert.match(leer(server, "utils/actividadFrecuencia.ts"), /case 'on-demand':[\s\S]*?result = false;/);
     });
 
     it("la app: opción en el selector, título sin el sufijo de fin y mismo tipo", () => {

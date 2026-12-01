@@ -36,71 +36,55 @@ function resolveAllowedServerHosts(apiServer) {
  * Debe coincidir con la entrada de `apps/server/mobile_versions_test.json` (lite) o `mobile_versions_prod.json` (prod).
  */
 const APP_VERSION_INFO_LITE = {
-  "version": "1.0.8",
-  "id": "369a0930-5c58-476b-a32a-05da2f8b441e",
+  "version": "1.0.9",
+  "id": "db824904-7fc5-4586-a0be-a4cbaa414800",
   "name": "MonitoreApp",
-  "created_at": "2026-11-24T00:00:00Z",
-  "title": "Solicitudes de permiso y mutuos con nuevos filtros, jerarquía sin descargar y permisos de Guardify",
-  "description": "Las solicitudes de permiso muestran también las que debes aprobar o rechazar y sus adjuntos al dueño, los filtros de fecha de permisos y mutuos acuerdos nacen vacíos, la jerarquía sin descargar ofrece ir a su módulo y completar con la marca actual, Mis puestos solo cuenta turnos laborales reales y la app avisa cuando falta un permiso.",
+  "created_at": "2026-12-01T00:00:00Z",
+  "title": "Permisos sin cerrar sesión, menú según Guardify y cambio de servidor sin perder pendientes",
+  "description": "Un permiso faltante ya no te saca de la sesión, el menú respeta tu rol de Guardify, el cambio de servidor espera a lo que tienes pendiente sin conexión y las actividades pueden ser «Cuando aplica».",
   "notas": [
     {
-      "title": "Solicitud de permiso",
-      "description": "El listado muestra tus solicitudes y también las que debes aprobar o rechazar por ser el ejecutivo de cuenta a cargo, aunque hoy no tengas una marca vigente ni trabajes en un puesto de ejecutivo. Los adjuntos (imagen, archivo, audio o video) ahora los puede ver quien pidió el permiso y no solo el ejecutivo. El filtro tiene dos rangos de fecha, uno para la fecha de creación y otro para la fecha de inicio del permiso, y los dos cargan vacíos: al abrir el módulo no se oculta ninguna solicitud."
+      "title": "Permisos sin cerrar la sesión",
+      "description": "Si una acción no se puede hacer por falta de permiso, en cualquier módulo (evaluaciones, entregas, actividades y demás), la app lo avisa con «No tienes permiso para realizar esta acción» y tu sesión sigue abierta. Antes algunos módulos te devolvían al inicio de sesión."
     },
     {
-      "title": "Mutuos acuerdos",
-      "description": "El filtro tiene tres rangos de fecha: la fecha de creación, la fecha de inicio del primer turno y la fecha del segundo turno. Los tres cargan vacíos, así que al abrir el módulo se ven todos tus mutuos acuerdos y los que debes aprobar o rechazar."
+      "title": "Menú según tu rol en Guardify",
+      "description": "El menú y las pantallas ya no muestran módulos que tu rol no tiene, y si entras a uno por un enlace directo la app te regresa. Funciona aunque tu cédula esté registrada en Guardify con o sin guiones o espacios."
     },
     {
-      "title": "Mis puestos",
-      "description": "La próxima fecha de cada puesto solo toma en cuenta los turnos laborales reales: no cuentan los días libres ni las marcas sin tipo de turno, hora de inicio u hora de fin. Un puesto que solo tiene días libres ya no aparece."
+      "title": "Cambio de servidor sin perder lo pendiente",
+      "description": "Cuando Guardify cambia la dirección del servidor, la app espera a que termine de enviar lo que guardaste sin conexión y recién entonces cambia, para no perder nada. Si queda algo sin enviar, te lo avisa y respeta el plazo de 72 horas."
     },
     {
-      "title": "Ubicación del puesto",
-      "description": "Se quitó la sección «Mis puestos» de este módulo: ahora está solo en su propio módulo."
-    },
-    {
-      "title": "Jerarquía sin descargar",
-      "description": "Donde la app necesita elegir la jerarquía (menús de los módulos, filtros y formularios) y todavía no está descargada, muestra un botón «Descargar jerarquía» que, tras confirmar, te lleva al módulo Jerarquía. Aparece una sola vez en el filtro y una sola vez en el formulario. En los formularios que guardan datos, mientras no haya jerarquía se usan los de tu marca actual (puesto, plaza, sucursal, etc.) y la pantalla te lo avisa. Con la jerarquía descargada todo funciona como siempre."
-    },
-    {
-      "title": "Permisos y avisos de Guardify",
-      "description": "Si tu equipo usa Guardify, las pantallas del menú se muestran según tu rol y los permisos que Guardify te asignó, y el servidor también los exige al guardar. Si falta un permiso, la app lo dice con «No tienes permiso para realizar esta acción» sin cerrar tu sesión, y lo que quedó pendiente sin conexión no se reintenta sin parar. También se muestra el mensaje «Tu administrador está intentando comunicarse contigo» cuando el administrador lo envía. Una versión sin Guardify que no pueda registrar el equipo lo dice con claridad: «Esta versión no puede registrar el equipo»."
+      "title": "Actividades «Cuando aplica»",
+      "description": "Puedes crear actividades con la frecuencia «Cuando aplica»: se muestran en cada turno mientras estén vigentes y se pueden marcar cada vez que ocurren, sin acumular pendientes de turnos anteriores."
     }
   ]
 };
 
 const APP_VERSION_INFO_PROD = {
-  "version": "1.0.7",
-  "id": "f48fb718-61f0-493e-94f3-8987eb3384de",
+  "version": "1.0.8",
+  "id": "294f0f73-8c94-48c1-84dc-f121791f9f36",
   "name": "MonitoreApp",
-  "created_at": "2026-11-24T00:00:00Z",
-  "title": "Solicitudes de permiso y mutuos con nuevos filtros, jerarquía sin descargar y permisos de Guardify",
-  "description": "Las solicitudes de permiso muestran también las que debes aprobar o rechazar y sus adjuntos al dueño, los filtros de fecha de permisos y mutuos acuerdos nacen vacíos, la jerarquía sin descargar ofrece ir a su módulo y completar con la marca actual, Mis puestos solo cuenta turnos laborales reales y la app avisa cuando falta un permiso.",
+  "created_at": "2026-12-01T00:00:00Z",
+  "title": "Permisos sin cerrar sesión, menú según Guardify y cambio de servidor sin perder pendientes",
+  "description": "Un permiso faltante ya no te saca de la sesión, el menú respeta tu rol de Guardify, el cambio de servidor espera a lo que tienes pendiente sin conexión y las actividades pueden ser «Cuando aplica».",
   "notas": [
     {
-      "title": "Solicitud de permiso",
-      "description": "El listado muestra tus solicitudes y también las que debes aprobar o rechazar por ser el ejecutivo de cuenta a cargo, aunque hoy no tengas una marca vigente ni trabajes en un puesto de ejecutivo. Los adjuntos (imagen, archivo, audio o video) ahora los puede ver quien pidió el permiso y no solo el ejecutivo. El filtro tiene dos rangos de fecha, uno para la fecha de creación y otro para la fecha de inicio del permiso, y los dos cargan vacíos: al abrir el módulo no se oculta ninguna solicitud."
+      "title": "Permisos sin cerrar la sesión",
+      "description": "Si una acción no se puede hacer por falta de permiso, en cualquier módulo (evaluaciones, entregas, actividades y demás), la app lo avisa con «No tienes permiso para realizar esta acción» y tu sesión sigue abierta. Antes algunos módulos te devolvían al inicio de sesión."
     },
     {
-      "title": "Mutuos acuerdos",
-      "description": "El filtro tiene tres rangos de fecha: la fecha de creación, la fecha de inicio del primer turno y la fecha del segundo turno. Los tres cargan vacíos, así que al abrir el módulo se ven todos tus mutuos acuerdos y los que debes aprobar o rechazar."
+      "title": "Menú según tu rol en Guardify",
+      "description": "El menú y las pantallas ya no muestran módulos que tu rol no tiene, y si entras a uno por un enlace directo la app te regresa. Funciona aunque tu cédula esté registrada en Guardify con o sin guiones o espacios."
     },
     {
-      "title": "Mis puestos",
-      "description": "La próxima fecha de cada puesto solo toma en cuenta los turnos laborales reales: no cuentan los días libres ni las marcas sin tipo de turno, hora de inicio u hora de fin. Un puesto que solo tiene días libres ya no aparece."
+      "title": "Cambio de servidor sin perder lo pendiente",
+      "description": "Cuando Guardify cambia la dirección del servidor, la app espera a que termine de enviar lo que guardaste sin conexión y recién entonces cambia, para no perder nada. Si queda algo sin enviar, te lo avisa y respeta el plazo de 72 horas."
     },
     {
-      "title": "Ubicación del puesto",
-      "description": "Se quitó la sección «Mis puestos» de este módulo: ahora está solo en su propio módulo."
-    },
-    {
-      "title": "Jerarquía sin descargar",
-      "description": "Donde la app necesita elegir la jerarquía (menús de los módulos, filtros y formularios) y todavía no está descargada, muestra un botón «Descargar jerarquía» que, tras confirmar, te lleva al módulo Jerarquía. Aparece una sola vez en el filtro y una sola vez en el formulario. En los formularios que guardan datos, mientras no haya jerarquía se usan los de tu marca actual (puesto, plaza, sucursal, etc.) y la pantalla te lo avisa. Con la jerarquía descargada todo funciona como siempre."
-    },
-    {
-      "title": "Permisos y avisos de Guardify",
-      "description": "Si tu equipo usa Guardify, las pantallas del menú se muestran según tu rol y los permisos que Guardify te asignó, y el servidor también los exige al guardar. Si falta un permiso, la app lo dice con «No tienes permiso para realizar esta acción» sin cerrar tu sesión, y lo que quedó pendiente sin conexión no se reintenta sin parar. También se muestra el mensaje «Tu administrador está intentando comunicarse contigo» cuando el administrador lo envía. Una versión sin Guardify que no pueda registrar el equipo lo dice con claridad: «Esta versión no puede registrar el equipo»."
+      "title": "Actividades «Cuando aplica»",
+      "description": "Puedes crear actividades con la frecuencia «Cuando aplica»: se muestran en cada turno mientras estén vigentes y se pueden marcar cada vez que ocurren, sin acumular pendientes de turnos anteriores."
     }
   ]
 };
@@ -220,13 +204,13 @@ module.exports = ({ config }) => {
           process.env.NEXT_PUBLIC_API_SERVER ||
           // test https://api-gonzalez-mobile-monorepo-production.up.railway.app
           // prod https://gonzalez-mobile-server-production.up.railway.app
-          "https://specify-families-massachusetts-hide.trycloudflare.com",
+          "",
         /** Dominios permitidos para la URL del servidor que entrega Guardify (separados por comas; ver `resolveAllowedServerHosts`). */
         ALLOWED_SERVER_HOSTS: resolveAllowedServerHosts(
           process.env.EXPO_PUBLIC_API_SERVER ||
             process.env.API_SERVER ||
             process.env.NEXT_PUBLIC_API_SERVER ||
-            "https://specify-families-massachusetts-hide.trycloudflare.com"
+            ""
         ),
         /** Debe coincidir con `MOBILE_ACCESS_TOKEN` del servidor (query en `/api/main-structure`). */
         MOBILE_ACCESS_TOKEN:

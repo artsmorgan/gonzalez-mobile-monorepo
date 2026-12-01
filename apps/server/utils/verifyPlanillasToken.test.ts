@@ -10,7 +10,6 @@ import {
     normalizePlanillasPayload,
     verifyPlanillasToken,
 } from "./verifyPlanillasToken";
-import { verifyMobileTokenString } from "./verifyMobileAccessToken";
 
 const EXAMPLE_PLANILLAS_TOKEN =
     "eyJhbGciOiJSUzI1NiJ9.eyJyb2xlcyI6WyJST0xFX0NPTlNVTFRPUiJdLCJ1c2VybmFtZSI6IjEwNTU0MDIzMSIsImlhdCI6MTc4MjMxMzY1NiwiZXhwIjoxNzgyMzE3MjU2fQ.iNQW-aRIqcYAoV-w953gmdTWPa-IdHQY6EMVqnnJJWouXUKSNylXXgtrABIxeKEJNwIivHNcEakjlKV8Ro4rw_rMpRFJzVqg1JCwBDyZVtePLuT7D0sAuFqEnp4c-U5PKQGpBdEzLNVZihsGaHL0_xpA_oVLXJUmEJ3WroJzy_RqnSIiBhxX3_lIfPeQCmqO3DmNM5h1gcQslMzQt8xEEZhsegR_KNIILe0nZe_b6BeH1EdBFg4vP1RwN4W5RTpYQsvC2q6pJ5qXukRPZxW3507lPBcrZ3gR1mklXsVSQ8SycFFv7-NKA1bbiaOn1qX4sFb6cynhoTO5kx1giEj0PfhxFBAq6UsB17qyd36EZDdZ9T1KLqVoSOq6n9QemyguU-lna1vOvQYt1_9HUMQwtGPKs1nzCmcsVa25sDu-pjsNx5VeIlR448QEC8noK9VsEW1hoPxXqR1Fa0C0pFSfZUdgaGEHZ1tDcv8dUUwrlSN3y_y1U5g5llnWlt4m4Ryw49oSmtb34C_vmTNQNO4XXpl_lfp_8PqcmwxZi6cc2NG5A8ec1cXoGW_sP_X0DKuHNzpVuFEHEA28ahTBhYZ3Hc4cZa33wk49E9jA_YMjIHvQ-F2qVDfergQf4JJHBRGjWO3YP--_CjwCb0sRjbyXvTdb-CDlatqM9Hl-SrU0e9Q";
@@ -100,24 +99,6 @@ describe("verifyPlanillasToken", () => {
         assert.equal(expired.valid, false);
         assert.equal(expired.expired, true);
         assert.match(expired.message, /expirado/i);
-    });
-
-    it("verifyMobileTokenString enruta tokens Planillas y legacy", async () => {
-        const { publicKey, privateKey } = createTestKeyPair();
-        const planillasToken = signPlanillasToken(privateKey, {
-            roles: ["ROLE_CONSULTOR"],
-            username: "123",
-        }, { expiresIn: "1h" });
-
-        const planillasResult = await verifyMobileTokenString(planillasToken);
-        assert.equal(planillasResult.valid, false);
-        assert.match(planillasResult.message, /PLANILLAS_JWT_PUBLIC_KEY|inválido|no coincide|login/i);
-
-        const withKey = await verifyPlanillasToken(planillasToken, {
-            publicKey,
-            lookupEmpleado: async () => ({ id: 3, cedula: "123" }),
-        });
-        assert.equal(withKey.valid, true);
     });
 
     it("verifica JWT de ejemplo cuando PLANILLAS_JWT_PUBLIC_KEY está configurado", async (t) => {

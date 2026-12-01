@@ -8,7 +8,14 @@
  * - `authenticated`: cualquier empleado con sesión válida (el comportamiento de siempre para los reportes y búsquedas).
  * - `admin`: solo administración = empleados de `n_employees_superadmin` (el mismo criterio que Nomencladores y Módulos liberados).
  */
-export type ReportesAccess = "authenticated" | "admin";
+export type ReportesAccess = "authenticated" | "admin" | "permission";
+
+/**
+ * `permission`: además de la sesión, hace falta el permiso de Guardify de la pantalla de Reportes (#248). Sin Guardify (o si no tiene a la persona)
+ * sigue como siempre: cualquier empleado con sesión. Solo crear reportes y las vistas previas; las búsquedas y utilidades siguen abiertas
+ * porque otras pantallas las comparten.
+ */
+export const PERM_REPORTES = "administracion.reportes";
 
 export const REPORTES_OPERATIONS: Readonly<Record<string, ReportesAccess>> = {
     // Administración
@@ -22,45 +29,45 @@ export const REPORTES_OPERATIONS: Readonly<Record<string, ReportesAccess>> = {
     searchCorporateVehicles: "authenticated",
     listReports: "authenticated",
     mobileReportUploadsPath: "authenticated",
-    createReportJob: "authenticated",
+    createReportJob: "permission",
     createReportePuesto: "authenticated",
     listReportesPuesto: "authenticated",
 
     // Vistas previas de cada módulo
-    previewAccionesPersonales: "authenticated",
-    previewActaEntregaProductos: "authenticated",
-    previewActividades: "authenticated",
-    previewAgendaMinuta: "authenticated",
-    previewAperturaCierrePuesto: "authenticated",
-    previewArticulosPuesto: "authenticated",
-    previewBitacoraNovedades: "authenticated",
-    previewCambiosUbicacionPuesto: "authenticated",
-    previewChecklistSupervision: "authenticated",
-    previewControlAsistencia: "authenticated",
-    previewDocumentosEntregados: "authenticated",
-    previewEncuestaSatisfaccion: "authenticated",
-    previewEntregaPuesto: "authenticated",
-    previewEvaluacionPersonal: "authenticated",
-    previewIncidentes: "authenticated",
-    previewInduccionRecorrido: "authenticated",
-    previewLlaveros: "authenticated",
-    previewLlaves: "authenticated",
-    previewLoginMarca: "authenticated",
-    previewMaestroQuejas: "authenticated",
-    previewMantenimientoArticulos: "authenticated",
-    previewManualesPuesto: "authenticated",
-    previewMutuosAcuerdos: "authenticated",
-    previewNotasVoz: "authenticated",
-    previewProductoNoConforme: "authenticated",
-    previewRegistroCapacitaciones: "authenticated",
-    previewRegistroInduccionGeneral: "authenticated",
-    previewRegistroVehiculosCorporativos: "authenticated",
-    previewRegistroVisitas: "authenticated",
-    previewRevisionVehiculos: "authenticated",
-    previewSolicitudesPermiso: "authenticated",
-    previewTiempoAlmuerzo: "authenticated",
-    previewVisitasVehiculos: "authenticated",
-    previewVulnerabilidad: "authenticated",
+    previewAccionesPersonales: "permission",
+    previewActaEntregaProductos: "permission",
+    previewActividades: "permission",
+    previewAgendaMinuta: "permission",
+    previewAperturaCierrePuesto: "permission",
+    previewArticulosPuesto: "permission",
+    previewBitacoraNovedades: "permission",
+    previewCambiosUbicacionPuesto: "permission",
+    previewChecklistSupervision: "permission",
+    previewControlAsistencia: "permission",
+    previewDocumentosEntregados: "permission",
+    previewEncuestaSatisfaccion: "permission",
+    previewEntregaPuesto: "permission",
+    previewEvaluacionPersonal: "permission",
+    previewIncidentes: "permission",
+    previewInduccionRecorrido: "permission",
+    previewLlaveros: "permission",
+    previewLlaves: "permission",
+    previewLoginMarca: "permission",
+    previewMaestroQuejas: "permission",
+    previewMantenimientoArticulos: "permission",
+    previewManualesPuesto: "permission",
+    previewMutuosAcuerdos: "permission",
+    previewNotasVoz: "permission",
+    previewProductoNoConforme: "permission",
+    previewRegistroCapacitaciones: "permission",
+    previewRegistroInduccionGeneral: "permission",
+    previewRegistroVehiculosCorporativos: "permission",
+    previewRegistroVisitas: "permission",
+    previewRevisionVehiculos: "permission",
+    previewSolicitudesPermiso: "permission",
+    previewTiempoAlmuerzo: "permission",
+    previewVisitasVehiculos: "permission",
+    previewVulnerabilidad: "permission",
 };
 
 /** Error de `/api/reportes` con el código HTTP que le corresponde (403 por permiso, no un 500 genérico). */
@@ -77,7 +84,12 @@ export class ReportesApiError extends Error {
 export type ReportesAuthorization = { ok: true } | { ok: false; httpStatus: 403; message: string };
 
 /** `isAdmin` es perezoso: solo se consulta (a la base) cuando la operación lo exige. */
-export type ReportesActor = { empleadoId: number; isAdmin: () => Promise<boolean> };
+export type ReportesActor = {
+    empleadoId: number;
+    isAdmin: () => Promise<boolean>;
+    /** ¿Tiene el permiso de Reportes (`PERM_REPORTES`)? Perezoso. Si falta, las operaciones con `permission` se deniegan. */
+    hasPermission?: () => Promise<boolean>;
+};
 
 /** ¿Puede este empleado ejecutar la operación? Lo que no está en la tabla se deniega. */
 export async function authorizeReportesOperation(operation: string, actor: ReportesActor): Promise<ReportesAuthorization> {
@@ -88,6 +100,15 @@ export async function authorizeReportesOperation(operation: string, actor: Repor
     }
     if (required === "authenticated") {
         return Number.isFinite(actor.empleadoId) && actor.empleadoId > 0 ? { ok: true } : { ok: false, httpStatus: 403, message: "Operación no permitida" };
+    }
+    if (required === "permission") {
+        let allowed = false;
+        try {
+            allowed = Number.isFinite(actor.empleadoId) && actor.empleadoId > 0 && !!actor.hasPermission && (await actor.hasPermission());
+        } catch {
+            allowed = false; // ante cualquier fallo al consultar el permiso se deniega
+        }
+        return allowed ? { ok: true } : { ok: false, httpStatus: 403, message: `permission_denied|${PERM_REPORTES}` };
     }
     let admin = false;
     try {

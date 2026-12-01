@@ -54,8 +54,9 @@ export function exportedMethods(code: string): HttpMethod[] {
 const AUTH_MARKERS: Array<{ name: string; re: RegExp }> = [
     { name: "verifyAccessTokenByApi", re: /\bverifyAccessTokenByApi\s*\(/ },
     { name: "verifyAccessToken", re: /\bverifyAccessToken\s*\(/ },
-    { name: "verifyMobileAccessToken", re: /\bverifyMobileAccessToken\s*\(/ },
     { name: "verifyMainStructureAccess", re: /\bverifyMainStructureAccess\s*\(/ },
+    // Llave de un proceso programado (la revisión del PNC automático, #233): la ruta la comprueba con `verifyPncRevisionKey` (llave `PNC_REVISION_KEY`).
+    { name: "pnc-key", re: /\bverifyPncRevisionKey\s*\(/ },
     // Llave de servidor a servidor de Guardify: la comprueba cada manejador con `verifyGuardifyApiKey` (lo exige routeAudit.test.ts).
     { name: "guardify-key", re: /\bhandle(ActionDetail|ActionExecute|LookupEmpleado|Import|DbStatus|EnviarDocumento|TerminarAsignacion|VistaPreviaDocumento|PublicarDocumento|EvidenceVerification|GuardifyReport|GuardifyForms|GuardifyStructure|GuardifyPeopleRoles)\b/ },
 ];

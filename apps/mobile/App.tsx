@@ -7,7 +7,7 @@ import { NavigationContainer, DarkTheme, DefaultTheme, CommonActions, useFocusEf
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useFonts } from 'expo-font';
 import * as Linking from 'expo-linking';
-import { Alert, Animated, View } from 'react-native';
+import { Alert, Animated, View } from 'react-native'; import { routeBlockedByGuardify } from './hooks/guardifyMenu'; import { getGuardifySnapshot } from './hooks/guardifyClient';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from './contexts/AuthContext';
 import TrialVersionBanner from './components/TrialVersionBanner';
@@ -10059,6 +10059,14 @@ function AppContent() {
             const state = navigationRef.current?.getRootState();
             const routes = state?.routes ?? [];
             if (!routes.length) return;
+
+            // #248: una pantalla de módulo para la que Guardify no da permiso no se abre, aunque el enlace se haya visto (menú viejo o sesión aún cargando).
+            if (routeBlockedByGuardify(navigationRef.current?.getCurrentRoute()?.name, { access: getGuardifySnapshot().access, cedula: employee?.cedula })) {
+              Alert.alert('Sin permiso', 'No tienes permiso para ver esta pantalla.');
+              navigationRef.current?.navigate('Home');
+              routeNameRef.current = 'Home';
+              return;
+            }
 
             const currentIndex = (state as any).index ?? routes.length - 1;
             const currentRoute = routes[currentIndex];

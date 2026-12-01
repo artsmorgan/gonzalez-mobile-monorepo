@@ -272,5 +272,31 @@
         "description": "Si tu equipo usa Guardify, las pantallas del menú se muestran según tu rol y los permisos que Guardify te asignó, y el servidor también los exige al guardar. Si falta un permiso, la app lo dice con «No tienes permiso para realizar esta acción» sin cerrar tu sesión, y lo que quedó pendiente sin conexión no se reintenta sin parar. También se muestra el mensaje «Tu administrador está intentando comunicarse contigo» cuando el administrador lo envía. Una versión sin Guardify que no pueda registrar el equipo lo dice con claridad: «Esta versión no puede registrar el equipo»."
       }
     ]
+  },
+  {
+    "version": "1.0.9",
+    "id": "db824904-7fc5-4586-a0be-a4cbaa414800",
+    "name": "MonitoreApp",
+    "created_at": "2026-12-01T00:00:00Z",
+    "title": "Permisos sin cerrar sesión, menú según Guardify y cambio de servidor sin perder pendientes",
+    "description": "Un permiso faltante ya no te saca de la sesión, el menú respeta tu rol de Guardify, el cambio de servidor espera a lo que tienes pendiente sin conexión y las actividades pueden ser «Cuando aplica».",
+    "notas": [
+      {
+        "title": "Permisos sin cerrar la sesión",
+        "description": "Si una acción no se puede hacer por falta de permiso, en cualquier módulo (evaluaciones, entregas, actividades y demás), la app lo avisa con «No tienes permiso para realizar esta acción» y tu sesión sigue abierta. Antes algunos módulos te devolvían al inicio de sesión."
+      },
+      {
+        "title": "Menú según tu rol en Guardify",
+        "description": "El menú y las pantallas ya no muestran módulos que tu rol no tiene, y si entras a uno por un enlace directo la app te regresa. Funciona aunque tu cédula esté registrada en Guardify con o sin guiones o espacios."
+      },
+      {
+        "title": "Cambio de servidor sin perder lo pendiente",
+        "description": "Cuando Guardify cambia la dirección del servidor, la app espera a que termine de enviar lo que guardaste sin conexión y recién entonces cambia, para no perder nada. Si queda algo sin enviar, te lo avisa y respeta el plazo de 72 horas."
+      },
+      {
+        "title": "Actividades «Cuando aplica»",
+        "description": "Puedes crear actividades con la frecuencia «Cuando aplica»: se muestran en cada turno mientras estén vigentes y se pueden marcar cada vez que ocurren, sin acumular pendientes de turnos anteriores."
+      }
+    ]
   }
 ]

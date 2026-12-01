@@ -1,3 +1,4 @@
+import { tipoFormulario } from "../../../../utils/actividades/tiposFormulario";
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../../utils/verifyAccessTokenByApi";
 import { toZonedTime } from "date-fns-tz";
@@ -11,7 +12,7 @@ import {
     articuloIncomingTimestamp,
     cantidadNecesariaFromArticulo,
 } from "../../checklist-supervision/articulosMantenimiento";
-import { reportError } from "../../../../utils/reportError";
+import { reportError } from "../../../../utils/reportError"; import { pncDeInventarioDesdeRuta } from "../../../../utils/pnc/pncAutomaticoDeps"; import { textoRegistro } from "../../../../utils/pnc/inventario";
 
 function isPlanTipoArticulo(tipo: unknown): boolean {
     const s = String(tipo ?? "").trim().toLowerCase();
@@ -97,6 +98,21 @@ function buildArticlesFromClientState(articles_state: any[]): any[] {
         .filter(Boolean) as any[];
 }
 
+/** Turno (marca), persona y hora del marcado (#238). Si no se encuentra el turno, `marca_id` queda vacío y el marcado sigue igual. */
+async function datosDeMarcado(registro: any, empleadoId: number, now: string) {
+    let marca_id: number | null = null;
+    try {
+        const creada = registro?.created_at ? new Date(registro.created_at) : null;
+        const marca = await prisma.c_marca_dia.findFirst({
+            where: { plaza_id: registro.plaza_id, ...(creada && !isNaN(creada.getTime()) ? { hora_entrada_digitada: { lte: creada } } : {}) },
+            orderBy: { hora_entrada_digitada: "desc" },
+            select: { id: true },
+        });
+        marca_id = marca?.id ?? null;
+    } catch { /* sin turno: se marca igual */ }
+    return { marca_id, marcada_por: empleadoId, marcada_at: now };
+}
+
 export async function PUT(req: NextRequest, context: { params: Promise<{ id: string }> }) {
     try {
         const { valid, expired, message } = await verifyAccessTokenByApi(req);
@@ -152,6 +168,12 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
         }
 
         if (estado === "marcar") {
+            // #240: una actividad de formulario se cumple al guardar el formulario; a mano no se puede (sin el registro no estaría cumplida).
+            if (actividad.tipo_formulario) {
+                const etiqueta = tipoFormulario(actividad.tipo_formulario)?.etiqueta ?? "el formulario";
+                await reportError(req, "api/activities/[id]", "PUT", 409, "Actividad de formulario: no se marca a mano");
+                return NextResponse.json({ status: false, code: "actividad_de_formulario", message: `Esta actividad se cumple al llenar «${etiqueta}». Llene el formulario y se marcará sola.` }, { status: 409 });
+            }
             const relatedActividadPuestos = await callDynamicPrisma({
                 req,
                 data: {
@@ -176,7 +198,8 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
                         plaza_id: actividad_marcada.plaza_id,
                         marcada: false,
                     },
-                    data: { marcada: true, bitacora: bitacora || "-", updated_at: now },
+                    // #238: además se guarda en qué turno, quién y cuándo se marcó (para contar las realizadas por turno).
+                    data: { marcada: true, bitacora: bitacora || "-", updated_at: now, ...(await datosDeMarcado(actividad_marcada, empleado.id, now)) },
                     returning: false
                 }
             });
@@ -256,6 +279,14 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
                                 puestoId: actividadPuesto.puesto_id,
                             },
                         );
+
+                        // #231: inventario en mal estado o con faltante → PNC automático (uno por registro y regla). Nunca hace fallar el marcado.
+                        await pncDeInventarioDesdeRuta(req, {
+                            registro: { tabla: "e_actividades_puesto_plaza", id: Number(actividad_marcada.id), texto: textoRegistro(`Actividad «${actividad.nombre_actividad || "inventario"}»`, Number(actividad_marcada.id), new Date(accionAtMs - 6 * 60 * 60_000)) },
+                            puestoId: Number(actividadPuesto.puesto_id),
+                            personaOrigino: `${empleado.codigo ? `${empleado.codigo} - ` : ""}${[empleado.nombre, empleado.primer_apellido, empleado.segundo_apellido].filter(Boolean).join(" ")}`.trim(),
+                            articulos: articlesForEvaluation,
+                        });
                     }
                 } catch (err) {
                     console.error("[activities PUT] Error procesando artículos de revisión:", err);

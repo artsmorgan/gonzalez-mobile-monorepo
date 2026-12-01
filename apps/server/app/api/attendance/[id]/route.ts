@@ -18,7 +18,7 @@ import { buildMarcaCandidata, puedeCerrarseAutomaticamente } from "../../../../u
 import { dynDesdeRequest } from "../../../../utils/documentos/dyn";
 import { entregarDocumentosPendientes } from "../../../../utils/documentos/service";
 import { guardifyFeatureOn } from "../../../../utils/guardifyFlags";
-import { reportError } from "../../../../utils/reportError";
+import { reportError } from "../../../../utils/reportError"; import { pncTardiaSinRelevoDesdeRuta } from "../../../../utils/pnc/pncAutomaticoDeps";
 import { conflictBody, extractPlanillasConflict } from "../../../../utils/planillasConflict";
 
 import { auditUpdateFields } from "../../../../utils/auditFields";
@@ -308,6 +308,16 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
                         const description = `El empleado ${empleado.nombre} ${empleado.primer_apellido} ha ingresado a su puesto de ${puesto_name}${desc_tardia}`;
                         await sendNotificationByRole(req, marcaDia.corpo_id, [marcaDia.plaza_id ?? 0], title, description, ["ADMINISTRATIVO", "SUPERVISOR"]);
                     }
+                }
+
+                // #232: una entrada TARDÍA sin relevo (ni reemplazo, ni salida del turno anterior de la plaza, ni entrega de puesto) registra un PNC automático.
+                // No se espera su resultado: el marcado de entrada no se retrasa ni puede fallar por esto (la función nunca lanza).
+                if (is_late) {
+                    void pncTardiaSinRelevoDesdeRuta(req, {
+                        marca: { id: marcaDia.id, plaza_id: marcaDia.plaza_id, puesto_id: marcaDia.puesto_id, fecha: marcaDia.fecha, hora_inicio: marcaDia.hora_inicio, empleadoReemplaza_id: marcaDia.empleadoReemplaza_id },
+                        llegadaMs: new Date(horaAccion).getTime(),
+                        persona: `${empleado.codigo ? `${empleado.codigo} - ` : ""}${[empleado.nombre, empleado.primer_apellido, empleado.segundo_apellido].filter(Boolean).join(" ")}`.trim(),
+                    });
                 }
 
                 // Entrega de documentos (issue #154): al marcar el ingreso se crean los vínculos pendientes entre el empleado y los documentos de su puesto

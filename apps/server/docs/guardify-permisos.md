@@ -39,9 +39,16 @@ regla de siempre. Una caída de Guardify nunca deja a nadie sin servicio.
 
    El rol «Súper administrador» de Guardify trae los tres. Los demás roles, ninguno.
 
+   Además, **crear reportes y las vistas previas** de `/api/reportes` (`createReportJob` y los `preview*`, salvo la de administración) exigen el permiso
+   `administracion.reportes` (`utils/reportesAccess.ts`, #248). Sin permiso responde `403` con `permission_denied|administracion.reportes` y la app no cierra la sesión.
+   Sin Guardify, o si no tiene a la persona, sigue como siempre: cualquier empleado con sesión. Las búsquedas y utilidades siguen abiertas.
+
 2. **Escrituras de cada pantalla** (POST/PUT/PATCH/DELETE): `utils/verifyAccessTokenByApi.ts` exige el permiso de la pantalla dueña de la ruta
    (`SCREEN_WRITE_ROUTES`). Sin permiso responde `403` con `message = permission_denied|<permiso>`. La app lo clasifica como falta de permiso
    (`hooks/apiFailure.ts`) y **no cierra la sesión**. Las lecturas no se tocan.
+
+   La ubicación del puesto (`PUT /api/puestos/<id>/ubicacion`) exige `cambio-de-puesto.ubicacion-del-puesto`; el resto de `puestos` (por ejemplo las notas) no, porque
+   la primera parte de la ruta es compartida (`permissionForRoute`, #248).
 
    Quedan fuera las rutas que usa más de una pantalla: `activities`, `lunch-time`, `corporate-vehicles` (las usa el marcado de ingreso),
    `attendance` y `job-manuals` (los documentos que firma el guarda). Los nomencladores solo los escribe su pantalla

@@ -265,6 +265,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
           notifySenderIds,
           fechaNotificacion: horaDePared(accionAt),
           isUpdate: true,
+          registro: { id },
         });
 
         const articulosStored = stripMantenimientoFilesFromArticulosPuesto(

@@ -1,3 +1,4 @@
+import { cumplirActividadesPorFormulario } from "../../../utils/actividades/cumplirPorFormulario";
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
 import { toZonedTime, format } from "date-fns-tz";
@@ -5,7 +6,7 @@ import { callDynamicPrisma } from "../../../utils/callDynamicPrisma";
 import { prisma } from "../../../utils/prismaClient";
 import { sendNotificationByRole } from "../../../utils/sendNotification";
 import { sanitizeArticulosPuestoForPersistence } from "../../../utils/sanitizeArticulosPuestoForPersistence";
-import { processEntregaPuestosArticulosMantenimiento } from "./articulosMantenimiento";
+import { processEntregaPuestosArticulosMantenimiento } from "./articulosMantenimiento"; import { pncDeInventarioDesdeRuta } from "../../../utils/pnc/pncAutomaticoDeps"; import { textoRegistro } from "../../../utils/pnc/inventario";
 import { uploadDynamicFiles } from "../../../utils/callDynamicFilesApi";
 import { reportError } from "../../../utils/reportError";
 import { v4 as uuidv4 } from "uuid";
@@ -1049,6 +1050,9 @@ export async function POST(req: NextRequest) {
                                     data: {
                                         marcada: true,
                                         updated_at: new Date(now).toISOString(),
+                                        marca_id: marca.id,
+                                        registro_tabla: "e_registro_entrega_puesto",
+                                        registro_id: registroId,
                                     },
                                     returning: false,
                                 },
@@ -1056,6 +1060,8 @@ export async function POST(req: NextRequest) {
                         }
                     }
                 }
+                // #240: actividades de tipo «Entrega de puesto» (cumple solo la ocurrencia de este turno).
+                await cumplirActividadesPorFormulario(req, { tipo: "entrega_puesto", marcaId: marcaIdForActivities, tabla: "e_registro_entrega_puesto", registroId });
             }
 
             let location = "";
@@ -1102,6 +1108,14 @@ export async function POST(req: NextRequest) {
                         where: { id: nuevoRegistro.id },
                         data: { articulos_puesto: mantResult.articulos_puesto_stored },
                     },
+                });
+
+                // #231: inventario en mal estado o con faltante → PNC automático (uno por registro y regla). Nunca hace fallar la entrega.
+                await pncDeInventarioDesdeRuta(req, {
+                    registro: { tabla: "e_registro_entrega_puesto", id: Number(nuevoRegistro.id), texto: textoRegistro("Entrega de puesto", Number(nuevoRegistro.id), new Date(now)) },
+                    puestoId: parseInt(String(puesto_id)),
+                    personaOrigino: `${empleado?.codigo ? `${empleado.codigo} - ` : ""}${employee}`.trim(),
+                    articulos: articulos_puesto,
                 });
             }
 

@@ -1,3 +1,4 @@
+import { validarTipoFormulario } from "../../../utils/actividades/tiposFormulario";
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
 import { sendNotificationByPlaza, fetchActivePlazaIdsForPuestos } from "../../../utils/sendNotification";
@@ -25,7 +26,7 @@ export async function POST(req: NextRequest) {
 
         if (!valid) { return NextResponse.json({ status: false, expired: expired, message: message }, { status: expired ? 401 : 403 }); }
 
-        const { marca_id, nombre_actividad, fecha_inicio, fecha_fin, frecuencia, es_revision_equipo, descripcion_actividad, reglas, puestos_plazas, firma_responsable, tipo_turno, tipos_turno } = await req.json();
+        const { marca_id, nombre_actividad, fecha_inicio, fecha_fin, frecuencia, es_revision_equipo, descripcion_actividad, reglas, puestos_plazas, firma_responsable, tipo_turno, tipos_turno, tipo_formulario } = await req.json();
 
         // Tipos de turno de la actividad (uno o varios: D, M, N). `tipo_turno` (uno solo) lo mandan las apps anteriores.
         const tiposTurno = tiposTurnoDeLaPeticion({ tipos_turno, tipo_turno });
@@ -46,6 +47,13 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ status: false, message: "Datos incompletos" }, { status: 500 });
         }
 
+        // #240: actividad de formulario (solo de los formularios ya conectados).
+        const formulario = validarTipoFormulario(tipo_formulario);
+        if (!formulario.ok) {
+            await reportError(req, "api/activities", "POST", 400, formulario.message);
+            return NextResponse.json({ status: false, message: formulario.message }, { status: 400 });
+        }
+
         const marca = await prisma.c_marca_dia.findUnique({ where: { id: marca_id } });
         if (!marca) {
             await reportError(req, "api/activities", "POST", 404, "Marca no encontrada");
@@ -64,6 +72,7 @@ export async function POST(req: NextRequest) {
                     fecha_fin: fecha_fin ? new Date(fecha_fin).toISOString() : new Date(fecha_inicio).toISOString(),
                     frecuencia: frecuencia,
                     es_revision_equipo: es_revision_equipo,
+                    tipo_formulario: formulario.tipo,
                     descripcion_actividad: descripcion_actividad,
                     firma_responsable: firma_responsable,
                     // Respaldo de un solo valor (el primero); los tipos de turno viven en `c_actividades_tipo_turno`.

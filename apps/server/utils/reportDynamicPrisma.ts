@@ -8,6 +8,7 @@ import { isLikelyJwt } from "./resolveUserAccessToken";
 /** Tablas preexistentes del proyecto: acceso directo vía Prisma (no `/api/dynamic-prisma`). */
 export const PREEXISTENT_REPORT_TABLES = new Set([
     "c_accion_personal",
+    "c_ausencia",
     "c_cambio_guardia",
     "c_empleado",
     "c_empleado_plaza",

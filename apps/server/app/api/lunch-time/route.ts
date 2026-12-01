@@ -1,3 +1,4 @@
+import { cumplirActividadesPorFormulario } from "../../../utils/actividades/cumplirPorFormulario";
 import { NextRequest, NextResponse } from "next/server";
 import { callDynamicPrisma } from "../../../utils/callDynamicPrisma";
 import { prisma } from "../../../utils/prismaClient";
@@ -154,7 +155,7 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ status: true, message: "Almuerzo registrado correctamente", duplicado: true }, { status: 200 });
         }
 
-        await callDynamicPrisma({
+        const almuerzoCreado = await callDynamicPrisma({
             req,
             data: {
                 action: "POST",
@@ -183,6 +184,8 @@ export async function POST(req: NextRequest) {
                 select: { id: true },
             }
         });
+        // #240: cumple las actividades «Tiempo de alimentación» de este turno, con el enlace al registro.
+        await cumplirActividadesPorFormulario(req, { tipo: "tiempo_alimentacion", marcaId, tabla: "c_empleado_almuerzo", registroId: almuerzoCreado?.id, actorId: empleadoIdToUse });
         return NextResponse.json({ status: true, message: "Almuerzo registrado correctamente" }, { status: 200 });
     } catch (error: unknown) {
         const errorMessage = error instanceof Error ? error.message : "Error desconocido";

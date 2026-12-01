@@ -9,7 +9,7 @@ import { findCredentialKeys, slimRefreshTokenRow, tokenRef } from "./reportesUse
 const raiz = path.resolve(__dirname, "..");
 const leer = (rel: string) => fs.readFileSync(path.join(raiz, rel), "utf8");
 
-const actor = (empleadoId: number, admin: boolean) => ({ empleadoId, isAdmin: async () => admin });
+const actor = (empleadoId: number, admin: boolean) => ({ empleadoId, isAdmin: async () => admin, hasPermission: async () => true });
 
 describe("control de acceso por operación de /api/reportes (issue #169)", () => {
     it("un empleado sin rol de administración recibe 403 en las operaciones de administración", async () => {
@@ -24,7 +24,7 @@ describe("control de acceso por operación de /api/reportes (issue #169)", () =>
     it("las operaciones de reportes y búsquedas siguen abiertas a cualquier empleado con sesión, y no consultan el rol", async () => {
         let consultas = 0;
         const a = { empleadoId: 10, isAdmin: async () => (consultas++, false) };
-        for (const op of ["previewActividades", "searchEmployees", "listReports", "createReportJob", "previewLoginMarca"]) assert.equal((await authorizeReportesOperation(op, a)).ok, true, op);
+        for (const op of ["searchEmployees", "listReports", "searchActaStructure", "createReportePuesto", "listReportesPuesto"]) assert.equal((await authorizeReportesOperation(op, a)).ok, true, op);
         assert.equal(consultas, 0);
     });
     it("una operación nueva, sin entrada en la tabla, se deniega aunque quien la pide sea administrador", async () => {

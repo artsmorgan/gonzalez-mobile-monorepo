@@ -5,6 +5,7 @@ import { toZonedTime } from "date-fns-tz";
 import fs from "fs";
 import path from "path";
 import { uploadDynamicFiles } from "../../../../utils/callDynamicFilesApi";
+import { pncSeCierra } from "../../../../utils/pnc/reglas";
 import { reportError } from "../../../../utils/reportError";
 
 export const runtime = "nodejs";
@@ -143,8 +144,13 @@ export async function PUT(
             accion_implementada: accion_implementada !== undefined ? String(accion_implementada ?? "") : existingRecordObj.accion_implementada,
             fecha_solucion: fecha_solucion !== undefined ? (parseDateOnly(fecha_solucion) ?? fechaSolExisting) : fechaSolExisting,
             responsable_aprobar: responsable_aprobar !== undefined ? String(responsable_aprobar ?? "") : existingRecordObj.responsable_aprobar,
-            firma_responsable: firma_responsable !== undefined ? String(firma_responsable ?? existingRecordObj.firma_responsable) : existingRecordObj.firma_responsable,
+            firma_responsable: firma_responsable !== undefined ? String(firma_responsable ?? existingRecordObj.firma_responsable ?? "") : existingRecordObj.firma_responsable,
         };
+
+        // #230: un PNC automático (o cualquiera) que sigue abierto queda cerrado cuando se completa con la acción implementada, la fecha de solución y la firma
+        // del responsable. Si la tabla aún no tiene la columna `estado` (migración sin aplicar) no se toca.
+        const estadoActual = String(existingRecordObj.estado ?? "").trim().toLowerCase();
+        if (estadoActual && estadoActual !== "cerrado" && pncSeCierra(updateData)) updateData.estado = "cerrado";
 
         // Convertir fechas a ISO strings para callDynamicPrisma
         if (updateData.fecha_identificacion instanceof Date) {

@@ -121,9 +121,9 @@ describe("evidencia en los formularios (FormRecord.evidencia)", () => {
 });
 
 describe("registro de reportes de Guardify con evidencia", () => {
-    it("los 36 reportes llevan las cinco columnas como filtrables y ordenables", () => {
+    it("los 39 reportes llevan las cinco columnas como filtrables y ordenables", () => {
         const ids = Object.keys(GUARDIFY_REPORT_MODULES);
-        assert.equal(ids.length, 36);
+        assert.equal(ids.length, 39);
         for (const id of ids) {
             const m = GUARDIFY_REPORT_MODULES[id]!;
             for (const k of EVIDENCIA_COLUMNAS) {

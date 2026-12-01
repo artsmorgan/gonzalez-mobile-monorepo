@@ -1,5 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextRequest } from "next/server";
+import { pncDeInventarioDesdeRuta } from "../../../utils/pnc/pncAutomaticoDeps";
+import { textoRegistro } from "../../../utils/pnc/inventario";
 import { callDynamicPrisma } from "../../../utils/callDynamicPrisma";
 import { prisma } from "../../../utils/prismaClient";
 import { sendNotificationByRole } from "../../../utils/sendNotification";
@@ -32,6 +34,8 @@ export type ProcessChecklistArticulosOpts = {
   /** Fecha/hora mostrada en la notificación (texto). */
   fechaNotificacion: Date;
   isUpdate?: boolean;
+  /** El checklist (#231): con su id se registra el PNC automático por inventario en mal estado o con faltante. */
+  registro?: { id: number };
 };
 
 /**
@@ -51,6 +55,7 @@ export async function processChecklistSupervisionArticulosMantenimiento(
     notifySenderIds,
     fechaNotificacion,
     isUpdate,
+    registro,
   } = opts;
 
   let empNombre = "Desconocido";
@@ -276,5 +281,15 @@ export async function processChecklistSupervisionArticulosMantenimiento(
       "ADMINISTRATIVO",
       "SUPERVISOR",
     ]);
+  }
+
+  // #231: inventario en mal estado o con faltante → PNC automático (uno por registro y regla). Nunca hace fallar el checklist.
+  if (registro?.id && puesto_id) {
+    await pncDeInventarioDesdeRuta(req, {
+      registro: { tabla: "c_checklist_supervision", id: Number(registro.id), texto: textoRegistro("Checklist de supervisión", Number(registro.id), fechaNotificacion) },
+      puestoId: puesto_id,
+      personaOrigino: empNombre,
+      articulos: articulos_puesto,
+    });
   }
 }

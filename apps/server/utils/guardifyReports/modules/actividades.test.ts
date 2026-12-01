@@ -91,6 +91,28 @@ describe("actividades: mapeo", () => {
         assert.deepEqual([o.plazas, o.marcadas], [2, 1]);
         assert.equal(JSON.stringify(o).includes('"nombre":"x"'), false);
     });
+    it("#206: horario_diurno, horario_mixto y horario_nocturno salen como Sí o No, igual que el Excel", () => {
+        const n = { empresa: new Map(), cliente: new Map(), division: new Map(), contrato: new Map(), corpo: new Map() };
+        const horarios = (a: any) => { const o = mapActividadPuestoRow(a, a.e_actividades_puesto[0], undefined, n); return [o.horario_diurno, o.horario_mixto, o.horario_nocturno, o.tipo_turno]; };
+        // varios tipos (tabla nueva): Diurno y Mixto
+        assert.deepEqual(horarios(act({ tipos_turno: ["D", "M"], tipo_turno: "D" })), ["Sí", "Sí", "No", "Diurno, Mixto"]);
+        // un solo tipo en la tabla nueva
+        assert.deepEqual(horarios(act({ tipos_turno: ["N"], tipo_turno: "N" })), ["No", "No", "Sí", "Nocturno"]);
+        // anterior a la tabla nueva: usa su único tipo (el respaldo)
+        assert.deepEqual(horarios(act({ tipos_turno: [], tipo_turno: "n" })), ["No", "No", "Sí", "Nocturno"]);
+        // sin tipos definidos: aplica a los tres turnos
+        assert.deepEqual(horarios(act({ tipos_turno: [], tipo_turno: null })).slice(0, 3), ["Sí", "Sí", "Sí"]);
+        assert.deepEqual(horarios(act({ tipo_turno: undefined })).slice(0, 3), ["Sí", "Sí", "Sí"]);
+        // el módulo las declara como filtro y como orden
+        for (const k of ["horario_diurno", "horario_mixto", "horario_nocturno"]) {
+            assert.ok(actividades.filterKeys.includes(k), `filtro ${k}`);
+            assert.ok(actividades.sortKeys.includes(k), `orden ${k}`);
+        }
+        // y van justo después de tipo_turno, como en el Excel
+        const claves = Object.keys(mapActividadPuestoRow(act(), act().e_actividades_puesto[0], undefined, n));
+        const i = claves.indexOf("tipo_turno");
+        assert.deepEqual(claves.slice(i, i + 5), ["tipo_turno", "horario_diurno", "horario_mixto", "horario_nocturno", "revision_equipo"]);
+    });
     it("trae las 11 columnas estándar", () => {
         const n = { empresa: new Map([[1, "G - Gonzalez"]]), cliente: new Map([[5, "Cliente 5"]]), division: new Map([[9, "Norte"]]), contrato: new Map([[20, "C-20 - Contrato"]]), corpo: new Map([[30, "S1 - Sede"]]) };
         const a = act();

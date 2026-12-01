@@ -89,6 +89,130 @@ de las filas** (`^[a-z][a-z0-9_]*$`): `f.<columna>` o `f.<columna>.<operador>`. 
 Lo que **no** se expone a propósito: el token de refresco (`ingresos_usuario`), la firma del empleado
 (`tiempo_almuerzo`) y el dispositivo y las coordenadas (`login_marca`).
 
+### `producto_no_conforme` (`c_producto_no_conforme`) — PNC automático, #230
+
+Además de las columnas de siempre trae cuatro nuevas (los registros anteriores salen como `Manual`):
+
+| Columna | Valores |
+|---|---|
+| `origen` | `Manual` o `Automático` |
+| `regla` | `Inventario en mal estado`, `Inventario con faltante`, `Tardía sin relevo`, `Salida anticipada sin relevo`, `Puesto no cubierto`, `Supervisión fuera de frecuencia`, `Ronda omitida o incompleta` (vacío si es manual) |
+| `estado` | `Abierto`, `En análisis` o `Cerrado` (los manuales de antes: `Cerrado` si tienen fecha de solución) |
+| `registro_origen` | Texto legible del registro que lo causó, por ejemplo «Entrega de puesto #1234 · 25 nov 06:10» |
+
+Son filtros y orden (`origen`, `regla`, `estado`) y `registro_origen` es de búsqueda. En un PNC automático, `creado_por` es «Sistema MonitoreApp». Si la migración
+todavía no se aplicó, el reporte sigue funcionando y todo sale como manual.
+
+**Cómo nace y se cierra.** `utils/pnc/crearPncAutomatico.ts` lo registra desde una regla de MonitoreApp: abierto, sin fecha de solución ni firma del responsable, con la
+evidencia (`registro_tabla`, `registro_id`) y una clave única (regla + registro + día). No crea otro de la misma regla y el mismo registro mientras haya uno abierto, y avisa
+por push a Administrativo y Supervisor de la sucursal. Queda `Cerrado` cuando se edita con la acción implementada, la fecha de solución y la firma del responsable.
+
+**Reglas de inventario (#231).** `Inventario en mal estado` (algún artículo con estado distinto de «Bueno») e `Inventario con faltante` (cantidad real menor que la requerida por el
+contrato) se evalúan donde se revisa el inventario del puesto: al registrar una **entrega de puesto**, al registrar o actualizar un **checklist de supervisión** y al marcar una
+**actividad de inventario**. Es **un PNC por registro y por regla**, que lista los artículos en la descripción (hasta 30); `registro_origen` dice cuál fue, por ejemplo «Entrega de puesto #1234 · 25 nov 06:10».
+Un artículo sin cantidad real contada, o sin cantidad requerida, no se acusa como faltante; uno en estado «No está» con 0 de 2 sale en las dos reglas. Volver a marcar o editar el mismo
+registro no crea otro mientras el anterior siga abierto. El mantenimiento del artículo que ya se creaba no cambia, y un fallo de esta regla nunca hace fallar la entrega, el checklist ni el marcado.
+
+**Tardía sin relevo (#232).** Al registrar una entrada **tardía** (la misma regla que ya genera `generar_tard`: después del inicio más `monitoring_post_minutes`) se busca relevo; si no lo hay se
+registra un PNC `Tardía sin relevo` de la marca (`registro_origen`: «Marca de entrada #321 · 25 nov 06:25»). Hay **relevo** si se cumple cualquiera de estas condiciones:
+
+1. la marca tiene reemplazo;
+2. la marca anterior de la **misma plaza** tiene la salida digitada igual o posterior a la hora de llegada (con la tolerancia `relevo_tolerancia_minutos`, por defecto 0);
+3. hay una entrega de puesto registrada, hasta la llegada, que recibe esa marca o entrega la anterior.
+
+Una marca anterior **sin salida registrada no cuenta** como relevo (no hay evidencia de que el puesto estuviera cubierto). La entrada se marca igual y no espera el resultado: la regla nunca la retrasa
+ni la hace fallar. Limitación: una entrega de puesto que se registre **después** de la llegada no se ve en ese momento; el PNC queda abierto y se cierra desde la app.
+
+**Salida anticipada sin relevo (#233, abandono del puesto).** El relevo puede llegar minutos después de la salida, así que **no se evalúa al marcarla** sino en una **revisión programada**:
+`POST /api/pnc-automatico/revision`, que un proceso programado (un cron) debe llamar **cada 5 a 10 minutos**. Revisa las salidas anticipadas de hoy y de los dos días anteriores y registra un PNC
+`Salida anticipada sin relevo` (`registro_origen`: «Marca de salida #501 · 25 nov 12:00») cuando, pasada la ventana de espera (`relevo_espera_minutos`, por defecto **30**), no hubo relevo.
+Hay **relevo** si, dentro de esa ventana: otra marca **del mismo puesto** (de su plaza o de otra) tiene la entrada digitada y sigue en el puesto (sin salida, o con salida igual o posterior a la de quien
+se fue), o hay una entrega de puesto registrada de esa marca con quien recibe. Mientras la ventana no termina, la marca queda **pendiente**. Repetir la revisión no duplica: la clave única es la de la marca
+(no la del día de la revisión), así que un PNC ya cerrado no se vuelve a crear.
+
+**Puestos no cubiertos (#234).** La misma revisión programada mira los turnos de **hoy y de ayer sin entrada digitada** y registra un PNC `Puesto no cubierto` (un PNC por marca;
+`registro_origen`: «Turno sin cubrir #501 · 25 nov 06:00») por dos vías, según `no_cubierto_fuente` (por defecto **`ambas`**):
+
+- `planillas`: Planillas lo registró (`is_puesto_no_cubierto` de la marca o una fila de `m_puesto_no_cubierto` sin borrar). Cuenta **de inmediato**.
+- `marca`: la falta de marca. Hay titular, no hay entrada, ya pasó el inicio más `no_cubierto_tolerancia_minutos` (por defecto **60**) y no hay reemplazo en la marca.
+
+Nunca cuenta si alguien lo cubrió: una entrada digitada, un refuerzo (`m_refuerzo`) o un comodín (`is_cubierto_como_comodin`). Un día de excepción, un día libre o una plaza sin titular y sin
+registro de Planillas no se acusan. Los dos valores por defecto son supuestos a confirmar con el cliente: se cambian en `n_mobile_variables` sin tocar el código.
+
+La respuesta de la ruta es `{ status, salidaAnticipada: {…}, puestosNoCubiertos: { revisadas, creados, duplicados, cubiertos, pendientes, errores, detalle } }`.
+
+**Supervisión fuera de frecuencia (#237).** Está **apagada por defecto** (`supervision_pnc_activo` en `n_mobile_variables`, valor «sí» para encenderla). Encendida, la misma revisión evalúa el **último periodo cerrado**
+(la semana pasada y/o el mes pasado, según las frecuencias cargadas) y registra un PNC `Supervisión fuera de frecuencia` por **puesto** que quedó por debajo de lo esperado, más allá de su tolerancia
+(`registro_origen`: «Supervisiones del 16 al 22 nov (1 de 2)»). `supervision_pnc_exceso = sí` también acusa pasarse de las esperadas. No crea otro PNC del puesto mientras haya uno abierto, y la clave única
+es la del fin del periodo, así que repetir la revisión no duplica. Sin frecuencias cargadas no hace nada. La respuesta de la ruta suma `supervisionFueraFrecuencia: { activo, revisados, creados, duplicados, cumplidos, errores, detalle }`.
+
+- **Llave:** la variable `PNC_REVISION_KEY` del servidor (24 caracteres o más); la ruta la pide como `Authorization: Bearer <llave>` o `x-pnc-key`. **Sin la variable la ruta responde 503** y no hace nada.
+- **Respuesta:** `{ status, salidaAnticipada: {…}, puestosNoCubiertos: {…}, supervisionFueraFrecuencia: {…} }` (`status: false` si hubo errores en cualquiera).
+- **Ejemplo de cron** (Railway u otro): `curl -fsS -X POST -H "x-pnc-key: $PNC_REVISION_KEY" https://<servidor>/api/pnc-automatico/revision` cada 10 minutos.
+- **Hasta que se programe, estas reglas (salida anticipada, puesto no cubierto y supervisión fuera de frecuencia) no registran nada.** Las otras (inventario y tardía) no dependen de ella.
+
+**Configuración** (`n_mobile_variables`): `pnc_auto_notificar` (sí por defecto) y `pnc_tipo_servicio_<regla>` (por ejemplo `pnc_tipo_servicio_inv_estado`), el «tipo de servicio no
+conforme» que se escribe; por defecto, el nombre de la regla.
+
+**Despliegue.** Aplicar primero la migración `20261130120001_pnc_automatico` de `dynamic-api` y después el servidor. Los valores por defecto de las columnas nuevas (`origen = manual`,
+`estado = cerrado`) hacen que la creación manual de siempre funcione igual antes y después.
+
+### `cumplimiento_supervisiones` (`c_checklist_supervision` + `n_frecuencia_supervision`) — #235
+
+Una fila por **puesto y periodo** (semana de lunes a domingo, o mes calendario, según la frecuencia que le toca) con las supervisiones esperadas y las realizadas. Solo lectura; alcance por la estructura del puesto.
+Columnas: `id`, `periodo` (`Semanal` o `Mensual`), `periodo_inicio`, `periodo_fin`, `frecuencia_origen` (`Puesto`, `Sucursal` o `Contrato`), `tolerancia`, **`esperadas`**, **`realizadas`**, **`cumplidas`**,
+`faltantes`, `excedentes`, `estado` (`Cumplido`, `Incompleto` o `En curso`), `empresa`, `cliente`, `division`, `contrato`, `sucursal` y `puesto`.
+
+El tablero calcula el % con `/aggregate`: `sum` de `cumplidas` entre `sum` de `esperadas`, agrupado por `division` o `contrato`. `cumplidas` son las realizadas sin pasarse de las esperadas. Un periodo que todavía
+no termina sale como `En curso`: para el % hay que **filtrar `estado` distinto de `En curso`**. Un puesto sin frecuencia no aparece y, **sin frecuencias cargadas, el reporte sale vacío** (no se inventa ninguna meta).
+
+**La frecuencia** vive en `n_frecuencia_supervision` (`dynamic-api`; migración `20261130130001_frecuencia_supervision`): una regla por contrato, sucursal o puesto (`nivel` + `referencia_id`), con `periodo`
+(`semanal` o `mensual`), `cantidad`, `tolerancia` y `activo`. Para un puesto manda la más específica: puesto, luego sucursal, luego contrato. **`cantidad` es POR PUESTO y por periodo** (cada puesto del
+contrato debe recibir esa cantidad). `tolerancia` es cuántas supervisiones pueden faltar sin considerarlo incumplimiento. Los puestos dados de baja no cuentan. Estos supuestos están por confirmar con el cliente:
+la tabla se puede llenar o corregir sin tocar el código.
+
+### `cumplimiento_actividades` (`c_marca_dia` + `e_actividades*`) — #238
+
+Una fila por **puesto y día** (`fecha`) con las actividades **esperadas** según su frecuencia y las **realizadas**. Columnas: `turnos`, `esperadas`, `realizadas`, `cumplidas`, `faltantes`, `estado` (`Cumplido`, `Parcial`, `Sin ejecutar`, `En curso` el día de hoy), más la estructura (`empresa`… `puesto`). El % del tablero sale de `/aggregate`: `sum(cumplidas)` entre `sum(esperadas)` filtrando `estado` ≠ `En curso`.
+
+- **Esperadas**: por cada turno (marca) del puesto ese día, las actividades del puesto cuya frecuencia ocurre ese día y que aplican al tipo de turno (D/M/N). «Cuando aplica» no cuenta. Los turnos de **día de excepción** o con **ausencia con motivo** no esperan nada (supuesto, a confirmar con González).
+- **Realizadas**: ejecuciones marcadas en ese turno. Al marcar, la app ahora guarda `marca_id`, `marcada_por` y `marcada_at` en `e_actividades_puesto_plaza`.
+- **Historial anterior al cambio**: las ejecuciones marcadas antes no traen turno y **no cuentan**; el % de periodos anteriores a la puesta en marcha sale bajo y no es confiable.
+- Requiere la migración `20261201120001_actividad_marca` de dynamic-api **antes** de desplegar el servidor.
+
+### `marcas_dia` (`c_marca_dia`, Planillas) — #228
+
+Solo lectura. Una fila por **turno planificado** (no salen los días libres, los de excepción ni las plazas sin titular). El periodo filtra por la fecha del
+turno. Alcance por la estructura del puesto. Las marcas se leen únicamente por `utils/proveedorDatos/marcas.ts` (cuando Planillas entregue su API se cambia
+solo ese archivo).
+
+Columnas: `id`, `fecha`, `turno` (Diurno, Mixto o Nocturno), `hora_inicio`, `hora_fin`, `empleado` («código - nombre» del titular), `cedula`, `estado`,
+`entrada`, `salida`, `minutos_tardia`, `salida_anticipada` (Sí o No), `reemplazo`, `motivo_ausencia`, **`esperado`**, **`asistio`**, **`a_tiempo`** (0 o 1),
+`empresa`, `cliente`, `division`, `contrato`, `sucursal`, `puesto` y `plaza`.
+
+`estado` es uno de: `Asistió`, `Asistió con tardía`, `Ausente justificado`, `Ausente`, `No cubierto`, `Pendiente`. El tablero suma `esperado`, `asistio` y
+`a_tiempo` con `/aggregate` (`sum` agrupado por `division` o `contrato`, y por día sobre `fecha`).
+
+| Regla | Valor por defecto | Se cambia en `n_mobile_variables` |
+|---|---|---|
+| Asistió | El turno tiene entrada digitada, con o sin tardía. Si lo cubrió un reemplazo que entró, cuenta | `asistencia_cuenta_tardia` (sí) |
+| A tiempo | Entrada hasta el inicio más la tolerancia de tardía (la de hoy) | `monitoring_post_minutes` (0) |
+| Esperado | Todo turno planificado, salvo ausencias justificadas | `asistencia_excluye_justificadas` (sí) |
+| Ausencia justificada | Acción de personal vigente (no revertida) del titular que cubre el día, de tipo PCG, PSG, ICCSS, IINS, VCD, LM o LFT (`c_tipo_accion`), o una ausencia (AUS) registrada como justificada (`c_ausencia.tipo = JUS`) | `asistencia_acciones_justificadas` (lista de códigos separados por coma) |
+| Turno aún sin pasar | `Pendiente`, con `esperado = 0`, hasta que pase el inicio más la tolerancia | — |
+| Sin entrada | `Ausente` (`No cubierto` si Planillas marcó el puesto como no cubierto), con `esperado = 1` | — |
+
+### `actividades` (`e_actividades` → `e_actividades_puesto`)
+
+Una fila por actividad y puesto. Además de las columnas estándar trae: nombre_actividad, fecha_inicio, fecha_fin, frecuencia, horario,
+**tipo_turno**, **horario_diurno**, **horario_mixto**, **horario_nocturno**, revision_equipo, descripcion, plazas y marcadas.
+
+- `tipo_turno`: una actividad puede aplicar a varios turnos, así que puede traer varios valores («Diurno, Mixto»); un filtro por igualdad con
+  `Diurno` ya no encuentra una actividad que aplica a Diurno y Mixto. Para filtrar por turno usa los tres campos de abajo.
+- `horario_diurno`, `horario_mixto`, `horario_nocturno` (#206): `Sí` o `No` según el tipo de turno al que aplica la actividad (los mismos
+  tres valores que las columnas «Horario diurno», «Horario mixto» y «Horario nocturno» del Excel). Una actividad sin tipos definidos aplica a los
+  tres; una anterior a la tabla de tipos usa su único tipo. Son filtro y orden del módulo.
+
 ### `solicitudes_permiso` (`c_solicitud_permiso`)
 
 Alcance por la estructura de la cabecera. Además de las columnas estándar (id, creado, creado_por, modificado,

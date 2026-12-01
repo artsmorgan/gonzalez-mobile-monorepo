@@ -1,3 +1,4 @@
+import { sameCedula } from './cedulaGuardify';
 /**
  * Reglas puras de la integración con Guardify (issues #145, #147 y #148): sin imports de React Native para poder probarlas desde
  * `apps/server/utils/guardifyMobile.test.ts`. El cliente que las usa está en `guardifyClient.ts`.
@@ -149,7 +150,7 @@ export function commandEffect(command: string, payload: { externalUserId?: strin
     case 'LOGOUT_ALL':
       return 'logout';
     case 'LOGOUT_USER':
-      return !!currentCedula && String(payload?.externalUserId ?? '').trim() === String(currentCedula).trim() ? 'logout' : 'none';
+      return sameCedula(payload?.externalUserId, currentCedula) ? 'logout' : 'none';
     case 'WIPE':
       return 'wipe';
     case 'FORCE_UPDATE':

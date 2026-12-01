@@ -283,6 +283,7 @@ export async function POST(req: NextRequest) {
         notifySenderIds: [created.created_by],
         fechaNotificacion: createdAt,
         isUpdate: false,
+        registro: { id: Number(created.id) },
       });
 
       const articulosStored = stripMantenimientoFilesFromArticulosPuesto(

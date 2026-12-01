@@ -121,8 +121,8 @@ describe("rutas del servidor con permisos de Guardify (regresión de #210)", () 
         assert.deepEqual(malas, []);
     });
 
-    it("reportes/create.ts llama a authorizeReportesOperation con los dos argumentos que recibe", () => {
+    it("reportes/create.ts llama a authorizeReportesOperation con los dos argumentos que recibe (el actor lleva isAdmin y hasPermission)", () => {
         const create = leer(server, "app/api/reportes/create.ts");
-        assert.match(create, /authorizeReportesOperation\(op, \{\s*empleadoId: auth\.empleadoId,\s*isAdmin: \(\) => isAdminFor\(req, auth\.empleadoId, PERM_REGISTROS_DE_OTROS\),\s*\}\);/);
+        assert.match(create, /authorizeReportesOperation\(op, \{\s*empleadoId: auth\.empleadoId,\s*isAdmin: \(\) => isAdminFor\(req, auth\.empleadoId, PERM_REGISTROS_DE_OTROS\),[\s\S]*?hasPermission: \(\) => guardifyAdmin\([^\n]*\),\s*\}\);/);
     });
 });

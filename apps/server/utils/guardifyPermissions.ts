@@ -32,7 +32,7 @@ export type UserAccess =
     | { governed: true; externalId: string; status: string; role: string; grants: string[]; conditions: Record<string, Record<string, string[]>> };
 
 /** Permiso de Guardify para actuar sobre registros de otras personas (lo que hoy hace un súper admin). */
-export const PERM_REGISTROS_DE_OTROS = "administracion.registros-de-otros";
+export const PERM_REGISTROS_DE_OTROS = "administracion.registros-de-otros"; export const PERM_UBICACION_PUESTO = "cambio-de-puesto.ubicacion-del-puesto";
 
 /**
  * Escrituras de cada pantalla → permiso de Guardify (igual que el manifiesto publicado). Solo rutas que usa UNA pantalla: las que comparte el
@@ -77,6 +77,8 @@ export function permissionForRoute(pathname: string | null | undefined, method: 
     if (!m) return null;
     // Nomencladores: solo los escribe esa pantalla (el resto de la app solo los lee). Los súper admins tienen su propia verificación.
     if (m[1] === "nomenclators") return m[2] && m[2] !== "super-admins" ? "administracion.nomencladores" : null;
+    // `puestos` lo comparten otras rutas (las notas del puesto), así que solo se protege la ubicación: `/api/puestos/<id>/ubicacion` (#248).
+    if (m[1] === "puestos") return /^\/api\/puestos\/[^/?#]+\/ubicacion(?:[/?#]|$)/.test(String(pathname ?? "")) ? PERM_UBICACION_PUESTO : null;
     return SCREEN_WRITE_ROUTES[m[1]!] ?? null;
 }
 
