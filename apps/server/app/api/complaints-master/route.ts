@@ -1,3 +1,4 @@
+import { cumplirDesdeRuta } from "../../../utils/actividades/cumplirPorFormulario";
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
 import { toZonedTime } from "date-fns-tz";
@@ -276,6 +277,8 @@ export async function POST(req: NextRequest) {
         const fullRecordObj = fullRecord as any;
         const baseUrl = req.nextUrl.origin;
         const mapped = mapComplaintMasterPublicRow(fullRecordObj ?? newRecordObj, baseUrl, newRecordObj.id);
+        // #240: cumple las actividades de este formulario del turno de quien lo guarda.
+        await cumplirDesdeRuta(req, payload, { tipo: "maestro_quejas", tabla: "c_maestro_quejas", registroId: newRecordObj.id, marcaId: marca_id });
         return NextResponse.json({
             status: true,
             message: "Queja creada correctamente",

@@ -51,6 +51,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
           fecha_fin: existing.fecha_fin ?? existing.fecha_inicio,
           frecuencia: existing.frecuencia,
           es_revision_equipo: existing.es_revision_equipo,
+          tipo_formulario: existing.tipo_formulario ?? null, // #240
           firma_responsable: existing.firma_responsable,
           tipo_turno: existing.tipo_turno ?? null,
         },

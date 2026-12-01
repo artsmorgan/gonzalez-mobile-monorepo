@@ -1,3 +1,4 @@
+import { contextoDeAccion } from '@/hooks/contextoDeAccion';
 import { apiServer } from '../utils/apiServer';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -2599,6 +2600,7 @@ export default function GeneralInductionRegisterScreen() {
       const imagenesJson = await buildImagenesJsonForUpload();
 
       const requestData = {
+        ...(await contextoDeAccion()),
         empresa_id: empresaIdSave,
         cliente_id: clienteIdSave,
         corpo_id: corpoIdSave,

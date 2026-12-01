@@ -1,4 +1,5 @@
 import { apiServer } from '../utils/apiServer';
+import { EstadoChip } from '../components/EstadoChip';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -1458,7 +1459,7 @@ export default function MutuosAcuerdosScreen() {
                     <ThemedView key={`mutuo-${r.id}`} style={styles.card}>
                       <ThemedText style={styles.cardTitle}>{r.cliente_nombre || '-'} | {r.corpo_nombre || '-'}</ThemedText>
                       <ThemedText style={styles.cardLine}><ThemedText style={styles.cardLabel}>Ejecutivo: </ThemedText>{r.ejecutivo_nombre || r.ejecutivo_cuenta}</ThemedText>
-                      <ThemedText style={styles.cardLine}><ThemedText style={styles.cardLabel}>Estado: </ThemedText>{String(r.estado || 'pendiente')}</ThemedText>
+                      <EstadoChip estado={estadoBucketMutuo(r)} />
                       <ThemedText style={styles.cardLine}><ThemedText style={styles.cardLabel}>Motivo: </ThemedText>{r.motivo || '-'}</ThemedText>
 
                       <ThemedText style={styles.sectionTitle}>Empleado del primer turno</ThemedText>

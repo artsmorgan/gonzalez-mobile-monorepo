@@ -1,3 +1,4 @@
+import { cumplirDesdeRuta } from "../../../../../utils/actividades/cumplirPorFormulario";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../../../utils/verifyAccessTokenByApi";
@@ -326,6 +327,8 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
             console.error("Error al crear movimientos de llave automáticos:", error);
         }
 
+        // #240: cumple las actividades de este formulario del turno de quien lo guarda.
+        await cumplirDesdeRuta(req, payload, { tipo: "uso_llaves", tabla: "e_movimiento_llavero", registroId: created.id, marcaId: marca_id });
         return NextResponse.json(
             {
                 status: true,

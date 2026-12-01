@@ -1,3 +1,4 @@
+import { cumplirDesdeRuta } from "../../../../../utils/actividades/cumplirPorFormulario";
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../../../utils/callDynamicPrisma";
@@ -268,6 +269,8 @@ export async function POST(
     }
 
     const shaped = useToApiShape(createdObj) as Record<string, unknown>;
+    // #240: cumple las actividades de este formulario del turno de quien lo guarda.
+    await cumplirDesdeRuta(req, payload, { tipo: "registro_vehiculos", tabla: "c_usos_vehiculos_corporativos", registroId: createdObj?.id, marcaId: body?.marca_id, horaAccion: body?.hora_accion });
     return NextResponse.json(
       { status: true, data: { id: createdObj?.id, ...shaped } },
       { status: 201 }

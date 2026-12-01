@@ -56,7 +56,9 @@ describe("Frecuencia «Cuando aplica» (#229)", () => {
         const s = leer(server, "utils/createActivities.ts");
         assert.match(s, /const cuandoAplica = esCuandoAplica\(actividad\.frecuencia\);/);
         assert.match(s, /is_today = cuandoAplica\s*\?\s*vigenteCuandoAplica\(fechaInicio, fechaMarca, fechaFin\)\s*:\s*validateDates\(/);
-        assert.match(s, /where: cuandoAplica\s*\?\s*\{ actividad_puesto_id: actividadPuesto\.id, plaza_id: marcaDia\.plaza_id, marcada: false \}/);
+        // La búsqueda/creación de la fila vive en `ensureEjecucion` (#240): para «cuando aplica» es la fila abierta de la plaza.
+        assert.match(s, /ensureEjecucion\(req, \{[\s\S]*?cuandoAplica,/);
+        assert.match(leer(server, "utils/actividades/ejecucion.ts"), /where: p\.cuandoAplica\s*\?\s*\{ actividad_puesto_id: p\.actividadPuestoId, plaza_id: p\.plazaId, marcada: false \}/);
         assert.match(s, /\} else if \(cuandoAplica\) \{\s*\/\/[^\n]*\n\s*continue;/);
         // El motor de frecuencias vive en su propio archivo (#238).
         assert.match(leer(server, "utils/actividadFrecuencia.ts"), /case 'on-demand':[\s\S]*?result = false;/);

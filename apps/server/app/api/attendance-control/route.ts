@@ -1,3 +1,4 @@
+import { cumplirDesdeRuta } from "../../../utils/actividades/cumplirPorFormulario";
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
 import { toZonedTime } from "date-fns-tz";
@@ -406,6 +407,8 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    // #240: cumple las actividades de este formulario del turno de quien lo guarda.
+    await cumplirDesdeRuta(req, payload, { tipo: "control_asistencia", tabla: "c_control_asistencia", registroId: createdObj?.id });
     return NextResponse.json(
       {
         status: true,

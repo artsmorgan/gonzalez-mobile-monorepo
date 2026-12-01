@@ -1,4 +1,5 @@
-import { validarTipoFormulario } from "../../../utils/actividades/tiposFormulario";
+import { esCuandoAplica } from "../../../utils/frecuenciaCuandoAplica";
+import { tipoFormulario, validarTipoFormulario } from "../../../utils/actividades/tiposFormulario";
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
 import { sendNotificationByPlaza, fetchActivePlazaIdsForPuestos } from "../../../utils/sendNotification";
@@ -52,6 +53,13 @@ export async function POST(req: NextRequest) {
         if (!formulario.ok) {
             await reportError(req, "api/activities", "POST", 400, formulario.message);
             return NextResponse.json({ status: false, message: formulario.message }, { status: 400 });
+        }
+
+        // Los formularios «cuando aplica» llevan siempre esa frecuencia (no tienen esperado).
+        if (formulario.tipo && tipoFormulario(formulario.tipo)?.grupo === "cuando_aplica" && !esCuandoAplica(frecuencia)) {
+            const msg = `La actividad del formulario «${tipoFormulario(formulario.tipo)!.etiqueta}» debe tener la frecuencia «Cuando aplica».`;
+            await reportError(req, "api/activities", "POST", 400, msg);
+            return NextResponse.json({ status: false, message: msg }, { status: 400 });
         }
 
         const marca = await prisma.c_marca_dia.findUnique({ where: { id: marca_id } });

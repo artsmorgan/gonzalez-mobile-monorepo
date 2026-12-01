@@ -209,6 +209,7 @@ Una fila por actividad y puesto. Además de las columnas estándar trae: nombre_
 
 - `tipo_turno`: una actividad puede aplicar a varios turnos, así que puede traer varios valores («Diurno, Mixto»); un filtro por igualdad con
   `Diurno` ya no encuentra una actividad que aplica a Diurno y Mixto. Para filtrar por turno usa los tres campos de abajo.
+- `tipo_formulario`, `formularios_cumplidos`, `ultimo_registro_tabla`, `ultimo_registro_id` y `ultimo_registro_fecha` (#240): si la actividad es de un formulario («Incidentes», «Entrega de puesto»…), el texto del formulario (vacío en una actividad normal). Las ejecuciones se cumplen al guardar ese formulario: `formularios_cumplidos` cuenta las que quedaron enlazadas a un registro y `ultimo_registro_*` es el más reciente (nombre de la tabla del registro y su id, para armar el enlace). Las marcadas a mano o antes de este cambio no traen registro y no cuentan. Nunca se expone quién la marcó.
 - `horario_diurno`, `horario_mixto`, `horario_nocturno` (#206): `Sí` o `No` según el tipo de turno al que aplica la actividad (los mismos
   tres valores que las columnas «Horario diurno», «Horario mixto» y «Horario nocturno» del Excel). Una actividad sin tipos definidos aplica a los
   tres; una anterior a la tabla de tipos usa su único tipo. Son filtro y orden del módulo.

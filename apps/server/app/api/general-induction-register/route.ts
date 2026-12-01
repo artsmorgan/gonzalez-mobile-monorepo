@@ -1,3 +1,4 @@
+import { cumplirDesdeRuta } from "../../../utils/actividades/cumplirPorFormulario";
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../utils/callDynamicPrisma";
@@ -218,6 +219,8 @@ export async function POST(req: NextRequest) {
       capacitadores,
       firma_responsable,
       imagenes,
+      marca_id,
+      hora_accion,
     } = await req.json();
 
     const required: Array<[string, any]> = [
@@ -409,6 +412,8 @@ export async function POST(req: NextRequest) {
       await sendNotificationByRole(req, recordObj.corpo_id, [parseInt(String(recordObj.created_by), 10)], "Registro de inducción general creado", descriptionNotificacion, ["ADMINISTRATIVO", "SUPERVISOR"]);
     }
 
+    // #240: cumple las actividades de este formulario del turno de quien lo guarda.
+    await cumplirDesdeRuta(req, payload, { tipo: "induccion_general", tabla: "c_registro_induccion_general", registroId: (record as any)?.id, marcaId: marca_id, horaAccion: hora_accion });
     return NextResponse.json(
       {
         status: true,

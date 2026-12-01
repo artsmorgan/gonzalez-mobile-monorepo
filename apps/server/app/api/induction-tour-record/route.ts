@@ -1,3 +1,4 @@
+import { cumplirDesdeRuta } from "../../../utils/actividades/cumplirPorFormulario";
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
 import { toZonedTime } from "date-fns-tz";
@@ -333,6 +334,8 @@ export async function POST(req: NextRequest) {
             await sendNotificationByRole(req, newRecordObj.corpo_id, [Number(newRecordObj.created_by)], "Registro de inducci?n y recorrido miscel?neo creado", descriptionNotificacion, ["ADMINISTRATIVO", "SUPERVISOR"]);
         }
 
+        // #240: cumple las actividades de este formulario del turno de quien lo guarda.
+        await cumplirDesdeRuta(req, payload, { tipo: "induccion_recorrido", tabla: "c_registro_induccion_recorrido", registroId: newRecordObj.id, marcaId: marca_id });
         return NextResponse.json({
             status: true,
             message: "Registro de inducci?n y recorrido creado correctamente",

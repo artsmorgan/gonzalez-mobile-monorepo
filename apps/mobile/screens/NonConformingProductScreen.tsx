@@ -1,3 +1,4 @@
+import { contextoDeAccion } from '@/hooks/contextoDeAccion';
 import { apiServer } from '../utils/apiServer';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -1672,7 +1673,7 @@ export default function NonConformingProductScreen() {
     setSubmitResponse(null);
 
     try {
-      const requestData: any = buildRequestData();
+      const requestData: any = { ...buildRequestData(), ...(await contextoDeAccion()) };
       const isConnected = await getConnectionStatus();
 
       // CREATE

@@ -1,3 +1,4 @@
+import { cumplirDesdeRuta } from "../../../utils/actividades/cumplirPorFormulario";
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../utils/callDynamicPrisma";
@@ -299,6 +300,8 @@ export async function POST(req: NextRequest) {
             }
         }
 
+        // #240: cumple las actividades de este formulario del turno de quien lo guarda.
+        await cumplirDesdeRuta(req, payload, { tipo: "apertura_cierre_puesto", tabla: "c_apertura_cierre_puesto", registroId: (newRecord as any)?.id, marcaId: marca_id });
         return NextResponse.json(
             {
                 status: true,

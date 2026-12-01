@@ -3,6 +3,7 @@ import { verifyAccessTokenByApi } from "../../../../../utils/verifyAccessTokenBy
 import { callDynamicPrisma } from "../../../../../utils/callDynamicPrisma";
 import { toZonedTime } from "date-fns-tz";
 import { reportError } from "../../../../../utils/reportError";
+import { validarActividadDeFormulario } from "../../../../../utils/actividades/tiposFormulario";
 
 import { auditUpdateFields } from "../../../../../utils/auditFields";
 import { loadTiposTurnoByActividad, normalizeTiposTurno, replaceTiposTurno, tipoTurnoRespaldo, tiposTurnoDeLaPeticion } from "../../../../../utils/actividadTipoTurno";
@@ -20,6 +21,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
       return NextResponse.json({ status: false, message: "Actividad inválida" }, { status: 500 });
     }
 
+    const body = await req.json();
     const {
       nombre_actividad,
       descripcion_actividad,
@@ -30,7 +32,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
       firma_responsable,
       tipo_turno,
       tipos_turno,
-    } = await req.json();
+    } = body;
 
     // Tipos de turno (uno o varios: D, M, N). `tipo_turno` (uno solo) lo mandan las apps anteriores.
     const tiposTurno = tiposTurnoDeLaPeticion({ tipos_turno, tipo_turno });
@@ -45,6 +47,14 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
     ) {
       await reportError(req, "api/activities/created/[id]", "PUT", 500, "Datos incompletos");
       return NextResponse.json({ status: false, message: "Datos incompletos" }, { status: 500 });
+    }
+
+    // #240: el tipo de formulario solo cambia si la app lo manda (una app anterior no lo manda y se conserva); vacío lo quita.
+    const cambiaFormulario = Object.prototype.hasOwnProperty.call(body, "tipo_formulario");
+    const formulario = validarActividadDeFormulario(cambiaFormulario ? body.tipo_formulario : null, frecuencia);
+    if (cambiaFormulario && !formulario.ok) {
+      await reportError(req, "api/activities/created/[id]", "PUT", 400, formulario.message);
+      return NextResponse.json({ status: false, message: formulario.message }, { status: 400 });
     }
 
     const existing = await callDynamicPrisma({
@@ -78,6 +88,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
           fecha_fin: fecha_fin ? new Date(fecha_fin).toISOString() : new Date(fecha_inicio).toISOString(),
           frecuencia,
           es_revision_equipo,
+          ...(cambiaFormulario && formulario.ok ? { tipo_formulario: formulario.tipo } : {}),
           firma_responsable,
           // Respaldo de un solo valor (el primero); los tipos de turno viven en `c_actividades_tipo_turno`.
           tipo_turno: tipoTurnoRespaldo(tiposTurno),

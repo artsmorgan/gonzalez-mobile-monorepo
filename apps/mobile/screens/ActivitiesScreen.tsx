@@ -12,6 +12,7 @@ import AppFooter from '@/components/AppFooter';
 import SlideMenu from '@/components/SlideMenu';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { FORMULARIOS_ACTIVIDAD, formularioActividad, PREFIJO_FORMULARIO, seleccionDeActividad, seleccionEsCuandoAplica, tipoFormularioDeSeleccion } from '@/hooks/formularioActividad';
 import { RootStackParamList } from '../App';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Ionicons from '@expo/vector-icons/build/Ionicons';
@@ -95,6 +96,7 @@ interface ActivityItemProps {
   onClearInventoryImage: (inventoryId: number) => void;
   onGoToEntregaPuestos: () => void;
   isEntregaPuestosVisible: boolean;
+  onGoToFormulario?: (ruta: string) => void;
   getArticleFormState: (activityId: number, inventory: Inventario) => ArticleFormState;
   setArticleFormState: (activityId: number, inventory: Inventario, partial: Partial<ArticleFormState>) => void;
   onOpenArchivos: (activityId: number, inventory: Inventario) => void;
@@ -115,6 +117,7 @@ const ActivityItemComponent: React.FC<ActivityItemProps> = ({
   onClearInventoryImage,
   onGoToEntregaPuestos,
   isEntregaPuestosVisible,
+  onGoToFormulario,
   getArticleFormState,
   setArticleFormState,
   onOpenArchivos,
@@ -252,7 +255,13 @@ const ActivityItemComponent: React.FC<ActivityItemProps> = ({
               styles.checkbox,
               activity.is_marcada ? styles.checkboxChecked : styles.checkboxUnchecked
             ]}
-            onPress={() => toggleActivity(activity)}
+            onPress={() => {
+              if (activity.tipo_formulario && !activity.is_marcada) {
+                Alert.alert('Actividad de formulario', `Esta actividad se cumple sola al llenar «${formularioActividad(activity.tipo_formulario)?.etiqueta ?? 'el formulario'}». Llene el formulario y se marcará.`);
+                return;
+              }
+              toggleActivity(activity);
+            }}
           >
             {activity.is_marcada && (
               <Ionicons name="checkmark" size={16} color="#fff" />
@@ -265,6 +274,22 @@ const ActivityItemComponent: React.FC<ActivityItemProps> = ({
         <ThemedText style={styles.activityDescription}>
           {activity.descripcion_actividad}
         </ThemedText>
+
+        {activity.tipo_formulario && formularioActividad(activity.tipo_formulario) ? (
+          <ThemedView style={styles.inventoryContainer}>
+            <ThemedText style={styles.inventoryTitle}>
+              {activity.is_marcada
+                ? `Cumplida con el formulario «${formularioActividad(activity.tipo_formulario)!.etiqueta}»${activity.registro_id ? ` · registro N.º ${activity.registro_id}` : ''}`
+                : `Se cumple al llenar «${formularioActividad(activity.tipo_formulario)!.etiqueta}»`}
+            </ThemedText>
+            {onGoToFormulario && (!activity.is_marcada || activity.registro_id) ? (
+              <TouchableOpacity style={styles.goEntregaButton} onPress={() => onGoToFormulario(formularioActividad(activity.tipo_formulario)!.ruta)} activeOpacity={0.85}>
+                <Ionicons name="open-outline" size={16} color="#007AFF" />
+                <ThemedText style={styles.goEntregaButtonText}>{activity.is_marcada ? 'Ver el registro en el módulo' : 'Llenar formulario'}</ThemedText>
+              </TouchableOpacity>
+            ) : null}
+          </ThemedView>
+        ) : null}
 
         {activity.is_revision_equipo && inventoryRows.length > 0 && (
           <ThemedView style={styles.inventoryContainer}>
@@ -611,6 +636,9 @@ interface Actividad {
   schedule?: string[];
   descripcion_actividad: string;
   is_revision_equipo: boolean;
+  /** Formulario que cumple la actividad al guardarse (#240); null = actividad normal. */
+  tipo_formulario?: string | null;
+  registro_id?: number | null;
   is_marcada: boolean;
   is_pendiente: boolean;
   inventario: Inventario[];
@@ -809,6 +837,7 @@ interface CreatedActivityItem {
   fecha_fin: string | null;
   frecuencia: string;
   es_revision_equipo: boolean;
+  tipo_formulario?: string | null;
   firma_responsable: string;
   tipo_turno?: string | null;
   /** Tipos de turno de la actividad (D, M, N); el servidor los trae de `c_actividades_tipo_turno`. */
@@ -987,7 +1016,8 @@ export default function ActivitiesScreen() {
   const [activityScheduleSlots, setActivityScheduleSlots] = useState<string[]>([]);
   const [scheduleSlotPickerIndex, setScheduleSlotPickerIndex] = useState<number | null>(null);
   const scheduleSlotPickerIndexRef = useRef<number | null>(null);
-  const [tipoActividad, setTipoActividad] = useState<'Normal' | 'Inventario'>('Normal');
+  /** `Normal`, `Inventario` o `form:<tipo>` (actividad de formulario, #240). */
+  const [tipoActividad, setTipoActividad] = useState<string>('Normal');
   /** Tipos de turno de la actividad (uno o varios: 'D' Diurno, 'M' Mixto, 'N' Nocturno) — se comparan contra `c_marca_dia.tipo_turno` al determinar actividades del turno. */
   const [tiposTurno, setTiposTurno] = useState<TipoTurnoActividad[]>(['D']);
   const [puestos, setPuestos] = useState<PuestoOption[]>([]);
@@ -1575,6 +1605,13 @@ export default function ActivitiesScreen() {
     setShowStartDatePicker(false);
     setTipoActividad('Normal');
     setTiposTurno(['D']);
+    // Por defecto, el tipo de turno de la marca actual: con «Diurno» fijo, una actividad creada en un turno mixto o nocturno no aparecía en la lista de ese turno.
+    void AsyncStorage.getItem('current_marca').then((raw) => {
+      try {
+        const t = String(JSON.parse(raw ?? 'null')?.tipo_turno ?? '').trim().toUpperCase();
+        if (t === 'D' || t === 'M' || t === 'N') setTiposTurno([t]);
+      } catch { /* se queda en Diurno */ }
+    });
     setSelectedPuestoId('');
     setMarkedPlazaIds([]);
     setAssignedResponsables([]);
@@ -2408,7 +2445,11 @@ export default function ActivitiesScreen() {
     try {
       setIsSubmittingActivity(true);
       const frequencyConfig = buildFrequencyConfig();
-      const frequencyString = JSON.stringify(frequencyConfig);
+      const frequencyString = JSON.stringify(
+        seleccionEsCuandoAplica(tipoActividad)
+          ? { ...frequencyConfig, type: 'on-demand', title: ON_DEMAND_TITLE }
+          : frequencyConfig,
+      );
 
       const reglasPayload = tipoActividad === 'Inventario'
         ? assignedInventoryArticleEntries.map((article) => ({
@@ -2446,6 +2487,7 @@ export default function ActivitiesScreen() {
         fecha_fin: fechaFinValue,
         frecuencia: frequencyString,
         es_revision_equipo: tipoActividad === 'Inventario',
+        ...(tipoFormularioDeSeleccion(tipoActividad) ? { tipo_formulario: tipoFormularioDeSeleccion(tipoActividad) } : {}),
         descripcion_actividad: activityDescription.trim(),
         reglas: JSON.stringify(reglasPayload),
         puestos_plazas: JSON.stringify(puestosPayload),
@@ -2473,6 +2515,7 @@ export default function ActivitiesScreen() {
               fecha_fin: fechaFinValue,
               frecuencia: frequencyString,
               es_revision_equipo: tipoActividad === 'Inventario',
+              tipo_formulario: tipoFormularioDeSeleccion(tipoActividad), // null lo quita (#240)
               firma_responsable: signatureData?.raw || '',
               tipos_turno: tiposTurno,
               tipo_turno: tiposTurno[0] ?? null, // respaldo para un servidor anterior (un solo tipo)
@@ -3020,6 +3063,7 @@ export default function ActivitiesScreen() {
         inventoryImages={inventoryImages}
         toggleActivity={toggleActivity}
         onGoToEntregaPuestos={() => navigation.navigate('EntregaPuestos')}
+        onGoToFormulario={(ruta) => navigation.navigate(ruta as any)}
         isEntregaPuestosVisible={isEntregaPuestosVisible}
         onClearInventoryImage={(inventoryId) => {
           setInventoryImages((prev: { [key: number]: string }) => {
@@ -3789,7 +3833,7 @@ export default function ActivitiesScreen() {
       setSelectedWeekdays([weekdayKeyFromDate(startCal)]);
       setActivityScheduleSlots([]);
     }
-    setTipoActividad(activity.es_revision_equipo ? 'Inventario' : 'Normal');
+    setTipoActividad(seleccionDeActividad(activity));
     setTiposTurno(tiposTurnoDeActividad(activity));
     try {
       const decoded = decodeSignatureHash(activity.firma_responsable || '');
@@ -4315,11 +4359,18 @@ export default function ActivitiesScreen() {
                 <ThemedView style={styles.pickerContainer}>
                   <Picker
                     selectedValue={tipoActividad}
-                    onValueChange={(value) => setTipoActividad(value as 'Normal' | 'Inventario')}
+                    onValueChange={(value) => {
+                      setTipoActividad(String(value));
+                      // Los formularios «cuando aplica» llevan siempre esa frecuencia.
+                      if (seleccionEsCuandoAplica(String(value))) setRepetitionType('on-demand');
+                    }}
                     style={styles.picker}
                   >
                     <Picker.Item label="Normal" value="Normal" color="#000000" />
                     <Picker.Item label="Inventario" value="Inventario" color="#000000" />
+                    {FORMULARIOS_ACTIVIDAD.map((f) => (
+                      <Picker.Item key={f.id} label={`Formulario: ${f.etiqueta}`} value={PREFIJO_FORMULARIO + f.id} color="#000000" />
+                    ))}
                   </Picker>
                 </ThemedView>
 

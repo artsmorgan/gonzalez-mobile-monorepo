@@ -1,3 +1,4 @@
+import { cumplirDesdeRuta } from "../../../utils/actividades/cumplirPorFormulario";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
@@ -368,6 +369,8 @@ export async function POST(req: NextRequest) {
     const origin = req.nextUrl.origin;
     const mapped = fullRow ? mapChecklistSupervisionPublicRow(fullRow, origin) : { id: created.id };
 
+    // #240: cumple las actividades de este formulario del turno de quien lo guarda.
+    await cumplirDesdeRuta(req, payload, { tipo: "checklist_supervision", tabla: "c_checklist_supervision", registroId: created.id, horaAccion: hora_accion });
     return NextResponse.json(
       { status: true, message: "Checklist creado correctamente", id: created.id, data: mapped },
       { status: 200 }

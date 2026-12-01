@@ -1,3 +1,4 @@
+import { contextoDeAccion } from '@/hooks/contextoDeAccion';
 import { apiServer } from '../utils/apiServer';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -2290,6 +2291,7 @@ export default function CorporateVehiclesScreen() {
     const inicioHoraIso = toIsoFromDateAndTime(useInicioFecha, useInicioHora);
     const finHoraIso = toIsoFromDateAndTime(useFinFecha, useFinHora);
     return {
+      hora_accion: new Date(horaAccion).toISOString(), // para cumplir las actividades de formulario con el turno en que se registró el uso (#240)
       nombre_conductor: useNombreConductor.trim(),
       codigo_conductor: useCodigoConductor.trim(),
       fecha_inicio: toIsoFromDateAndTime(useInicioFecha, '00:00'),

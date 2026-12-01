@@ -1,4 +1,5 @@
 import { apiServer } from '../utils/apiServer';
+import { EstadoChip } from '../components/EstadoChip';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -1366,9 +1367,7 @@ export default function PermitRequestScreenV2() {
                       <ThemedText style={styles.cardTitle}>
                         Solicitud de {String(r.empleado_nombre || `empleado #${r.empleado_id}`)}
                       </ThemedText>
-                      <ThemedText style={styles.cardLine}>
-                        <ThemedText style={styles.cardLabel}>Estado: </ThemedText>{String(r.estado || '-')}
-                      </ThemedText>
+                      <EstadoChip estado={permitEstadoFilterBucket(r)} />
                       <ThemedText style={styles.cardLine}>
                         <ThemedText style={styles.cardLabel}>Tipo: </ThemedText>{r.tipo}
                       </ThemedText>

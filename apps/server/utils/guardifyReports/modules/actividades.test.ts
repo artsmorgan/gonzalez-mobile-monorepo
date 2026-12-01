@@ -91,6 +91,23 @@ describe("actividades: mapeo", () => {
         assert.deepEqual([o.plazas, o.marcadas], [2, 1]);
         assert.equal(JSON.stringify(o).includes('"nombre":"x"'), false);
     });
+    it("#240: tipo de formulario y enlace al último registro que cumplió la actividad", () => {
+        const n = { empresa: new Map(), cliente: new Map(), division: new Map(), contrato: new Map(), corpo: new Map() };
+        const plazas = [
+            { id: 1, marcada: true, registro_tabla: "c_incidente", registro_id: 7, marcada_at: new Date("2026-12-01T08:00:00Z"), e_estructura_plazas: { codigo_plaza: "PL1" } },
+            { id: 2, marcada: true, registro_tabla: "c_incidente", registro_id: 9, marcada_at: new Date("2026-12-02T09:30:00Z"), e_estructura_plazas: { codigo_plaza: "PL1" } },
+            { id: 3, marcada: true, e_estructura_plazas: { codigo_plaza: "PL2" } }, // marcada a mano: sin registro
+        ];
+        const a = act({ tipo_formulario: "incidentes", e_actividades_puesto: [{ id: 100, puesto_id: 40, e_estructura_puesto: { id: 40, nombre: "R", codigo: "P40" }, e_actividades_puesto_plaza: plazas }] });
+        const o = mapActividadPuestoRow(a, a.e_actividades_puesto[0], undefined, n);
+        assert.equal(o.tipo_formulario, "Incidentes");
+        assert.deepEqual([o.formularios_cumplidos, o.ultimo_registro_tabla, o.ultimo_registro_id], [2, "c_incidente", 9]);
+        assert.equal(o.ultimo_registro_fecha, "2026-12-02T09:30:00");
+        // una actividad normal no trae formulario ni registro
+        const n2 = mapActividadPuestoRow(act(), act().e_actividades_puesto[0], undefined, n);
+        assert.deepEqual([n2.tipo_formulario, n2.formularios_cumplidos, n2.ultimo_registro_id], [null, 0, null]);
+        assert.equal(JSON.stringify(o).includes("marcada_por"), false);
+    });
     it("#206: horario_diurno, horario_mixto y horario_nocturno salen como Sí o No, igual que el Excel", () => {
         const n = { empresa: new Map(), cliente: new Map(), division: new Map(), contrato: new Map(), corpo: new Map() };
         const horarios = (a: any) => { const o = mapActividadPuestoRow(a, a.e_actividades_puesto[0], undefined, n); return [o.horario_diurno, o.horario_mixto, o.horario_nocturno, o.tipo_turno]; };

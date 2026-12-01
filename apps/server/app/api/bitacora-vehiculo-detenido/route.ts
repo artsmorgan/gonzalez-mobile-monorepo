@@ -1,3 +1,4 @@
+import { cumplirDesdeRuta } from "../../../utils/actividades/cumplirPorFormulario";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
@@ -509,6 +510,8 @@ export async function POST(req: NextRequest) {
       }
     });
 
+    // #240: cumple las actividades de este formulario del turno de quien lo guarda.
+    await cumplirDesdeRuta(req, payload, { tipo: "vehiculos_detenidos", tabla: "c_bitacora_vehiculo_detenido", registroId: created.id, marcaId: marca_id });
     return NextResponse.json(
       { status: true, message: "Bitácora creada correctamente", id: created.id, data: { id: created.id } },
       { status: 200 }

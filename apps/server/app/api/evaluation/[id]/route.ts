@@ -17,7 +17,7 @@ export async function DELETE(
     if (!valid) {
       return NextResponse.json(
         { status: false, expired: expired, message: message },
-        { status: 401 }
+        { status: expired ? 401 : 403 }
       );
     }
 
@@ -87,7 +87,7 @@ export async function PATCH(
     if (!valid) {
       return NextResponse.json(
         { status: false, expired: expired, message: message },
-        { status: 401 }
+        { status: expired ? 401 : 403 }
       );
     }
 

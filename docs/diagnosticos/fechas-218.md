@@ -30,3 +30,7 @@ Tablas que cubre: `c_solicitud_permiso` (solicitudes de permiso) y `e_mutuos_acu
 1. **Desplegar primero el arreglo del código**, para que no se siga ensuciando.
 2. Decidir con los resultados qué se corrige (probablemente: restar 6 horas a `created_at` de los sospechosos y a su historial).
 3. Respaldo de las tablas, corrección en pruebas, verificación y recién entonces producción, **avisando antes**.
+
+## La corrección
+
+[fechas-218-correccion.sql](fechas-218-correccion.sql) hace el respaldo, muestra una vista previa y corrige en una transacción que termina en `ROLLBACK` hasta que confirmes los conteos. Solo toca registros con evidencia que estén entre 5 y 7 horas de diferencia; lo demás (aceptaciones de mutuos, historial posterior, registros sin evidencia) queda listado para revisar a mano.

@@ -1,3 +1,4 @@
+import { cumplirDesdeRuta } from "../../../utils/actividades/cumplirPorFormulario";
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../utils/callDynamicPrisma";
@@ -202,6 +203,8 @@ export async function POST(req: NextRequest) {
       firma_responsable,
       estado,
       imagenes,
+      marca_id,
+      hora_accion,
     } = await req.json();
 
     const required: Array<[string, any]> = [
@@ -391,6 +394,8 @@ export async function POST(req: NextRequest) {
         where: { agenda_id: record.id },
       },
     });
+    // #240: cumple las actividades de este formulario del turno de quien lo guarda.
+    await cumplirDesdeRuta(req, payload, { tipo: "agenda_minuta", tabla: "c_agenda_minuta", registroId: record.id, marcaId: marca_id, horaAccion: hora_accion });
     return NextResponse.json(
       {
         status: true,

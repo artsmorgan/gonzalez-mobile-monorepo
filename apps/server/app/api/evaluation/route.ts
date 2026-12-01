@@ -1,3 +1,4 @@
+import { cumplirDesdeRuta } from "../../../utils/actividades/cumplirPorFormulario";
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../utils/callDynamicPrisma";
@@ -335,6 +336,8 @@ export async function POST(req: NextRequest) {
             fecha_evaluacion?: string | Date;
         };
 
+        // #240: cumple las actividades de este formulario del turno de quien lo guarda.
+        await cumplirDesdeRuta(req, payload, { tipo: "evaluacion_personal", tabla: "c_evaluacion_empleado", registroId: row.id, marcaId: marca_id });
         return NextResponse.json(
             {
                 status: true,

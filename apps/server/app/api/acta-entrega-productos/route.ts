@@ -1,3 +1,4 @@
+import { cumplirDesdeRuta } from "../../../utils/actividades/cumplirPorFormulario";
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAccessTokenByApi } from '../../../utils/verifyAccessTokenByApi';
 import { callDynamicPrisma } from '../../../utils/callDynamicPrisma';
@@ -353,6 +354,8 @@ export async function POST(req: NextRequest) {
     const baseUrl = req.nextUrl.origin;
     const aid = Number(fullRecordObj?.id ?? newRecordObj?.id);
     const { c_imagenes_acta_entrega_producto: _cimg, ...actaRest } = fullRecordObj ?? newRecordObj ?? {};
+    // #240: cumple las actividades de este formulario del turno de quien lo guarda.
+    await cumplirDesdeRuta(req, payload, { tipo: "acta_entrega_productos", tabla: "c_acta_entre_producto", registroId: newRecordObj?.id, marcaId: marca_id });
     return NextResponse.json(
       {
         status: true,

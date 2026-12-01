@@ -1,3 +1,4 @@
+import { cumplirDesdeRuta } from "../../../utils/actividades/cumplirPorFormulario";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
@@ -229,6 +230,8 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    // #240: cumple las actividades de este formulario del turno de quien lo guarda.
+    await cumplirDesdeRuta(req, payload, { tipo: "documentos_entregados", tabla: "e_control_documento_entregado_cliente", registroId: created.id, marcaId: body?.marca_id, horaAccion: body?.hora_accion });
     return NextResponse.json(
       { status: true, message: "Documento entregado creado correctamente", id: created.id },
       { status: 200 }

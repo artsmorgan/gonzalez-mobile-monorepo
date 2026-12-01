@@ -1,5 +1,6 @@
 import { batchFindManyByIds } from "../../reportDynamicPrisma";
 import { actividadAplicaAlTurno, tiposTurnoLabel } from "../../actividadTipoTurno";
+import { tipoFormulario } from "../../actividades/tiposFormulario";
 import { plazaCodigoExcluyeArroba, queryActividadesReportRows } from "../../reports-functions/actividadesReport";
 import { ejecutivoPorCorpo, nombresEmpleado, usuarioInserta } from "../enrich";
 import type { OutRow } from "../listing";
@@ -23,6 +24,19 @@ const withCode = (code: unknown, name: unknown): string | null => {
     const c = txt(code);
     return c ? `${c} - ${n}` : n;
 };
+
+/** Registros de formulario que cumplieron las ejecuciones de la actividad (#240): cuántos y el más reciente (`tabla` + `id` del registro, para enlazarlo). */
+export function ultimoRegistro(plazas: any[]): { formularios_cumplidos: number; ultimo_registro_tabla: string | null; ultimo_registro_id: number | null; ultimo_registro_fecha: string | null } {
+    const conRegistro = plazas.filter((pl) => pl?.registro_id != null && pl?.registro_tabla);
+    const ts = (pl: any) => new Date(pl.marcada_at ?? pl.updated_at ?? pl.created_at ?? 0).getTime() || 0;
+    const ultimo = [...conRegistro].sort((a, b) => ts(b) - ts(a) || Number(b.id) - Number(a.id))[0];
+    return {
+        formularios_cumplidos: conRegistro.length,
+        ultimo_registro_tabla: ultimo ? String(ultimo.registro_tabla) : null,
+        ultimo_registro_id: ultimo ? Number(ultimo.registro_id) : null,
+        ultimo_registro_fecha: ultimo ? fmtDt(ultimo.marcada_at ?? ultimo.updated_at ?? ultimo.created_at) : null,
+    };
+}
 
 /** Textos de la estructura por nivel e id (para mostrar dónde aplica la actividad). */
 export type EstructuraNombres = Record<"empresa" | "cliente" | "division" | "contrato" | "corpo", Map<number, string>>;
@@ -112,6 +126,9 @@ export function mapActividadPuestoRow(act: any, ap: any | null, h: Hierarchy | u
         horario_mixto: aplica("M"),
         horario_nocturno: aplica("N"),
         revision_equipo: act.es_revision_equipo ? "Sí" : "No",
+        // Formularios como actividad (#240): el formulario que la cumple, cuántas ejecuciones quedaron cumplidas con un registro y el último de ellos (tabla e id, para el enlace).
+        tipo_formulario: act.tipo_formulario ? (tipoFormulario(act.tipo_formulario)?.etiqueta ?? String(act.tipo_formulario)) : null,
+        ...ultimoRegistro(plazas),
         descripcion: desc ? desc.slice(0, 500) : null,
         empresa: name("empresa"),
         cliente: name("cliente"),
@@ -172,8 +189,8 @@ export const actividades: GuardifyReportModule = {
     id: "actividades",
     supportsScope: true,
     searchKeys: ["nombre_actividad", "descripcion", "puesto", "sucursal", "contrato", "creado_por", "modificado_por"],
-    filterKeys: ["tipo_turno", "horario_diurno", "horario_mixto", "horario_nocturno", "revision_equipo", "frecuencia", "empresa", "cliente", "division", "contrato", "sucursal", "puesto", "ejecutivo_cuenta", "creado_por", "modificado_por"],
-    sortKeys: ["nombre_actividad", "fecha_inicio", "fecha_fin", "frecuencia", "tipo_turno", "horario_diurno", "horario_mixto", "horario_nocturno", "empresa", "cliente", "contrato", "sucursal", "puesto", "plazas", "marcadas", "ejecutivo_cuenta", "creado", "creado_por", "modificado", "modificado_por"],
+    filterKeys: ["tipo_turno", "horario_diurno", "horario_mixto", "horario_nocturno", "revision_equipo", "tipo_formulario", "frecuencia", "empresa", "cliente", "division", "contrato", "sucursal", "puesto", "ejecutivo_cuenta", "creado_por", "modificado_por"],
+    sortKeys: ["nombre_actividad", "fecha_inicio", "fecha_fin", "frecuencia", "tipo_turno", "horario_diurno", "horario_mixto", "horario_nocturno", "tipo_formulario", "formularios_cumplidos", "empresa", "cliente", "contrato", "sucursal", "puesto", "plazas", "marcadas", "ejecutivo_cuenta", "creado", "creado_por", "modificado", "modificado_por"],
     defaultSort: "fecha_inicio",
     form: actividadesForm,
     async load(db, p) {

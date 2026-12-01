@@ -1,3 +1,4 @@
+import { contextoDeAccion } from '@/hooks/contextoDeAccion';
 import { apiServer } from '../utils/apiServer';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -1357,7 +1358,7 @@ export default function ApreciacionVulnerabilidadScreen() {
     setSubmitResponse(null);
 
     try {
-      const payload = await buildPayload();
+      const payload = { ...(await buildPayload()), ...(await contextoDeAccion()) };
       const isConnected = await getConnectionStatus();
 
       if (!editing) {

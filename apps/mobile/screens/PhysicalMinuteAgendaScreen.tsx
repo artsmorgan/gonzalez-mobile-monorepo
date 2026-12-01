@@ -1,3 +1,4 @@
+import { contextoDeAccion } from '@/hooks/contextoDeAccion';
 import { apiServer } from '../utils/apiServer';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -1823,7 +1824,7 @@ export default function PhysicalMinuteAgendaScreen() {
     setSubmitResponse(null);
 
     try {
-      const payload: any = buildRequestPayload();
+      const payload: any = { ...buildRequestPayload(), ...(await contextoDeAccion()) };
       // `payload.imagenes` NUNCA lleva base64 aquí: son referencias livianas a expo-file-system
       // (`localFileName`). La hidratación a base64 ocurre dentro de create/updateAgendaMinuta justo
       // antes de la petición real, tanto en el envío inmediato como en la cola de sincronización de

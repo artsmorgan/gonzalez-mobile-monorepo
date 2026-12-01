@@ -68,7 +68,7 @@ export async function PUT(
         if (!valid) {
             return NextResponse.json(
                 { status: false, expired: expired, message: message },
-                { status: 401 }
+                { status: expired ? 401 : 403 }
             );
         }
 

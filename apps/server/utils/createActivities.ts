@@ -5,6 +5,7 @@ import { prisma } from "./prismaClient";
 import { actividadAplicaAlTurno, loadTiposTurnoByActividad } from "./actividadTipoTurno";
 import { esCuandoAplica, vigenteCuandoAplica } from "./frecuenciaCuandoAplica";
 import { validateDates } from "./actividadFrecuencia";
+import { ensureEjecucion } from "./actividades/ejecucion";
 
 export async function getActivities(req: NextRequest, id: number) {
     try {
@@ -87,40 +88,14 @@ export async function getActivities(req: NextRequest, id: number) {
             let registro: any = null;
 
             if (is_today) {
-                registro = await callDynamicPrisma({
-                    req,
-                    data: {
-                        action: "GET",
-                        table: "e_actividades_puesto_plaza",
-                        operation: "findFirst",
-                        where: cuandoAplica
-                            ? { actividad_puesto_id: actividadPuesto.id, plaza_id: marcaDia.plaza_id, marcada: false }
-                            : {
-                                actividad_puesto_id: actividadPuesto.id,
-                                plaza_id: marcaDia.plaza_id,
-                                created_at: { gte: shiftStart.toISOString(), lte: now.toISOString() },
-                            },
-                        orderBy: { id: "desc" },
-                    }
+                registro = await ensureEjecucion(req, {
+                    actividadPuestoId: actividadPuesto.id,
+                    plazaId: Number(marcaDia.plaza_id),
+                    cuandoAplica,
+                    desde: shiftStart.toISOString(),
+                    hasta: now.toISOString(),
+                    ahora: now.toISOString(),
                 });
-                if (!registro) {
-                    registro = await callDynamicPrisma({
-                        req,
-                        data: {
-                            action: "POST",
-                            table: "e_actividades_puesto_plaza",
-                            data: {
-                                actividad_puesto_id: actividadPuesto.id,
-                                plaza_id: marcaDia.plaza_id,
-                                bitacora: "-",
-                                articles: null,
-                                marcada: false,
-                                created_at: now.toISOString(),
-                                updated_at: now.toISOString(),
-                            },
-                        },
-                    });
-                }
             } else if (cuandoAplica) {
                 // Fuera de su vigencia no se muestra ni queda como pendiente.
                 continue;

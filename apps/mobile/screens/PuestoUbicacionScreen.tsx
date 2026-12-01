@@ -27,6 +27,7 @@ import Ionicons from '@expo/vector-icons/build/Ionicons';
 import * as Network from 'expo-network';
 import { eventBus } from '@/hooks/eventBus';
 import authedFetch from '@/hooks/authedFetch';
+import { handleForbidden } from '@/hooks/forbiddenResponse';
 import { mergeMainStructureFragments } from '@/hooks/mergeMainStructureFragments';
 import { loadMainStructureTreeMerged } from '@/hooks/bitacoraMainStructureCache';
 import {
@@ -673,6 +674,8 @@ export default function PuestoUbicacionScreen() {
                     });
 
                     if (!response) throw new Error('No response from server');
+                    // Sin permiso (Guardify): se avisa y la sesión sigue abierta.
+                    if (response.status === 403) throw await handleForbidden(response, logout);
 
                     const data = await response.json();
                     if (data.status) {

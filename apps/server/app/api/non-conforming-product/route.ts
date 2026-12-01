@@ -1,3 +1,4 @@
+import { cumplirDesdeRuta } from "../../../utils/actividades/cumplirPorFormulario";
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
 import { toZonedTime } from "date-fns-tz";
@@ -82,6 +83,8 @@ export async function POST(req: NextRequest) {
       responsable_aprobar,
       firma_responsable,
       archivos,
+      marca_id,
+      hora_accion,
     } = await req.json();
 
     const clienteId = Number(cliente_id);
@@ -274,6 +277,8 @@ export async function POST(req: NextRequest) {
     const fullRecordObj = fullRecord as any;
     const archivosArray = Array.isArray(fullRecordObj?.e_archivos_producto_no_conforme) ? fullRecordObj.e_archivos_producto_no_conforme : [];
     const baseUrl = req.nextUrl.origin;
+    // #240: cumple las actividades de este formulario del turno de quien lo guarda.
+    await cumplirDesdeRuta(req, payload, { tipo: "producto_no_conforme", tabla: "c_producto_no_conforme", registroId: newRecordObj?.id, marcaId: marca_id, horaAccion: hora_accion });
     return NextResponse.json(
       {
         status: true,

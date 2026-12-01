@@ -1,3 +1,4 @@
+import { cumplirDesdeRuta } from "../../../utils/actividades/cumplirPorFormulario";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
@@ -301,6 +302,8 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    // #240: cumple las actividades de este formulario del turno de quien lo guarda.
+    await cumplirDesdeRuta(req, payload, { tipo: "apreciacion_vulnerabilidad", tabla: "c_boleta_apreciacion_vulnerabilidad", registroId: (created as any).id, marcaId: body?.marca_id, horaAccion: body?.hora_accion });
     return NextResponse.json(
       { status: true, message: "Registro creado correctamente", id: (created as any).id },
       { status: 200 }

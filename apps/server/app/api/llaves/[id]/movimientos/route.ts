@@ -1,3 +1,4 @@
+import { cumplirDesdeRuta } from "../../../../../utils/actividades/cumplirPorFormulario";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../../../utils/verifyAccessTokenByApi";
@@ -258,6 +259,8 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
       }
     });
 
+    // #240: cumple las actividades de este formulario del turno de quien lo guarda.
+    await cumplirDesdeRuta(req, payload, { tipo: "movimiento_llaves", tabla: "e_movimiento_llave", registroId: created.id, marcaId: marca_id });
     return NextResponse.json(
       { status: true, message: "Movimiento creado correctamente", id: created.id },
       { status: 200 }

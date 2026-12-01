@@ -1,3 +1,4 @@
+import { cumplirDesdeRuta } from "../../../utils/actividades/cumplirPorFormulario";
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
 import { toZonedTime, format } from "date-fns-tz";
@@ -463,6 +464,8 @@ export async function POST(req: NextRequest) {
         }
 
         const createdId = (encuesta as any)?.id != null ? Number((encuesta as any).id) : undefined;
+        // #240: cumple las actividades de este formulario del turno de quien lo guarda.
+        await cumplirDesdeRuta(req, payload, { tipo: "encuesta_clientes", tabla: "c_encuesta_cliente", registroId: createdId, marcaId: marca_id });
         return NextResponse.json(
             {
                 status: true,

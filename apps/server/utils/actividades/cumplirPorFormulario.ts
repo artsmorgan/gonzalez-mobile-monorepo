@@ -3,7 +3,9 @@ import { ocurreEnDia } from "../actividadFrecuencia";
 import { actividadAplicaAlTurno, loadTiposTurnoByActividad } from "../actividadTipoTurno";
 import { callDynamicPrisma } from "../callDynamicPrisma";
 import { esCuandoAplica, vigenteCuandoAplica } from "../frecuenciaCuandoAplica";
+import { ensureEjecucion } from "./ejecucion";
 import { prisma } from "../prismaClient";
+import { horaDePared } from "../horaAccion";
 import { tipoFormulario } from "./tiposFormulario";
 
 /**
@@ -22,6 +24,54 @@ export function leTocaAlDia(a: { frecuencia: string; fecha_inicio: Date | string
         return vigenteCuandoAplica(f(a.fecha_inicio), f(fecha), a.fecha_fin ? f(a.fecha_fin) : null);
     }
     return ocurreEnDia({ fechaInicio: a.fecha_inicio, fechaFin: a.fecha_fin ?? null, frecuencia: a.frecuencia, dia: d });
+}
+
+/**
+ * El turno (marca) de la persona en un instante: la marca donde es titular o reemplazo, con ingreso digitado antes y sin salida (o con salida posterior).
+ * `instante` va en hora de pared de Costa Rica (como se guardan las marcas). Sirve cuando el formulario no trae `marca_id`.
+ */
+export async function marcaDelActor(empleadoId: number, instante: Date): Promise<number | null> {
+    if (!Number.isFinite(empleadoId) || empleadoId <= 0) return null;
+    const marca = await prisma.c_marca_dia.findFirst({
+        where: {
+            AND: [
+                { OR: [{ empleadoFijo_id: empleadoId }, { empleadoReemplaza_id: empleadoId }] },
+                { hora_entrada_digitada: { lte: instante } },
+                { OR: [{ hora_salida_digitada: null }, { hora_salida_digitada: { gte: instante } }] },
+            ],
+        },
+        orderBy: { hora_entrada_digitada: "desc" },
+        select: { id: true },
+    });
+    return marca?.id ?? null;
+}
+
+/**
+ * Atajo para las rutas de los formularios: cumple las actividades de ese tipo con el turno de `marca_id` (si el formulario lo trae) o, si no, el de la persona
+ * que guarda a la hora de la acción (`hora_accion`, la que manda la app cuando sincroniza después). Nunca lanza.
+ */
+export async function cumplirDesdeRuta(
+    req: NextRequest,
+    payload: { id?: unknown } | null | undefined,
+    p: { tipo: string; tabla: string; registroId: number | string | null | undefined; marcaId?: unknown; horaAccion?: unknown },
+): Promise<number> {
+    try {
+        const actorId = Number(payload?.id);
+        const registroId = Number(p.registroId);
+        let marcaId = Number.parseInt(String(p.marcaId ?? ""), 10);
+        if (!Number.isFinite(marcaId) || marcaId <= 0) {
+            const accion = p.horaAccion != null && String(p.horaAccion).trim() ? new Date(p.horaAccion as string) : null;
+            const instante = horaDePared(accion && !isNaN(accion.getTime()) ? accion : null, new Date());
+            marcaId = (await marcaDelActor(actorId, instante)) ?? 0;
+        }
+        if (!marcaId) return 0;
+        return await cumplirActividadesPorFormulario(req, {
+            tipo: p.tipo, marcaId, tabla: p.tabla, registroId: Number.isFinite(registroId) ? registroId : null, actorId: Number.isFinite(actorId) ? actorId : null,
+        });
+    } catch (e) {
+        console.warn("[actividades] no se pudo cumplir por formulario:", e instanceof Error ? e.message : e);
+        return 0;
+    }
 }
 
 export async function cumplirActividadesPorFormulario(
@@ -53,22 +103,8 @@ export async function cumplirActividadesPorFormulario(
             const cuandoAplica = esCuandoAplica(a.frecuencia);
 
             // Ejecución de ESTE turno: la abierta de «cuando aplica», o la creada desde el ingreso. Si ya está marcada en este turno, no se vuelve a marcar.
-            let fila = await callDynamicPrisma({
-                req,
-                data: {
-                    action: "GET", table: "e_actividades_puesto_plaza", operation: "findFirst", orderBy: { id: "desc" },
-                    where: cuandoAplica
-                        ? { actividad_puesto_id: ap.id, plaza_id: marca.plaza_id, marcada: false }
-                        : { actividad_puesto_id: ap.id, plaza_id: marca.plaza_id, ...(inicioTurno ? { created_at: { gte: inicioTurno } } : {}) },
-                },
-            });
+            const fila = await ensureEjecucion(req, { actividadPuestoId: ap.id, plazaId: marca.plaza_id, cuandoAplica, desde: inicioTurno, ahora });
             if (fila?.marcada) continue;
-            if (!fila) {
-                fila = await callDynamicPrisma({
-                    req,
-                    data: { action: "POST", table: "e_actividades_puesto_plaza", data: { actividad_puesto_id: ap.id, plaza_id: marca.plaza_id, bitacora: "-", articles: null, marcada: false, created_at: ahora, updated_at: ahora } },
-                });
-            }
             if (!fila?.id) continue;
             await callDynamicPrisma({
                 req,

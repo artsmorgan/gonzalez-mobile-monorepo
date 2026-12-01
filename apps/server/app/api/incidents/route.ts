@@ -1,3 +1,4 @@
+import { cumplirDesdeRuta } from "../../../utils/actividades/cumplirPorFormulario";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
@@ -355,6 +356,8 @@ export async function POST(req: NextRequest) {
             await sendNotificationByEmployee(req, corpoIdFinal, [parseInt(String(payload?.id ?? "0"))], "Incidente reportado", description, supervisorIds);
         }
 
+        // #240: cumple las actividades de este formulario del turno de quien lo guarda.
+        await cumplirDesdeRuta(req, payload, { tipo: "incidentes", tabla: "c_incidente", registroId: incident.id, marcaId: marca_id });
         return NextResponse.json(
             { status: true, message: "Incidente creado con éxito", incidentId: incident.id, id: incident.id },
             { status: 200 }

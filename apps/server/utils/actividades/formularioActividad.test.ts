@@ -8,17 +8,18 @@ import { TIPOS_FORMULARIO, tipoFormulario, validarTipoFormulario } from "./tipos
 const server = path.resolve(__dirname, "../..");
 const leer = (rel: string) => fs.readFileSync(path.join(server, rel), "utf8");
 
-test("el catálogo trae los 10 formularios «como Inventario» y los 14 «cuando aplica» de la lista del cliente", () => {
-    assert.equal(TIPOS_FORMULARIO.filter((t) => t.grupo === "inventario").length, 10);
+test("el catálogo trae los formularios «como Inventario» y los 14 «cuando aplica» de la lista del cliente", () => {
+    assert.equal(TIPOS_FORMULARIO.filter((t) => t.grupo === "inventario").length, 9); // los 10 de la lista menos «Marcar ingreso / salida», descartado
     assert.equal(TIPOS_FORMULARIO.filter((t) => t.grupo === "cuando_aplica").length, 14);
-    assert.equal(new Set(TIPOS_FORMULARIO.map((t) => t.id)).size, 24);
+    assert.equal(new Set(TIPOS_FORMULARIO.map((t) => t.id)).size, 23);
 });
 
 test("solo se crean actividades de formularios conectados; vacío es una actividad normal", () => {
     assert.deepEqual(validarTipoFormulario(undefined), { ok: true, tipo: null });
     assert.deepEqual(validarTipoFormulario("entrega_puesto"), { ok: true, tipo: "entrega_puesto" });
     assert.deepEqual(validarTipoFormulario("tiempo_alimentacion"), { ok: true, tipo: "tiempo_alimentacion" });
-    assert.equal(validarTipoFormulario("checklist_supervision").ok, false);
+    assert.deepEqual(validarTipoFormulario("checklist_supervision"), { ok: true, tipo: "checklist_supervision" });
+    assert.equal(validarTipoFormulario("marca_ingreso_salida").ok, false);
     assert.equal(validarTipoFormulario("inventado").ok, false);
     assert.equal(tipoFormulario("incidentes")?.grupo, "cuando_aplica");
 });
@@ -40,5 +41,41 @@ test("los formularios conectados cumplen la actividad y el marcado a mano se rec
     const put = leer("app/api/activities/[id]/route.ts");
     assert.match(put, /if \(actividad\.tipo_formulario\)[\s\S]*?status: 409/);
     assert.match(leer("app/api/activities/route.ts"), /validarTipoFormulario\(tipo_formulario\)/);
-    for (const t of TIPOS_FORMULARIO.filter((x) => x.conectado)) assert.ok(["tiempo_alimentacion", "entrega_puesto"].includes(t.id));
+
+});
+
+test("la app ofrece exactamente los formularios que el servidor ya conecta, y un permiso faltante no devuelve 401", () => {
+    const app = fs.readFileSync(path.resolve(server, "../mobile/hooks/formularioActividad.ts"), "utf8");
+    const enApp = [...app.matchAll(/\{ id: '(\w+)', etiqueta:/g)].map((m) => m[1]).sort();
+    assert.deepEqual(enApp, TIPOS_FORMULARIO.filter((t) => t.conectado).map((t) => t.id).sort());
+    // Una validación que falla por permiso (`permission_denied|…`) debe ser 403: con 401 la app la toma por sesión vencida y cierra la sesión.
+    for (const rel of ["app/api/puestos/[id]/ubicacion/route.ts", "app/api/evaluation/[id]/route.ts", "app/api/job-manuals/[id]/route.ts"]) {
+        assert.doesNotMatch(leer(rel), /message: message \},\s*\{ status: 401 \}/, rel);
+    }
+});
+
+test("cada formulario conectado cumple su actividad en la ruta que lo guarda (y la app lo ofrece con su pantalla)", () => {
+    const rutas = ["acta-entrega-productos", "attendance-control", "visitors", "corporate-vehicles/[id]/uses", "vehicles", "bitacora-vehiculo-detenido", "checklist-supervision", "agenda-minuta", "apreciacion-vulnerabilidad", "opening-closing-position", "documentos-entregados", "encuesta-nps", "evaluation", "incidents", "llaves/[id]/movimientos", "llaveros/[id]/movimientos", "complaints-master", "non-conforming-product", "training", "general-induction-register", "induction-tour-record", "lunch-time", "entrega-puestos"];
+    const fuentes = rutas.map((r) => leer(`app/api/${r}/route.ts`)).join(" ");
+    for (const t of TIPOS_FORMULARIO.filter((x) => x.conectado)) {
+        assert.ok(fuentes.includes(`tipo: "${t.id}"`), `falta conectar ${t.id}`);
+    }
+    const app = fs.readFileSync(path.resolve(server, "../mobile/hooks/formularioActividad.ts"), "utf8");
+    for (const t of TIPOS_FORMULARIO) assert.match(app, new RegExp(`id: '${t.id}', etiqueta: '[^']+', grupo: '${t.grupo}', ruta: '\\w+'`), `la app no trae ${t.id}`);
+});
+
+test("#240: la edición cambia el tipo solo si la app lo manda, el cumplimiento usa una sola ensureEjecucion y los 6 formularios sin marca mandan su turno", () => {
+    const put = leer("app/api/activities/created/[id]/route.ts");
+    assert.match(put, /hasOwnProperty\.call\(body, "tipo_formulario"\)/);
+    assert.match(put, /validarActividadDeFormulario\(/);
+    assert.match(leer("app/api/activities/created/[id]/duplicate/route.ts"), /tipo_formulario: existing\.tipo_formulario/);
+    assert.match(leer("utils/actividades/cumplirPorFormulario.ts"), /ensureEjecucion\(req,/);
+    assert.match(leer("utils/createActivities.ts"), /ensureEjecucion\(req,/);
+    // Formularios que no traían marca: la app manda `marca_id` y `hora_accion` al guardar (también sin conexión) y la ruta los usa.
+    for (const rel of ["agenda-minuta", "non-conforming-product", "general-induction-register"]) assert.match(leer(`app/api/${rel}/route.ts`), /marcaId: marca_id, horaAccion: hora_accion/, rel);
+    for (const rel of ["apreciacion-vulnerabilidad", "documentos-entregados", "corporate-vehicles/[id]/uses"]) assert.match(leer(`app/api/${rel}/route.ts`), /marcaId: body\?\.marca_id, horaAccion: body\?\.hora_accion/, rel);
+    for (const f of ["NonConformingProduct", "PhysicalMinuteAgenda", "DocumentosEntregados", "ApreciacionVulnerabilidad", "GeneralInductionRegister"]) {
+        assert.match(fs.readFileSync(path.resolve(server, `../mobile/screens/${f}Screen.tsx`), "utf8"), /contextoDeAccion\(\)/, f);
+    }
+    assert.match(fs.readFileSync(path.resolve(server, "../mobile/screens/CorporateVehiclesScreen.tsx"), "utf8"), /hora_accion: new Date\(horaAccion\)\.toISOString\(\)/);
 });
