@@ -1,3 +1,4 @@
+import { contextoDeAccion } from '@/hooks/contextoDeAccion';
 import { apiServer } from '../utils/apiServer';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, TextInput, TouchableOpacity, ActivityIndicator, Platform, Modal, View, Image, Dimensions, RefreshControl } from 'react-native';
@@ -3795,6 +3796,7 @@ export default function ChecklistSupervisionScreen() {
           ? serializeArticulosPuestoForStorage(articulos, horaAccionIso)
           : '[]';
       const requestData = {
+        ...(await contextoDeAccion()), // marca_id (y hora) del momento de guardar, no del de sincronizar
         empresa_id: selectedEmpresaId,
         cliente_id: selectedClienteId,
         division_id: selectedDivisionId,

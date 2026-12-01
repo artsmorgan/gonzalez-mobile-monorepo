@@ -87,3 +87,32 @@ test("«cuando aplica» creada sin fecha de fin (el servidor guarda fecha_fin = 
     assert.equal(leTocaAlDia({ frecuencia: conFin, fecha_inicio: "2026-12-01", fecha_fin: "2026-12-05" }, "2026-12-10"), false);
     assert.equal(leTocaAlDia({ frecuencia: conFin, fecha_inicio: "2026-12-01", fecha_fin: "2026-12-05" }, "2026-12-05"), true);
 });
+
+test("app: la fecha de la edición es la del servidor (sin restar un día) y los formularios salen en orden alfabético", async () => {
+    const { fechaCalendarioDesdeServidor } = await import("../../../mobile/hooks/fechaCalendario");
+    const { FORMULARIOS_ACTIVIDAD_ORDENADOS } = await import("../../../mobile/hooks/formularioActividad");
+    for (const v of ["2026-12-01T00:00:00.000Z", "2026-12-01", new Date("2026-12-01T00:00:00.000Z")]) {
+        const d = fechaCalendarioDesdeServidor(v);
+        assert.deepEqual([d.getFullYear(), d.getMonth() + 1, d.getDate()], [2026, 12, 1]);
+    }
+    const nombres = FORMULARIOS_ACTIVIDAD_ORDENADOS.map((f) => f.etiqueta);
+    assert.deepEqual(nombres, [...nombres].sort((a, b) => a.localeCompare(b, "es")));
+    assert.equal(nombres.length, 23);
+    const pantalla = fs.readFileSync(path.resolve(server, "../mobile/screens/ActivitiesScreen.tsx"), "utf8");
+    assert.match(pantalla, /enabled=\{!seleccionEsCuandoAplica\(tipoActividad\)\}/);
+    assert.match(pantalla, /fechaCalendarioDesdeServidor\(activity\.fecha_inicio\)/);
+});
+
+test("contador de «cuando aplica» y marca_id en todos los formularios que no lo mandaban", () => {
+    const ej = leer("utils/actividades/ejecucion.ts");
+    assert.match(ej, /export async function vecesRealizadaEnTurno/);
+    assert.match(ej, /marcada: true, updated_at: \{ gte: p\.desde \}/);
+    const ga = leer("utils/createActivities.ts");
+    assert.match(ga, /veces_realizada = cuandoAplica/);
+    assert.match(ga, /es_cuando_aplica: cuandoAplica,\s*veces_realizada,/);
+    assert.match(leer("app/api/checklist-supervision/route.ts"), /marcaId: marca_id, horaAccion: hora_accion/);
+    const m = (rel: string) => fs.readFileSync(path.resolve(server, `../mobile/${rel}`), "utf8");
+    assert.match(m("screens/ActivitiesScreen.tsx"), /Realizada \$\{activity\.veces_realizada\}/);
+    assert.match(m("screens/ChecklistSupervisionScreen.tsx"), /\.\.\.\(await contextoDeAccion\(\)\)/);
+    assert.match(m("screens/CorporateVehiclesScreen.tsx"), /\.\.\.\(await contextoDeAccion\(\)\), \.\.\.buildUseRequestData\(horaAccion\)/);
+});

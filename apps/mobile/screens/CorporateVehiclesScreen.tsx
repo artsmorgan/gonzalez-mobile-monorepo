@@ -2372,7 +2372,7 @@ export default function CorporateVehiclesScreen() {
         return;
       }
 
-      const requestData = buildUseRequestData(horaAccion);
+      const requestData = buildUseRequestData(horaAccion) && { ...(await contextoDeAccion()), ...buildUseRequestData(horaAccion) };
       if (!requestData) {
         Alert.alert('Error', 'No se pudo obtener los datos del uso');
         return;

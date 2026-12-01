@@ -56,3 +56,6 @@ export function seleccionDeActividad(a: { es_revision_equipo?: boolean; tipo_for
   if (a.tipo_formulario && formularioActividad(a.tipo_formulario)) return PREFIJO_FORMULARIO + a.tipo_formulario;
   return a.es_revision_equipo ? 'Inventario' : 'Normal';
 }
+
+/** Para el selector: en orden alfabético por nombre (después de «Normal» e «Inventario», que van primero). */
+export const FORMULARIOS_ACTIVIDAD_ORDENADOS: readonly TipoFormularioActividad[] = [...FORMULARIOS_ACTIVIDAD].sort((a, b) => a.etiqueta.localeCompare(b.etiqueta, 'es'));

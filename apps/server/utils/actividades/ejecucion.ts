@@ -35,3 +35,24 @@ export async function ensureEjecucion(
         },
     });
 }
+
+/**
+ * Cuántas veces se realizó una actividad «cuando aplica» en el turno actual: las filas marcadas de la plaza desde el ingreso. «Cuando aplica» se puede hacer varias
+ * veces, y como la lista solo trae la fila abierta, sin esto se ve siempre sin marcar aunque ya se haya hecho. Se cuenta por la hora en que se marcó (`updated_at`).
+ */
+export async function vecesRealizadaEnTurno(
+    req: NextRequest,
+    p: { actividadPuestoId: number; plazaId: number; desde: string },
+): Promise<number> {
+    const filas = await callDynamicPrisma({
+        req,
+        data: {
+            action: "GET",
+            table: "e_actividades_puesto_plaza",
+            operation: "findMany",
+            where: { actividad_puesto_id: p.actividadPuestoId, plaza_id: p.plazaId, marcada: true, updated_at: { gte: p.desde } },
+            select: { id: true },
+        },
+    });
+    return Array.isArray(filas) ? filas.length : 0;
+}

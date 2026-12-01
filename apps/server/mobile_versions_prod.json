@@ -291,7 +291,7 @@
     "name": "MonitoreApp",
     "created_at": "2026-12-01T00:00:00Z",
     "title": "Permisos sin cerrar sesión, menú según Guardify, actividades de formulario y cambio de servidor sin perder pendientes",
-    "description": "Un permiso faltante ya no te saca de la sesión, el menú respeta tu rol de Guardify, las actividades pueden ser de un formulario o «Cuando aplica», el estado de permisos y mutuos se ve por color y el cambio de servidor espera a lo que tienes pendiente sin conexión.",
+    "description": "Un permiso faltante ya no te saca de la sesión, el menú respeta tu rol de Guardify, las actividades pueden ser de un formulario o «Cuando aplica» (con contador por turno), el estado de permisos y mutuos se ve por color, la edición de actividades muestra el día correcto y el cambio de servidor espera a lo que tienes pendiente sin conexión.",
     "notas": [
       {
         "title": "Permisos sin cerrar la sesión",
@@ -311,7 +311,7 @@
       },
       {
         "title": "Actividades de formulario",
-        "description": "Al crear una actividad puedes elegir «Formulario: …» en el tipo de actividad (tiempo de alimentación, entrega de puesto, checklist de supervisión, incidentes, llaves y demás). La actividad se cumple sola cuando se guarda ese formulario en tu turno, incluso si lo guardas sin conexión; no se marca a mano. La tarjeta trae el botón «Llenar formulario» y, ya cumplida, el número del registro. Los formularios «cuando aplica» llevan siempre esa frecuencia."
+        "description": "Al crear una actividad puedes elegir «Formulario: …» en el tipo de actividad; los formularios salen en orden alfabético después de «Normal» e «Inventario». La actividad se cumple sola cuando se guarda ese formulario en tu turno, incluso si lo guardas sin conexión; no se marca a mano. La tarjeta trae el botón «Llenar formulario» y, ya cumplida, el número del registro. Los formularios «Cuando aplica» llevan siempre esa frecuencia: se selecciona sola y la lista de frecuencia queda bloqueada con un aviso."
       },
       {
         "title": "Crear actividades en tu turno",
@@ -324,6 +324,14 @@
       {
         "title": "Ubicación del puesto sin permiso",
         "description": "Si no tienes permiso para cambiar la ubicación de un puesto, la app lo avisa con «No tienes permiso para realizar esta acción» y tu sesión sigue abierta."
+      },
+      {
+        "title": "Contador de actividades «Cuando aplica»",
+        "description": "Las actividades «Cuando aplica» se pueden hacer varias veces en el turno. La tarjeta ahora dice «Sin realizar en este turno» o «Realizada N veces en este turno», porque después de marcarla la lista vuelve a mostrar la casilla libre para la siguiente vez."
+      },
+      {
+        "title": "Edición de actividades",
+        "description": "Al editar una actividad, las fechas de inicio y de fin ya se muestran con el día correcto (antes aparecían un día antes). También puedes cambiar el tipo de formulario de la actividad."
       }
     ]
   }

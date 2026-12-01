@@ -5,7 +5,7 @@ import { prisma } from "./prismaClient";
 import { actividadAplicaAlTurno, loadTiposTurnoByActividad } from "./actividadTipoTurno";
 import { esCuandoAplica, finVigenciaCuandoAplica, vigenteCuandoAplica } from "./frecuenciaCuandoAplica";
 import { validateDates } from "./actividadFrecuencia";
-import { ensureEjecucion } from "./actividades/ejecucion";
+import { ensureEjecucion, vecesRealizadaEnTurno } from "./actividades/ejecucion";
 
 export async function getActivities(req: NextRequest, id: number) {
     try {
@@ -117,6 +117,11 @@ export async function getActivities(req: NextRequest, id: number) {
 
             if (!registro) continue;
 
+            // «Cuando aplica» se puede hacer varias veces en el turno: se cuenta cuántas para mostrarlo (la lista solo trae la fila abierta).
+            const veces_realizada = cuandoAplica
+                ? await vecesRealizadaEnTurno(req, { actividadPuestoId: actividadPuesto.id, plazaId: Number(marcaDia.plaza_id), desde: shiftStart.toISOString() })
+                : 0;
+
             const es_revision_equipo = Boolean(actividad.es_revision_equipo);
             let articlesParsed: any[] = [];
             // Para actividades de tipo Inventario: siempre refrescar artículos del puesto y actualizar el registro
@@ -208,6 +213,8 @@ export async function getActivities(req: NextRequest, id: number) {
                 is_revision_equipo: es_revision_equipo,
                 is_marcada: Boolean(registro.marcada),
                 is_pendiente: pendiente,
+                es_cuando_aplica: cuandoAplica,
+                veces_realizada,
                 // #240: tipo de formulario (null = actividad normal) y el registro que la cumplió.
                 tipo_formulario: actividad.tipo_formulario ?? null,
                 ...(registro.registro_id ? { registro_tabla: registro.registro_tabla ?? null, registro_id: Number(registro.registro_id) } : {}),

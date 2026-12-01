@@ -12,7 +12,8 @@ import AppFooter from '@/components/AppFooter';
 import SlideMenu from '@/components/SlideMenu';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { FORMULARIOS_ACTIVIDAD, formularioActividad, PREFIJO_FORMULARIO, seleccionDeActividad, seleccionEsCuandoAplica, tipoFormularioDeSeleccion } from '@/hooks/formularioActividad';
+import { fechaCalendarioDesdeServidor } from '@/hooks/fechaCalendario';
+import { FORMULARIOS_ACTIVIDAD_ORDENADOS, formularioActividad, PREFIJO_FORMULARIO, seleccionDeActividad, seleccionEsCuandoAplica, tipoFormularioDeSeleccion } from '@/hooks/formularioActividad';
 import { RootStackParamList } from '../App';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Ionicons from '@expo/vector-icons/build/Ionicons';
@@ -243,6 +244,11 @@ const ActivityItemComponent: React.FC<ActivityItemProps> = ({
         <ThemedView style={styles.activityInfo}>
           <ThemedText style={styles.activityName}>{activity.nombre_actividad}</ThemedText>
           <ThemedText style={activity.is_pendiente ? styles.activityFrecuenciaPending : styles.activityFrecuencia}>{activity.is_pendiente ? 'Pendiente' : activity.frecuencia}</ThemedText>
+          {activity.es_cuando_aplica ? (
+            <ThemedText style={styles.activityScheduleHint}>
+              {activity.veces_realizada ? `Realizada ${activity.veces_realizada} ${activity.veces_realizada === 1 ? 'vez' : 'veces'} en este turno` : 'Sin realizar en este turno'}
+            </ThemedText>
+          ) : null}
           {(() => {
             const scheduleLbl = formatScheduleUiLabel(activity.schedule ?? []);
             return scheduleLbl ? <ThemedText style={styles.activityScheduleHint}>{scheduleLbl}</ThemedText> : null;
@@ -639,6 +645,9 @@ interface Actividad {
   /** Formulario que cumple la actividad al guardarse (#240); null = actividad normal. */
   tipo_formulario?: string | null;
   registro_id?: number | null;
+  /** «Cuando aplica» se puede hacer varias veces: cuántas van en este turno. */
+  es_cuando_aplica?: boolean;
+  veces_realizada?: number;
   is_marcada: boolean;
   is_pendiente: boolean;
   inventario: Inventario[];
@@ -3797,14 +3806,15 @@ export default function ActivitiesScreen() {
     scheduleSlotPickerIndexRef.current = null;
     setActivityName(activity.nombre_actividad || '');
     setActivityDescription(activity.descripcion_actividad || '');
-    const startCal = calendarDateFromPicker(
-      activity.fecha_inicio ? new Date(activity.fecha_inicio) : new Date(horaAccion)
-    );
+    // Las fechas llegan como «2026-12-01T00:00:00.000Z»: se toma el día tal cual (con `new Date` quedaba el día anterior en Costa Rica).
+    const startCal = activity.fecha_inicio
+      ? fechaCalendarioDesdeServidor(activity.fecha_inicio)
+      : calendarDateFromPicker(new Date(horaAccion));
     setActivityStartDate(startCal);
     setEndType('date');
     setEndDate(
       activity.fecha_fin
-        ? formatDateForApi(new Date(activity.fecha_fin))
+        ? formatDateForApi(fechaCalendarioDesdeServidor(activity.fecha_fin))
         : formatDateForApi(startCal)
     );
     try {
@@ -4368,7 +4378,7 @@ export default function ActivitiesScreen() {
                   >
                     <Picker.Item label="Normal" value="Normal" color="#000000" />
                     <Picker.Item label="Inventario" value="Inventario" color="#000000" />
-                    {FORMULARIOS_ACTIVIDAD.map((f) => (
+                    {FORMULARIOS_ACTIVIDAD_ORDENADOS.map((f) => (
                       <Picker.Item key={f.id} label={`Formulario: ${f.etiqueta}`} value={PREFIJO_FORMULARIO + f.id} color="#000000" />
                     ))}
                   </Picker>
@@ -4681,6 +4691,7 @@ export default function ActivitiesScreen() {
                     <Picker
                       selectedValue={repetitionType}
                       onValueChange={(value) => setRepetitionType(value as any)}
+                      enabled={!seleccionEsCuandoAplica(tipoActividad)}
                       style={styles.picker}
                     >
                       <Picker.Item label="Cada día" value="daily" color="#000000" />
@@ -4693,6 +4704,11 @@ export default function ActivitiesScreen() {
                       <Picker.Item label="Personalizado" value="custom" color="#000000" />
                     </Picker>
                   </ThemedView>
+                  {seleccionEsCuandoAplica(tipoActividad) && (
+                    <ThemedText style={styles.formLabel}>
+                      La frecuencia de un formulario «Cuando aplica» es siempre «{ON_DEMAND_TITLE}» y no se puede cambiar.
+                    </ThemedText>
+                  )}
 
                   {repetitionType === 'custom' && (
                     <>
