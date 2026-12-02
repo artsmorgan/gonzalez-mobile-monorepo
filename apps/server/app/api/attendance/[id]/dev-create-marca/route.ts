@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authorizeSelfOrAdmin, denialBody, isDevRouteEnabled } from "../../../../../utils/objectAccess";
 import { verifyAccessTokenByApi } from "../../../../../utils/verifyAccessTokenByApi";
-import { toZonedTime } from "date-fns-tz";
+
 import { callDynamicPrisma } from "../../../../../utils/callDynamicPrisma";
 import { reportError } from "../../../../../utils/reportError";
+import { aPared } from "../../../../../utils/zonaHoraria";
 
 export async function POST(req: NextRequest, context: { params: Promise<{ id: string }> }) {
     // Ruta de desarrollo: no existe en producción (issue #181).
@@ -22,12 +23,12 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
         let hora_entrada = "06:00:00";
         let hora_salida = "14:00:00";
         let tipo_turno = "D";
-        if (toZonedTime(new Date(), "America/Costa_Rica").getHours() >= 14 && toZonedTime(new Date(), "America/Costa_Rica").getHours() < 22) {
+        if (aPared(new Date()).getUTCHours() >= 14 && aPared(new Date()).getUTCHours() < 22) {
             hora_entrada = "14:00:00";
             hora_salida = "22:00:00";
             tipo_turno = "M";
         }
-        else if (toZonedTime(new Date(), "America/Costa_Rica").getHours() >= 22 && toZonedTime(new Date(), "America/Costa_Rica").getHours() < 6) {
+        else if (aPared(new Date()).getUTCHours() >= 22 && aPared(new Date()).getUTCHours() < 6) {
             hora_entrada = "22:00:00";
             hora_salida = "06:00:00";
             tipo_turno = "N";
@@ -70,7 +71,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
         const newMarca = await callDynamicPrisma({
             req,
             data: { action: "POST", table: "c_marca_dia", operation: "create", data: {
-                fecha: toZonedTime(new Date(), "America/Costa_Rica"),
+                fecha: aPared(new Date()),
                 cliente_id: info_laboral.cliente_id,
                 contrato_id: info_laboral.contrato_id,
                 corpo_id: info_laboral.corpo_id,
@@ -79,10 +80,10 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
                 horario_id: info_laboral.horario_id,
                 plaza_id: info_laboral.plaza_id,
                 puesto_id: info_laboral.puesto_id,
-                hora_fin: new Date("1970-01-01 " + hora_salida),
-                hora_fin_plan: new Date("1970-01-01 " + hora_salida),
-                hora_inicio: new Date("1970-01-01 " + hora_entrada),
-                hora_inicio_plan: new Date("1970-01-01 " + hora_entrada),
+                hora_fin: new Date("1970-01-01T" + hora_salida + "Z"),
+                hora_fin_plan: new Date("1970-01-01T" + hora_salida + "Z"),
+                hora_inicio: new Date("1970-01-01T" + hora_entrada + "Z"),
+                hora_inicio_plan: new Date("1970-01-01T" + hora_entrada + "Z"),
                 horas_duracion: 8,
                 is_dia_excepcion: false,
                 is_puesto_no_cubierto: false,

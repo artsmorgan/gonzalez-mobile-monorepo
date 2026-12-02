@@ -6,11 +6,11 @@ export function parseYmdDateParam(value: string | null | undefined): Date | null
     const year = Number(match[1]);
     const month = Number(match[2]) - 1;
     const day = Number(match[3]);
-    const date = new Date(year, month, day, 12, 0, 0, 0);
+    const date = new Date(Date.UTC(year, month, day, 12, 0, 0, 0));
     if (
-        date.getFullYear() !== year ||
-        date.getMonth() !== month ||
-        date.getDate() !== day
+        date.getUTCFullYear() !== year ||
+        date.getUTCMonth() !== month ||
+        date.getUTCDate() !== day
     ) {
         return null;
     }
@@ -28,10 +28,10 @@ export function buildUpdatedAtRangeWhere(
 
     const updated_at: { gte?: Date; lte?: Date } = {};
     if (start) {
-        updated_at.gte = new Date(start.getFullYear(), start.getMonth(), start.getDate(), 0, 0, 0, 0);
+        updated_at.gte = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate(), 0, 0, 0, 0));
     }
     if (end) {
-        updated_at.lte = new Date(end.getFullYear(), end.getMonth(), end.getDate(), 23, 59, 59, 999);
+        updated_at.lte = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate(), 23, 59, 59, 999));
     }
 
     return { updated_at };
@@ -45,8 +45,8 @@ export function validateNotesDateRange(
     const end = parseYmdDateParam(fechaFin);
     if (!start || !end) return { valid: true };
 
-    const startMs = new Date(start.getFullYear(), start.getMonth(), start.getDate()).getTime();
-    const endMs = new Date(end.getFullYear(), end.getMonth(), end.getDate()).getTime();
+    const startMs = Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate());
+    const endMs = Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate());
     if (startMs > endMs) {
         return {
             valid: false,

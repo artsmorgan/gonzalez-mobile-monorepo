@@ -1,7 +1,7 @@
 import { cumplirDesdeRuta } from "../../../utils/actividades/cumplirPorFormulario";
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
-import { toZonedTime } from "date-fns-tz";
+
 import { callDynamicPrisma } from "../../../utils/callDynamicPrisma";
 import { prisma } from "../../../utils/prismaClient";
 import { sendNotificationByRole } from "../../../utils/sendNotification";
@@ -12,6 +12,7 @@ import {
     INDUCTION_TOUR_SAFE_SELECT,
     normalizeTipoCapacitacion,
 } from "./participantesHelpers";
+import { aPared } from "../../../utils/zonaHoraria";
 
 export async function GET(req: NextRequest) {
     try {
@@ -204,7 +205,7 @@ export async function POST(req: NextRequest) {
         const fechaParsed = parseFechaInput(fecha);
 
         // Autocompletar campos desde la marca
-        const createdAt = toZonedTime(new Date(), "America/Costa_Rica");
+        const createdAt = aPared(new Date());
         const createdBy = payload?.id !== undefined && payload?.id !== null ? Number(payload.id) : 0;
 
         const createData: any = {

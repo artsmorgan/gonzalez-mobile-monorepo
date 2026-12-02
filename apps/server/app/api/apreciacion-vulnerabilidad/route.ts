@@ -4,13 +4,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../utils/callDynamicPrisma";
 import { prisma } from "../../../utils/prismaClient";
-import { toZonedTime } from "date-fns-tz";
+
 import { sendNotificationByRole } from "../../../utils/sendNotification";
 import { uploadDynamicFiles } from "../../../utils/callDynamicFilesApi";
 import { hydratePreexistentRelations, splitIncludeByTableGroup } from "../../../utils/hydratePreexistentIncludes";
 import { reportError } from "../../../utils/reportError";
 
 import { auditCreateFields } from "../../../utils/auditFields";
+import { aPared } from "../../../utils/zonaHoraria";
+import { clientePorId, puestoPorId, sucursalPorId } from "../../../utils/proveedorDatos/estructura";
 const VULNERABILIDAD_ESTRUCTURA_INCLUDE = {
   e_estructura_cliente: { select: { nombre: true } },
   e_estructura_sucursal: { select: { nombre: true } },
@@ -146,9 +148,9 @@ export async function POST(req: NextRequest) {
 
     // Validar IDs existan (mínimo)
     const [cliente, corpo, puesto] = await Promise.all([
-      prisma.e_estructura_cliente.findUnique({ where: { id: parseInt(String(cliente_id)) } }),
-      prisma.e_estructura_sucursal.findUnique({ where: { id: parseInt(String(corpo_id)) } }),
-      prisma.e_estructura_puesto.findUnique({ where: { id: parseInt(String(puesto_id)) } }),
+      clientePorId(parseInt(String(cliente_id))),
+      sucursalPorId(parseInt(String(corpo_id))),
+      puestoPorId(parseInt(String(puesto_id))),
     ]);
     if (!cliente) {
       await reportError(req, "api/apreciacion-vulnerabilidad", "POST", 400, "Cliente inválido");
@@ -231,7 +233,7 @@ export async function POST(req: NextRequest) {
 
     if (created) {
 
-      const now = toZonedTime(new Date(), "America/Costa_Rica");
+      const now = aPared(new Date());
 
       let empNombre = "Desconocido";
       let sucursalNombre = "Desconocida";
@@ -296,7 +298,7 @@ export async function POST(req: NextRequest) {
               firma_responsable: (created as any).firma_responsable,
             },
           }]),
-          created_at: toZonedTime(new Date(), "America/Costa_Rica").toISOString(),
+          created_at: aPared(new Date()).toISOString(),
           created_by: createdBy,
         },
       },

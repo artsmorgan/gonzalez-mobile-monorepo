@@ -17,6 +17,7 @@ import {
     type ConsolidadoBannerMeta,
 } from "./reportConsolidadoBanner";
 import { attachAuditoriaPropia } from "./auditoriaPropia";
+import { fechaDeTextoPared } from "../zonaHoraria";
 
 const INCIDENTES_REPORT_INCLUDE = {
     n_clasificacion_incidente: { select: { id: true, nombre: true } },
@@ -50,7 +51,7 @@ export type IncidenteOrderKey = "empresa_id" | "cliente_id" | "division_id" | "c
 function parseBoundaryDate(s: string | undefined | null): Date | null {
     if (!s || String(s).trim() === "") return null;
     const t = String(s).trim();
-    const d = new Date(t.includes("T") ? t : t.replace(" ", "T"));
+    const d = fechaDeTextoPared(t);
     return Number.isNaN(d.getTime()) ? null : d;
 }
 

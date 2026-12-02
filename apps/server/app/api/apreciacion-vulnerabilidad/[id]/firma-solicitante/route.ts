@@ -2,10 +2,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../../../utils/callDynamicPrisma";
-import { toZonedTime } from "date-fns-tz";
+
 import { reportError } from "../../../../../utils/reportError";
 
 import { auditUpdateFields } from "../../../../../utils/auditFields";
+import { aPared } from "../../../../../utils/zonaHoraria";
 export async function PUT(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
     const { valid, expired, payload, message } = await verifyAccessTokenByApi(req);
@@ -67,7 +68,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
             nombre_tabla: "c_boleta_apreciacion_vulnerabilidad",
             registro_id: id,
             cambios: JSON.stringify([{ prop: "firma_solicitante", before, after: firmaSolicitante }]),
-            created_at: toZonedTime(new Date(), "America/Costa_Rica").toISOString(),
+            created_at: aPared(new Date()).toISOString(),
             created_by: Number(payload?.id ?? 0),
           },
         },

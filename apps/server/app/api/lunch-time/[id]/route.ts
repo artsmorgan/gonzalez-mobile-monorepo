@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { toZonedTime } from "date-fns-tz";
+
 import { prisma } from "../../../../utils/prismaClient";
 import { verifyAccessTokenByApi } from "../../../../utils/verifyAccessTokenByApi";
 import { reportError } from "../../../../utils/reportError";
+import { aPared, fechaHoraPared } from "../../../../utils/zonaHoraria";
 
 export async function GET(req: NextRequest, context: { params: Promise<{ id: string }> }) {
     try {
@@ -29,10 +30,10 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
             );
         }
 
-        const now = toZonedTime(new Date(), "America/Costa_Rica");
+        const now = aPared(new Date());
         const nowPlus15 = new Date(now.getTime() + 15 * 60 * 1000);
         const currentDate = new Date(now.toISOString().split("T")[0]);
-        const currentTime = new Date("1970-01-01 " + now.toTimeString().slice(0, 8));
+        const currentTime = new Date("1970-01-01T" + now.toISOString().slice(11, 19) + "Z");
 
         const proximo = await prisma.c_marca_dia.findFirst({
             where: {
@@ -47,7 +48,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
 
         let last_marca = null;
         if (proximo) {
-            const proximoDateTime = new Date(`${proximo.fecha}T${proximo.hora_inicio}`);
+            const proximoDateTime = fechaHoraPared(proximo.fecha, proximo.hora_inicio);
             if (proximoDateTime <= nowPlus15) {
                 last_marca = proximo;
             }

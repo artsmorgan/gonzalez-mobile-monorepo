@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { toZonedTime } from 'date-fns-tz';
 import { callDynamicPrisma } from "../../../../utils/callDynamicPrisma";
 import { prisma } from "../../../../utils/prismaClient";
 import axios from "axios";
+import { aPared } from "../../../../utils/zonaHoraria";
 
 // Obtener la cédula de los parámetros de la URL que surgen de ?cedula=XXXXXXXXX
 export async function GET(req: NextRequest) {
@@ -44,10 +44,7 @@ export async function GET(req: NextRequest) {
             );
         }
 
-        let now = toZonedTime(new Date(), "America/Costa_Rica");
-        if (process.env.NODE_ENV === "development") {
-            now = new Date(now.getTime() - 6 * 60 * 60 * 1000); // Restarle 6 horas para que sea en la zona horaria de Costa Rica
-        }
+        let now = aPared(new Date());
         // Crear el token de recuperación de contraseña
         const token_recovery = await callDynamicPrisma({
             req,

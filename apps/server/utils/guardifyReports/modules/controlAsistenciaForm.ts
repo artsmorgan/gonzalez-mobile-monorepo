@@ -46,7 +46,7 @@ export function soloHora(v: unknown): string | null {
     const m = /T(\d{2}:\d{2})/.exec(s);
     if (m) return m[1]!;
     const d = new Date(s);
-    return Number.isNaN(d.getTime()) ? s : `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    return Number.isNaN(d.getTime()) ? s : `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
 }
 
 /** «Diurno», «Mixto», «Nocturno» (la base guarda D / M / N). */

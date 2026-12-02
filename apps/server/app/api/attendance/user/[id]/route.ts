@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { authorizeSelfOrAdmin, denialBody } from "../../../../../utils/objectAccess";
 import { isAdminFor } from "../../../../../utils/isSuperAdminEmpleado";
 import { PERM_REGISTROS_DE_OTROS } from "../../../../../utils/guardifyPermissions";
-import { toZonedTime, format } from "date-fns-tz";
+import { format } from "date-fns-tz";
 import { callDynamicPrisma } from "../../../../../utils/callDynamicPrisma";
 import { prisma } from "../../../../../utils/prismaClient";
 import getRoleDivision from "../../../../../utils/getRoleDivision";
@@ -20,6 +20,9 @@ import { buildMarcaCandidata, resolverConflictoDeMarcas } from "../../../../../u
 import dotenv from "dotenv";
 dotenv.config();
 import axios from "axios";
+import { aPared, fechaHoraPared } from "../../../../../utils/zonaHoraria";
+import { clientePorId, contratoPorId, empresaPorId, plazaPorId, puestoPorId, sucursalPorId } from "../../../../../utils/proveedorDatos/estructura";
+import { empleadoPorId } from "../../../../../utils/proveedorDatos/personas";
 
 /** Plazo de cada consulta de marcas a Planillas: una llamada lenta ya no detiene sin límite la búsqueda de la marca. */
 const PLANILLAS_MARCAS_TIMEOUT_MS = 15_000;
@@ -60,10 +63,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
             return NextResponse.json({ status: false, code: "EMPLEADO_NO_ENCONTRADO", message: "Empleado no encontrado" }, { status: 404 });
         }
 
-        let now = toZonedTime(new Date(), "America/Costa_Rica");
-        if (process.env.NODE_ENV === "development") {
-            now = toZonedTime(new Date(now.getTime() - 6 * 60 * 60 * 1000), "America/Costa_Rica");
-        }
+        let now = aPared(new Date());
         const monitoringPreviousMinutes = await getMonitoringPreviousMinutes(req);
         const monitoringPostMinutes = await getMonitoringPostMinutes(req);
         const tiempoGraciaMarcarSalida = await getTiempoGraciaMarcarSalida(req);
@@ -71,7 +71,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
         const horasEliminarMarca = await getHorasEliminarMarcaTrasSalida(req);
         const nowPlusMonitoringWindow = new Date(now.getTime() + monitoringPreviousMinutes * 60 * 1000);
         const currentDate = new Date(now.toISOString().split("T")[0]);
-        const currentTime = new Date("1970-01-01 " + now.toTimeString().slice(0, 8));
+        const currentTime = new Date("1970-01-01T" + now.toISOString().slice(11, 19) + "Z");
 
         const employeeWhere = {
             OR: [
@@ -85,7 +85,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
         const buildMarcaDateTime = (marca: { fecha: Date; hora_inicio: Date | null }) => {
             const fechaIso = new Date(marca.fecha).toISOString().split("T")[0];
             const horaIso = new Date(marca.hora_inicio ?? "1970-01-01T00:00:00.000Z").toISOString().split("T")[1];
-            return new Date(`${fechaIso}T${horaIso}`);
+            return fechaHoraPared(fechaIso, horaIso);
         };
 
         /*
@@ -228,12 +228,12 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
                 const marca: any = pickNextShift(candidatas, now.getTime(), monitoringPreviousMinutes);
                 if (!marca) return null;
                 const [empresa, cliente, contrato, corpo, puesto, plaza, horario] = await Promise.all([
-                    marca.empresa_id ? prisma.e_estructura_empresa.findUnique({ where: { id: marca.empresa_id } }) : null,
-                    marca.cliente_id ? prisma.e_estructura_cliente.findUnique({ where: { id: marca.cliente_id } }) : null,
-                    marca.contrato_id ? prisma.e_estructura_contrato.findUnique({ where: { id: marca.contrato_id } }) : null,
-                    marca.corpo_id ? prisma.e_estructura_sucursal.findUnique({ where: { id: marca.corpo_id } }) : null,
-                    marca.puesto_id ? prisma.e_estructura_puesto.findUnique({ where: { id: marca.puesto_id } }) : null,
-                    marca.plaza_id ? prisma.e_estructura_plazas.findUnique({ where: { id: marca.plaza_id } }) : null,
+                    marca.empresa_id ? empresaPorId(marca.empresa_id) : null,
+                    marca.cliente_id ? clientePorId(marca.cliente_id) : null,
+                    marca.contrato_id ? contratoPorId(marca.contrato_id) : null,
+                    marca.corpo_id ? sucursalPorId(marca.corpo_id) : null,
+                    marca.puesto_id ? puestoPorId(marca.puesto_id) : null,
+                    marca.plaza_id ? plazaPorId(marca.plaza_id) : null,
                     marca.horario_id ? prisma.c_horario.findUnique({ where: { id: marca.horario_id } }) : null,
                 ]);
                 const division = contrato?.division_id ? await prisma.n_division.findUnique({ where: { id: contrato.division_id } }) : null;
@@ -384,35 +384,35 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
             return NextResponse.json({ status: false, code: "ESTRUCTURA_INCOMPLETA", campo: "horario", message: "No se encontró el horario" }, { status: 404 });
         }
 
-        const empresa = await prisma.e_estructura_empresa.findUnique({ where: { id: marcaDia.empresa_id } });
+        const empresa = await empresaPorId(marcaDia.empresa_id);
         if (!empresa) {
             await reportError(req, "api/attendance/user/[id]", "GET", 404, "Empresa no encontrada");
             return NextResponse.json({ status: false, code: "ESTRUCTURA_INCOMPLETA", campo: "empresa", message: "Empresa no encontrada" }, { status: 404 });
         }
 
-        const cliente = await prisma.e_estructura_cliente.findUnique({ where: { id: marcaDia.cliente_id } });
+        const cliente = await clientePorId(marcaDia.cliente_id);
         if (!cliente) {
             await reportError(req, "api/attendance/user/[id]", "GET", 404, "Cliente no encontrado");
             return NextResponse.json({ status: false, code: "ESTRUCTURA_INCOMPLETA", campo: "cliente", message: "Cliente no encontrado" }, { status: 404 });
         }
 
-        const contrato = await prisma.e_estructura_contrato.findUnique({ where: { id: marcaDia.contrato_id } });
+        const contrato = await contratoPorId(marcaDia.contrato_id);
         if (!contrato) {
             await reportError(req, "api/attendance/user/[id]", "GET", 404, "Contrato no encontrado");
             return NextResponse.json({ status: false, code: "ESTRUCTURA_INCOMPLETA", campo: "contrato", message: "Contrato no encontrado" }, { status: 404 });
         }
 
-        const corpo = await prisma.e_estructura_sucursal.findUnique({ where: { id: marcaDia.corpo_id } });
+        const corpo = await sucursalPorId(marcaDia.corpo_id);
         if (!corpo) {
             await reportError(req, "api/attendance/user/[id]", "GET", 404, "Corpo no encontrado");
             return NextResponse.json({ status: false, code: "ESTRUCTURA_INCOMPLETA", campo: "sucursal", message: "Corpo no encontrado" }, { status: 404 });
         }
 
-        let puesto = await prisma.e_estructura_puesto.findUnique({ where: { id: marcaDia.puesto_id ?? 0 } });
+        let puesto = await puestoPorId(marcaDia.puesto_id ?? 0);
 
         let plaza = null;
         if (puesto) {
-            plaza = await prisma.e_estructura_plazas.findUnique({ where: { id: marcaDia.plaza_id ?? 0 } });
+            plaza = await plazaPorId(marcaDia.plaza_id ?? 0);
             if (!plaza) {
                 plaza = null;
             }
@@ -531,7 +531,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
         };
 
         if (marcaDia.empleadoFijo_id == empleado.id && marcaDia.empleadoReemplaza_id != null) {
-            const empleadoReemplaza = await prisma.c_empleado.findUnique({ where: { id: marcaDia.empleadoReemplaza_id } });
+            const empleadoReemplaza = await empleadoPorId(marcaDia.empleadoReemplaza_id);
             if (!empleadoReemplaza) {
                 await reportError(req, "api/attendance/user/[id]", "GET", 404, "Empleado no encontrado");
                 return NextResponse.json({ status: false, code: "EMPLEADO_NO_ENCONTRADO", message: "Empleado no encontrado" }, { status: 404 });
@@ -599,7 +599,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
                 if (marcaDia.hora_inicio && marcaDia.hora_fin) {
                     if (new Date(marcaDia.hora_inicio) > new Date(marcaDia.hora_fin)) {
                         const fechaFin = new Date(marcaDia.fecha);
-                        fechaFin.setDate(fechaFin.getDate() + 1);
+                        fechaFin.setUTCDate(fechaFin.getUTCDate() + 1);
                         const fechaFinString = fechaFin.toISOString().split("T")[0];
                         const hora_fin_string = marcaDia.hora_fin?.toISOString().split("T")[1].split(".")[0] ?? "00:00:00";
                         fin_marca = new Date(fechaFinString + "T" + hora_fin_string);
@@ -643,8 +643,8 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
 
             next_time = new Date(estado == "No ingresado" ? inicio_marca : fin_marca);
             const next_change_time = new Date(next_time.getTime());
-            next_change_time.setMinutes(next_change_time.getMinutes() - monitoringPreviousMinutes);
-            if (toZonedTime(new Date(), "America/Costa_Rica") < next_change_time) {
+            next_change_time.setUTCMinutes(next_change_time.getUTCMinutes() - monitoringPreviousMinutes);
+            if (aPared(new Date()) < next_change_time) {
                 change_available = false;
             }
 
@@ -652,7 +652,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
             if (marcaDia.hora_inicio == null || marcaDia.hora_fin == null) {
                 // Sin hora de inicio o de fin no hay horario contra el cual medir: no se calcula tardía.
             } else if (estado === "No ingresado") {
-                if (toZonedTime(new Date(), "America/Costa_Rica").getTime() > lateThresholdMs) {
+                if (aPared(new Date()).getTime() > lateThresholdMs) {
                     is_late = true;
                 }
             } else if (marcaDia.hora_entrada_digitada) {

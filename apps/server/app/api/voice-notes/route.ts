@@ -5,6 +5,8 @@ import { prisma } from "../../../utils/prismaClient";
 import { uploadDynamicFiles } from "../../../utils/callDynamicFilesApi";
 import { sendNotificationByRole, sendNotificationByPlaza } from "../../../utils/sendNotification";
 import { reportError } from "../../../utils/reportError";
+import { clientePorId, contratoPorId, empresaPorId, puestoPorId, sucursalPorId } from "../../../utils/proveedorDatos/estructura";
+import { empleadoPorId } from "../../../utils/proveedorDatos/personas";
 
 export const runtime = "nodejs";
 
@@ -27,7 +29,7 @@ export async function GET(req: NextRequest) {
             return NextResponse.json({ status: false, message: "corpo_id inválido" }, { status: 400 });
         }
 
-        const corpo = await prisma.e_estructura_sucursal.findUnique({ where: { id: corpoId } });
+        const corpo = await sucursalPorId(corpoId);
         if (!corpo) {
             await reportError(req, "api/voice-notes", "GET", 404, "Corpo no encontrado");
             return NextResponse.json({ status: false, message: "Corpo no encontrado" }, { status: 404 });
@@ -41,7 +43,7 @@ export async function GET(req: NextRequest) {
                 await reportError(req, "api/voice-notes", "GET", 400, "puesto_id inválido");
                 return NextResponse.json({ status: false, message: "puesto_id inválido" }, { status: 400 });
             }
-            const puestoRow = await prisma.e_estructura_puesto.findUnique({ where: { id: puestoId } });
+            const puestoRow = await puestoPorId(puestoId);
             if (!puestoRow) {
                 await reportError(req, "api/voice-notes", "GET", 404, "Puesto no encontrado");
                 return NextResponse.json({ status: false, message: "Puesto no encontrado" }, { status: 404 });
@@ -74,18 +76,18 @@ export async function GET(req: NextRequest) {
 
         for (const voiceNote of voiceNotes) {
 
-            const empresa = await prisma.e_estructura_empresa.findUnique({ where: { id: voiceNote.empresa_id } });
+            const empresa = await empresaPorId(voiceNote.empresa_id);
             if (!empresa) {
                 continue;
             }
 
-            const cliente = await prisma.e_estructura_cliente.findUnique({ where: { id: voiceNote.cliente_id } });
+            const cliente = await clientePorId(voiceNote.cliente_id);
             if (!cliente) {
                 continue;
             }
 
             let nombre_creator = "-";
-            const creator = await prisma.c_empleado.findUnique({ where: { id: voiceNote.created_by } });
+            const creator = await empleadoPorId(voiceNote.created_by);
             if (creator) {
                 nombre_creator = creator.nombre + " " + creator.primer_apellido + " " + creator.segundo_apellido;
                 if (creator.cedula) {
@@ -104,7 +106,7 @@ export async function GET(req: NextRequest) {
                 }
 
                 if (id_firma) {
-                    const firma = await prisma.c_empleado.findUnique({ where: { id: parseInt(id_firma, 10) } });
+                    const firma = await empleadoPorId(parseInt(id_firma, 10));
                     if (firma) {
                         nombre_firma = firma.nombre + " " + firma.primer_apellido + " " + firma.segundo_apellido;
                         if (firma.cedula) {
@@ -116,7 +118,7 @@ export async function GET(req: NextRequest) {
 
             let corpoOut = { id: corpo.id, nombre: corpo.nombre };
             if (voiceNote.corpo_id != null && Number(voiceNote.corpo_id) !== corpoId) {
-                const corpoNote = await prisma.e_estructura_sucursal.findUnique({ where: { id: voiceNote.corpo_id } });
+                const corpoNote = await sucursalPorId(voiceNote.corpo_id);
                 if (corpoNote) {
                     corpoOut = { id: corpoNote.id, nombre: corpoNote.nombre };
                 }
@@ -124,7 +126,7 @@ export async function GET(req: NextRequest) {
 
             let puestoNombre = "";
             if (voiceNote.puesto_id) {
-                const puestoRow = await prisma.e_estructura_puesto.findUnique({ where: { id: voiceNote.puesto_id } });
+                const puestoRow = await puestoPorId(voiceNote.puesto_id);
                 if (puestoRow) {
                     puestoNombre = puestoRow.nombre;
                 }
@@ -227,7 +229,7 @@ export async function POST(req: NextRequest) {
                     await reportError(req, "api/voice-notes", "POST", 400, "puesto_id inválido en la jerarquía");
                     return NextResponse.json({ status: false, message: "puesto_id inválido en la jerarquía" }, { status: 400 });
                 }
-                const puestoSel = await prisma.e_estructura_puesto.findUnique({ where: { id: sp } });
+                const puestoSel = await puestoPorId(sp);
                 if (!puestoSel) {
                     await reportError(req, "api/voice-notes", "POST", 400, "Puesto no encontrado");
                     return NextResponse.json({ status: false, message: "Puesto no encontrado" }, { status: 400 });
@@ -245,7 +247,7 @@ export async function POST(req: NextRequest) {
                     await reportError(req, "api/voice-notes", "POST", 400, "La marca no tiene puesto asignado");
                     return NextResponse.json({ status: false, message: "La marca no tiene puesto asignado" }, { status: 400 });
                 }
-                const puesto = await prisma.e_estructura_puesto.findUnique({ where: { id: puestoIdFinal } });
+                const puesto = await puestoPorId(puestoIdFinal);
                 if (!puesto) {
                     await reportError(req, "api/voice-notes", "POST", 404, "Puesto no encontrado");
                     return NextResponse.json({ status: false, message: "Puesto no encontrado" }, { status: 400 });
@@ -258,19 +260,19 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ status: false, message: "Empresa, cliente o corpo no identificable" }, { status: 500 });
         }
 
-        const empresa = await prisma.e_estructura_empresa.findUnique({ where: { id: empresaId } });
+        const empresa = await empresaPorId(empresaId);
         if (!empresa) {
             await reportError(req, "api/voice-notes", "POST", 404, "Empresa no encontrada");
             return NextResponse.json({ status: false, message: "Empresa no encontrada" }, { status: 404 });
         }
 
-        const cliente = await prisma.e_estructura_cliente.findUnique({ where: { id: clienteId } });
+        const cliente = await clientePorId(clienteId);
         if (!cliente) {
             await reportError(req, "api/voice-notes", "POST", 404, "Cliente no encontrada");
             return NextResponse.json({ status: false, message: "Cliente no encontrada" }, { status: 404 });
         }
 
-        const corpo = await prisma.e_estructura_sucursal.findUnique({ where: { id: corpoId } });
+        const corpo = await sucursalPorId(corpoId);
         if (!corpo) {
             await reportError(req, "api/voice-notes", "POST", 404, "Corpo no encontrada");
             return NextResponse.json({ status: false, message: "Corpo no encontrada" }, { status: 404 });
@@ -291,7 +293,7 @@ export async function POST(req: NextRequest) {
                 await reportError(req, "api/voice-notes", "POST", 400, "No se pudo determinar el contrato (sucursal o marca)");
                 return NextResponse.json({ status: false, message: "No se pudo determinar el contrato (sucursal o marca)" }, { status: 400 });
             }
-            const contrRow = await prisma.e_estructura_contrato.findUnique({ where: { id: cTry } });
+            const contrRow = await contratoPorId(cTry);
             const divFromContr = contrRow && (contrRow as { division_id?: number | null }).division_id != null
                 ? Number((contrRow as { division_id?: number | null }).division_id)
                 : NaN;
@@ -342,7 +344,7 @@ export async function POST(req: NextRequest) {
                 });
             }
 
-            const empleado = await prisma.c_empleado.findUnique({ where: { id: payload.id } });
+            const empleado = await empleadoPorId(payload.id);
             if (empleado && marca.plaza_id) {
                 const datetime = new Date(created_at);
                 const fecha = datetime.toISOString().split("T")[0];

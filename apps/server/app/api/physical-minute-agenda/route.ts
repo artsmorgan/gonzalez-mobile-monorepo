@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessToken } from "../../../utils/verifyToken";
-import { toZonedTime } from "date-fns-tz";
+
 import { prisma } from "../../../utils/prismaClient";
 import { reportError } from "../../../utils/reportError";
+import { aPared } from "../../../utils/zonaHoraria";
 
 export async function POST(req: NextRequest) {
     try {
@@ -57,7 +58,7 @@ export async function POST(req: NextRequest) {
                 observaciones: observaciones || null,
                 temas_tratados: temas_tratados || null,
                 notas: notas || null,
-                created_at: toZonedTime(new Date(), "America/Costa_Rica"),
+                created_at: aPared(new Date()),
                 created_by: payload.id?.toString() || null
             }
         });

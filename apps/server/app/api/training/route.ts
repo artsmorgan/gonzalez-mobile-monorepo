@@ -2,7 +2,7 @@ import { cumplirDesdeRuta } from "../../../utils/actividades/cumplirPorFormulari
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
 import { reportError } from "../../../utils/reportError";
-import { toZonedTime, format } from "date-fns-tz";
+import { format } from "date-fns-tz";
 import path from "path";
 import fs from "fs";
 import { callDynamicPrisma } from "../../../utils/callDynamicPrisma";
@@ -22,6 +22,9 @@ import {
 } from "./trainingArchivosHelpers";
 
 import { auditCreateFields } from "../../../utils/auditFields";
+import { aPared, fechaHoraPared } from "../../../utils/zonaHoraria";
+import { clientePorId, empresaPorId, puestoPorId, sucursalPorId } from "../../../utils/proveedorDatos/estructura";
+import { empleadoPorId } from "../../../utils/proveedorDatos/personas";
 export async function GET(req: NextRequest) {
     try {
         const { valid, expired, message } = await verifyAccessTokenByApi(req);
@@ -46,10 +49,10 @@ export async function GET(req: NextRequest) {
         }
 
         // Obtener la última marca usando callDynamicPrisma directamente
-        const now = toZonedTime(new Date(), "America/Costa_Rica");
+        const now = aPared(new Date());
         const nowPlus15 = new Date(now.getTime() + 15 * 60 * 1000);
         const currentDate = new Date(now.toISOString().split("T")[0]);
-        const currentTime = new Date("1970-01-01 " + now.toTimeString().slice(0, 8));
+        const currentTime = new Date("1970-01-01T" + now.toISOString().slice(11, 19) + "Z");
 
         const proximo = await prisma.c_marca_dia.findFirst({
             where: {
@@ -65,7 +68,7 @@ export async function GET(req: NextRequest) {
         let lastMarca: any = null;
         if (proximo) {
             const proximoObj = proximo as any;
-            const proximoDateTime = new Date(`${proximoObj.fecha}T${proximoObj.hora_inicio}`);
+            const proximoDateTime = fechaHoraPared(proximoObj.fecha, proximoObj.hora_inicio);
             if (proximoDateTime <= nowPlus15) {
                 lastMarca = proximo;
             }
@@ -98,7 +101,7 @@ export async function GET(req: NextRequest) {
                 ? parseInt(corpoIdParam, 10)
                 : marcaObj.corpo_id;
 
-        const corpo = await prisma.e_estructura_sucursal.findUnique({ where: { id: effectiveCorpoId } });
+        const corpo = await sucursalPorId(effectiveCorpoId);
         if (!corpo) {
             await reportError(req, "api/training", "GET", 404, "Corpo no encontrada");
             return NextResponse.json({ status: false, message: "Corpo no encontrada" }, { status: 404 });
@@ -177,7 +180,7 @@ export async function GET(req: NextRequest) {
             }
             // Desconvertir de base64 a string
             const id_firma = atob(capacitacionObj.firma_responsable).split(":")[1];
-            const firma = await prisma.c_empleado.findUnique({ where: { id: parseInt(id_firma) } });
+            const firma = await empleadoPorId(parseInt(id_firma));
             let nombre_firma = "No disponible";
             if (firma) {
                 const firmaObj = firma as any;
@@ -200,7 +203,7 @@ export async function GET(req: NextRequest) {
             const all_empleados: { id: number, nombre: string, cedula: string, resultado: string | null }[] = [];
             for (const empleado of empleadosArray) {
                 const empleadoObj = empleado as any;
-                const empleado_data = await prisma.c_empleado.findUnique({ where: { id: empleadoObj.empleado_id } });
+                const empleado_data = await empleadoPorId(empleadoObj.empleado_id);
                 if (empleado_data) {
                     const empleadoDataObj = empleado_data as any;
                     all_empleados.push({
@@ -225,7 +228,7 @@ export async function GET(req: NextRequest) {
             const all_puestos: { id: number, nombre: string, resultado: string | null }[] = [];
             for (const puesto of puestosArray) {
                 const puestoObj = puesto as any;
-                const puesto_data = await prisma.e_estructura_puesto.findUnique({ where: { id: puestoObj.puesto_id } });
+                const puesto_data = await puestoPorId(puestoObj.puesto_id);
                 if (puesto_data) {
                     const puestoDataObj = puesto_data as any;
                     all_puestos.push({
@@ -400,7 +403,7 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ status: false, message: "Empleado no encontrado" }, { status: 404 });
         }
 
-        const empleado = await prisma.c_empleado.findUnique({ where: { id: marcaObj.empleadoFijo_id } });
+        const empleado = await empleadoPorId(marcaObj.empleadoFijo_id);
         if (!empleado) {
             await reportError(req, "api/training", "POST", 404, "Empleado no encontrado");
             return NextResponse.json({ status: false, message: "Empleado no encontrado" }, { status: 404 });
@@ -419,19 +422,19 @@ export async function POST(req: NextRequest) {
                 ? parseInt(String(body_corpo_id), 10)
                 : marcaObj.corpo_id;
 
-        const empresa = await prisma.e_estructura_empresa.findUnique({ where: { id: effectiveEmpresaId } });
+        const empresa = await empresaPorId(effectiveEmpresaId);
         if (!empresa) {
             await reportError(req, "api/training", "POST", 404, "Empresa no encontrada");
             return NextResponse.json({ status: false, message: "Empresa no encontrada" }, { status: 404 });
         }
 
-        const cliente = await prisma.e_estructura_cliente.findUnique({ where: { id: effectiveClienteId } });
+        const cliente = await clientePorId(effectiveClienteId);
         if (!cliente) {
             await reportError(req, "api/training", "POST", 404, "Cliente no encontrado");
             return NextResponse.json({ status: false, message: "Cliente no encontrado" }, { status: 404 });
         }
 
-        const corpo = await prisma.e_estructura_sucursal.findUnique({ where: { id: effectiveCorpoIdPost } });
+        const corpo = await sucursalPorId(effectiveCorpoIdPost);
         if (!corpo) {
             await reportError(req, "api/training", "POST", 404, "Corpo no encontrado");
             return NextResponse.json({ status: false, message: "Corpo no encontrado" }, { status: 404 });
@@ -479,7 +482,7 @@ export async function POST(req: NextRequest) {
             const empId = typeof emp === "object" && emp !== null ? parseInt(String(emp.id), 10) : parseInt(String(emp), 10);
             const empResultado = typeof emp === "object" && emp !== null && emp.resultado != null ? String(emp.resultado) : null;
             if (!Number.isFinite(empId)) continue;
-            const empleado_data = await prisma.c_empleado.findUnique({ where: { id: empId } });
+            const empleado_data = await empleadoPorId(empId);
             if (!empleado_data) {
                 continue;
             }
@@ -505,7 +508,7 @@ export async function POST(req: NextRequest) {
             const puestoId = typeof puesto === "object" && puesto !== null ? parseInt(String(puesto.id), 10) : parseInt(String(puesto), 10);
             const puestoResultado = typeof puesto === "object" && puesto !== null && puesto.resultado != null ? String(puesto.resultado) : null;
             if (!Number.isFinite(puestoId)) continue;
-            const puesto_data = await prisma.e_estructura_puesto.findUnique({ where: { id: puestoId } });
+            const puesto_data = await puestoPorId(puestoId);
             if (!puesto_data) {
                 continue;
             }

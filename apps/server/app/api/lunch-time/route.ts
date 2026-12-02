@@ -9,6 +9,7 @@ import { reportError } from "../../../utils/reportError";
 import { auditCreateFields } from "../../../utils/auditFields";
 import { corregirHorasManualLegado, esManualLegado } from "../../../utils/lunchManualLegacy";
 import { whereAlmuerzoDuplicado } from "../../../utils/lunchDuplicate";
+import { empleadoPorId } from "../../../utils/proveedorDatos/personas";
 export async function POST(req: NextRequest) {
     try {
         const { valid, expired, payload, message } = await verifyAccessTokenByApi(req);
@@ -90,7 +91,7 @@ export async function POST(req: NextRequest) {
             );
         }
 
-        const empleado = await prisma.c_empleado.findUnique({ where: { id: empleadoIdToUse } });
+        const empleado = await empleadoPorId(empleadoIdToUse);
 
         if (!empleado) {
             await reportError(req, "api/lunch-time", "POST", 404, "Empleado no encontrado");

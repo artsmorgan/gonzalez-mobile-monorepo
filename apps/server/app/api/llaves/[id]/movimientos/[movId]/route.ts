@@ -3,13 +3,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../../../../utils/callDynamicPrisma";
 import { prisma } from "../../../../../../utils/prismaClient";
-import { toZonedTime } from "date-fns-tz";
+
 import { reportError } from "../../../../../../utils/reportError";
+import { aPared } from "../../../../../../utils/zonaHoraria";
 
 function parseDateOnly(value: any): Date | null {
   if (!value) return null;
   const s = String(value);
-  const d = s.includes("T") ? new Date(s) : new Date(`${s}T00:00:00`);
+  const d = s.includes("T") ? new Date(s) : new Date(`${s}T00:00:00Z`);
   if (isNaN(d.getTime())) return null;
   return d;
 }
@@ -17,7 +18,7 @@ function parseDateOnly(value: any): Date | null {
 function parseTimeOnly(value: any): Date | null {
   if (!value) return null;
   const s = String(value);
-  const d = s.includes("T") ? new Date(s) : new Date(`1970-01-01T${s}`);
+  const d = s.includes("T") ? new Date(s) : new Date(`1970-01-01T${s}Z`);
   if (isNaN(d.getTime())) return null;
   return d;
 }
@@ -180,7 +181,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
     // Registrar cambios si hay alguno
     if (cambiosArr.length > 0) {
       const createdBy = parseInt(String((payload as any)?.id ?? 0)) || 0;
-      const createdAt = toZonedTime(new Date(), "America/Costa_Rica") as Date;
+      const createdAt = aPared(new Date()) as Date;
       await callDynamicPrisma({
         req,
         data: {
@@ -233,7 +234,7 @@ export async function DELETE(req: NextRequest, context: { params: Promise<{ id: 
 
     // Registrar cambio de eliminación antes de eliminar
     const createdBy = parseInt(String((payload as any)?.id ?? 0)) || 0;
-    const createdAt = toZonedTime(new Date(), "America/Costa_Rica") as Date;
+    const createdAt = aPared(new Date()) as Date;
     const fechaMov = own.mov!.fecha instanceof Date ? own.mov!.fecha.toISOString() : own.mov!.fecha;
     const horaMov = own.mov!.hora instanceof Date ? own.mov!.hora.toISOString() : own.mov!.hora;
     await callDynamicPrisma({

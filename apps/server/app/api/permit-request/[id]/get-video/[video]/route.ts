@@ -5,6 +5,7 @@ import { prisma } from "../../../../../../utils/prismaClient";
 import { ARCHIVO_PERMISO_DENEGADO, puedeVerArchivosDelPermiso } from "../../../../../../utils/permitArchivos";
 import { fetchDynamicFile } from "../../../../../../utils/callDynamicFilesApi";
 import { reportError } from "../../../../../../utils/reportError";
+import { empleadoPorId } from "../../../../../../utils/proveedorDatos/personas";
 
 export const runtime = "nodejs";
 
@@ -78,7 +79,7 @@ export async function GET(
       return NextResponse.json({ status: false, message: "Video no encontrado" }, { status: 404 });
     }
 
-    const empleado = await prisma.c_empleado.findUnique({ where: { id: currentEmployeeId } });
+    const empleado = await empleadoPorId(currentEmployeeId);
     const myEjecutivoCuentaId = parseIntStrict(empleado?.supervisor_id);
     const isExecutive = puedeVerArchivosDelPermiso({ record, currentEmployeeId, myEjecutivoCuentaId });
     if (!isExecutive) {

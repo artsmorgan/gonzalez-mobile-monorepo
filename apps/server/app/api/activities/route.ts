@@ -5,12 +5,13 @@ import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
 import { sendNotificationByPlaza, fetchActivePlazaIdsForPuestos } from "../../../utils/sendNotification";
 import { callDynamicPrisma } from "../../../utils/callDynamicPrisma";
 import { prisma } from "../../../utils/prismaClient";
-import { toZonedTime } from "date-fns-tz";
+
 import { reportError } from "../../../utils/reportError";
 
 import { auditCreateFields } from "../../../utils/auditFields";
 import { syncActividadHierarchy } from "../../../utils/syncActividadHierarchy";
 import { replaceTiposTurno, tipoTurnoRespaldo, tiposTurnoDeLaPeticion } from "../../../utils/actividadTipoTurno";
+import { aPared } from "../../../utils/zonaHoraria";
 export async function GET(req: NextRequest) {
     try {
         return NextResponse.json({ status: true, message: "Método GET" }, { status: 200 });
@@ -184,7 +185,7 @@ export async function POST(req: NextRequest) {
                                 puestos_ids: confirmedPuestoIds,
                             },
                         }]),
-                        created_at: toZonedTime(new Date(), "America/Costa_Rica").toISOString(),
+                        created_at: aPared(new Date()).toISOString(),
                         created_by: createdBy,
                     },
                 },

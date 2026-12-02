@@ -3,10 +3,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../../utils/callDynamicPrisma";
 import { prisma } from "../../../../utils/prismaClient";
-import { toZonedTime } from "date-fns-tz";
+
 import { reportError } from "../../../../utils/reportError";
 
 import { auditUpdateFields } from "../../../../utils/auditFields";
+import { aPared } from "../../../../utils/zonaHoraria";
 function parseId(v: unknown): number | null {
   if (v === undefined || v === null || v === "") return null;
   const n = parseInt(String(v), 10);
@@ -127,7 +128,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
       numero_llavero: typeof numero_llavero === "string" ? numero_llavero : existing.numero_llavero,
       observaciones: typeof observaciones === "string" ? observaciones : existing.observaciones,
       firma_responsable: typeof firma_responsable === "string" ? firma_responsable : existing.firma_responsable,
-      created_at: existing.created_at ?? (toZonedTime(new Date(), "America/Costa_Rica") as Date),
+      created_at: existing.created_at ?? (aPared(new Date()) as Date),
       created_by: existing.created_by ?? (parseInt(String((payload as any)?.id ?? 0)) || 0),
     };
 
@@ -214,7 +215,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
     // Registrar cambios si hay alguno
     if (cambiosArr.length > 0) {
       const createdBy = parseInt(String((payload as any)?.id ?? 0)) || 0;
-      const createdAt = toZonedTime(new Date(), "America/Costa_Rica") as Date;
+      const createdAt = aPared(new Date()) as Date;
       await callDynamicPrisma({
         req,
         data: {
@@ -304,7 +305,7 @@ export async function DELETE(req: NextRequest, context: { params: Promise<{ id: 
 
     // Registrar cambio de eliminación antes de eliminar
     const createdBy = parseInt(String((payload as any)?.id ?? 0)) || 0;
-    const createdAt = toZonedTime(new Date(), "America/Costa_Rica") as Date;
+    const createdAt = aPared(new Date()) as Date;
     await callDynamicPrisma({
       req,
       data: {

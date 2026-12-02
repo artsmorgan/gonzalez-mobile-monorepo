@@ -4,6 +4,7 @@ import { ubicacionTextos } from "../enrich";
 import type { OutRow } from "../listing";
 import type { ScopeItem } from "../scope";
 import type { GuardifyReportModule } from "../types";
+import { hoyEnZona } from "../../zonaHoraria";
 
 /**
  * Cumplimiento de supervisiones (`cumplimiento_supervisiones`, #235): una fila por PUESTO y PERIODO (semana o mes, según la frecuencia que le toca) con las
@@ -61,7 +62,7 @@ export const cumplimientoSupervisiones: GuardifyReportModule = {
     defaultSort: "periodo_inicio",
     async load(db, p) {
         // Hora de pared de Costa Rica (UTC-6 todo el año, sin horario de verano) para saber qué periodos ya terminaron.
-        const hoy = new Date(Date.now() - 6 * 60 * 60_000).toISOString().slice(0, 10);
+        const hoy = hoyEnZona();
         return buildCumplimientoRows(db, p.from, p.to, p.scope, hoy);
     },
 };

@@ -2,10 +2,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import axios from "axios";
 import { v4 as uuidv4 } from "uuid";
-import { toZonedTime } from "date-fns-tz";
+
 import { prisma } from "../../../../utils/prismaClient";
 import { resolveServerBaseUrl } from "../../../../utils/resolveServerBaseUrl";
 import { guardifyDeviceGate } from "../../../../utils/guardifyDevices";
+import { aPared } from "../../../../utils/zonaHoraria";
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const jwt = require("jsonwebtoken");
 
@@ -51,7 +52,7 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ status: false, message: deviceDenied }, { status: 403 });
         }
 
-        const nowCR = toZonedTime(new Date(), "America/Costa_Rica");
+        const nowCR = aPared(new Date());
         const newSessionId = uuidv4();
 
         const newAccessToken = jwt.sign(

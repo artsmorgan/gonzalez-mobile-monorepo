@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../../utils/callDynamicPrisma";
-import { toZonedTime } from "date-fns-tz";
+
 import { uploadDynamicFiles } from "../../../../utils/callDynamicFilesApi";
 import { hydratePreexistentRelations, splitIncludeByTableGroup } from "../../../../utils/hydratePreexistentIncludes";
 import { reportError } from "../../../../utils/reportError";
@@ -11,6 +11,7 @@ import {
   replaceColaboradoresForRegistro,
   GENERAL_INDUCTION_SAFE_SELECT,
 } from "../personasHelpers";
+import { aPared } from "../../../../utils/zonaHoraria";
 
 const GENERAL_INDUCTION_ESTRUCTURA_INCLUDE = {
   e_estructura_empresa: { select: { nombre: true, codigo: true } },
@@ -279,7 +280,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
             nombre_tabla: "c_registro_induccion_general",
             registro_id: idNum,
             cambios: JSON.stringify(cambiosArr),
-            created_at: toZonedTime(new Date(), "America/Costa_Rica").toISOString(),
+            created_at: aPared(new Date()).toISOString(),
             created_by: createdBy,
           },
         },
@@ -345,7 +346,7 @@ export async function DELETE(req: NextRequest, context: { params: Promise<{ id: 
     const existingObj = existing as any;
     // Registrar cambio de eliminación antes de eliminar
     const createdBy = payload?.id !== undefined && payload?.id !== null ? Number(payload.id) : 0;
-    const createdAt = toZonedTime(new Date(), "America/Costa_Rica");
+    const createdAt = aPared(new Date());
     const fechaValue = existingObj.fecha instanceof Date ? existingObj.fecha.toISOString() : (typeof existingObj.fecha === 'string' ? existingObj.fecha : null);
     await callDynamicPrisma({
       req,

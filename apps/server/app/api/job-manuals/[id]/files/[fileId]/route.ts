@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { toZonedTime } from "date-fns-tz";
+
 import { verifyAccessTokenByApi } from "../../../../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../../../../utils/callDynamicPrisma";
 import { deleteDynamicFile } from "../../../../../../utils/callDynamicFilesApi";
@@ -10,6 +10,7 @@ import { isAdminFor } from "../../../../../../utils/isSuperAdminEmpleado";
 import { PERM_REGISTROS_DE_OTROS } from "../../../../../../utils/guardifyPermissions";
 import { autorizarGestionManual, cuerpoDenegado } from "../../../../../../utils/documentos/permisosEdicion";
 import { rolDeMarca } from "../../../../../../utils/documentos/rolDeMarca";
+import { aPared } from "../../../../../../utils/zonaHoraria";
 
 const ENDPOINT = "api/job-manuals/[id]/files/[fileId]";
 
@@ -75,7 +76,7 @@ export async function DELETE(req: NextRequest, context: { params: Promise<{ id: 
             }
         }
 
-        const ahoraIso = (toZonedTime(new Date(), "America/Costa_Rica") as Date).toISOString();
+        const ahoraIso = (aPared(new Date()) as Date).toISOString();
         try {
             await callDynamicPrisma({ req, data: { action: "UPDATE", table: "e_manual_puesto", operation: "update", where: { id: manualId }, data: { ...auditUpdateFields(payload) } } });
             await callDynamicPrisma({

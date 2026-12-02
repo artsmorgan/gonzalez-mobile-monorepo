@@ -5,14 +5,15 @@ import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../utils/callDynamicPrisma";
 import { prisma } from "../../../utils/prismaClient";
 import { sendNotificationByRole } from "../../../utils/sendNotification";
-import { toZonedTime } from "date-fns-tz";
+
 import { reportError } from "../../../utils/reportError";
 
 import { auditCreateFields } from "../../../utils/auditFields";
+import { aPared } from "../../../utils/zonaHoraria";
 function parseDateOnly(value: any): Date | null {
   if (!value) return null;
   const s = String(value);
-  const d = s.includes("T") ? new Date(s) : new Date(`${s}T00:00:00`);
+  const d = s.includes("T") ? new Date(s) : new Date(`${s}T00:00:00Z`);
   if (isNaN(d.getTime())) return null;
   return d;
 }
@@ -195,7 +196,7 @@ export async function POST(req: NextRequest) {
 
     // Registrar cambio de creación
     const createdBy = typeof payload?.id === 'number' ? payload.id : (payload?.id ? parseInt(String(payload.id), 10) : 0);
-    const createdAt = toZonedTime(new Date(), "America/Costa_Rica");
+    const createdAt = aPared(new Date());
     await callDynamicPrisma({
       req,
       data: {

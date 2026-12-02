@@ -133,7 +133,6 @@ import VoiceNotesScreen from './screens/VoiceNotesScreen';
 import SatisfactionSurveysScreen from './screens/SatisfactionSurveysScreen';
 import MileageControlScreen from './screens/MileageControlScreen';
 import UniformRequestScreen from './screens/UniformRequestScreen';
-import RoutesAndToursScreen from './screens/RoutesAndToursScreen';
 import EmployeeSatisfactionScreen from './screens/EmployeeSatisfactionScreen';
 import VehicleMaintenanceScreen from './screens/VehicleMaintenanceScreen';
 import NonConformingProductScreen from './screens/NonConformingProductScreen';
@@ -516,7 +515,6 @@ export type RootStackParamList = {
   SatisfactionSurveys: undefined;
   MileageControl: undefined;
   UniformRequest: undefined;
-  RoutesAndTours: undefined;
   EmployeeSatisfaction: undefined;
   VehicleMaintenance: undefined;
   NonConformingProduct: undefined;
@@ -627,7 +625,6 @@ function RootNavigator() {
       <Stack.Screen name="SatisfactionSurveys" component={SatisfactionSurveysScreen} />
       <Stack.Screen name="MileageControl" component={MileageControlScreen} />
       <Stack.Screen name="UniformRequest" component={UniformRequestScreen} />
-      <Stack.Screen name="RoutesAndTours" component={RoutesAndToursScreen} />
       <Stack.Screen name="EmployeeSatisfaction" component={EmployeeSatisfactionScreen} />
       <Stack.Screen name="VehicleMaintenance" component={VehicleMaintenanceScreen} />
       <Stack.Screen name="NonConformingProduct" component={NonConformingProductScreen} />

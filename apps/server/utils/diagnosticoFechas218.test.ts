@@ -11,8 +11,8 @@ const sentencias = sinComentarios.split(";").map((s) => s.trim()).filter(Boolean
 const sinTextos = (s: string) => s.replace(/'[^']*'/g, "''");
 
 describe("#218 · el diagnóstico de fechas es de solo lectura", () => {
-    it("tiene cinco consultas y todas empiezan con SELECT", () => {
-        assert.equal(sentencias.length, 5);
+    it("tiene seis consultas y todas empiezan con SELECT", () => {
+        assert.equal(sentencias.length, 6);
         for (const s of sentencias) assert.match(s, /^SELECT\b/i, s.slice(0, 60));
     });
 

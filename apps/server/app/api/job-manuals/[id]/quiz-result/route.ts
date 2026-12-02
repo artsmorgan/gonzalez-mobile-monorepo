@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../../../utils/callDynamicPrisma";
 import { prisma } from "../../../../../utils/prismaClient";
-import { toZonedTime } from "date-fns-tz";
+
 import { sendNotificationByEmployee } from "../../../../../utils/sendNotification";
 import { reportError } from "../../../../../utils/reportError";
 import { calcularNota, esAutocalificable, leerQuiz, leerRespuestas, notaDesdeApp, notaDesdeCalculo, type NotaGuardable } from "../../../../../utils/documentos/notaQuiz";
+import { aPared } from "../../../../../utils/zonaHoraria";
 
 export async function PUT(
   req: NextRequest,
@@ -129,7 +130,7 @@ export async function PUT(
     }
 
     const existingObj = existing as any;
-    const nowCR = toZonedTime(new Date(), "America/Costa_Rica") as Date;
+    const nowCR = aPared(new Date()) as Date;
 
     // Nota consolidada (issue #156): ya calificado = inmutable. Repetir el mismo resultado (p. ej. una acción en cola que se reenvía) es inofensivo;
     // cambiarlo no se permite, y no se recalcula con el quiz actual.

@@ -7,6 +7,7 @@ import {
     mergeNotesWhereWithDateRange,
     validateNotesDateRange,
 } from "../../../../../../utils/notesUpdatedAtDateFilter";
+import { puestoPorId } from "../../../../../../utils/proveedorDatos/estructura";
 
 export async function GET(req: NextRequest, context: { params: Promise<{ puesto_id: string }> }) {
   try {
@@ -30,7 +31,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ puesto_
       return NextResponse.json({ status: false, message: rangeValidation.message }, { status: 400 });
     }
 
-    const puesto = await prisma.e_estructura_puesto.findUnique({ where: { id: puestoId } });
+    const puesto = await puestoPorId(puestoId);
     if (!puesto) {
       await reportError(req, "api/puestos/notas/puesto/[puesto_id]", "GET", 404, "Puesto no encontrado");
       return NextResponse.json({ status: false, message: "Puesto no encontrado" }, { status: 404 });

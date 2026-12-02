@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { transporter } from '../../../../transporter';
-import { toZonedTime } from 'date-fns-tz';
 import { callDynamicPrisma } from "../../../../utils/callDynamicPrisma";
 import { prisma } from "../../../../utils/prismaClient";
 import axios from 'axios';

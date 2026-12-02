@@ -4,6 +4,7 @@ import { hydratePreexistentRelations } from "../hydratePreexistentIncludes";
 
 import ExcelJS from "exceljs";
 import { tokenRef } from "../reportesUserLogin";
+import { fechaDeTextoPared } from "../zonaHoraria";
 
 export type UserLoginModuleFilters = {
     creadoDesde?: string | null;
@@ -44,7 +45,7 @@ function parseDeviceEntries(device: string | null | undefined): unknown[] {
 function parseBoundaryDate(s: string | undefined | null): Date | null {
     if (!s || String(s).trim() === "") return null;
     const t = String(s).trim();
-    const d = new Date(t.includes("T") ? t : t.replace(" ", "T"));
+    const d = fechaDeTextoPared(t);
     return Number.isNaN(d.getTime()) ? null : d;
 }
 

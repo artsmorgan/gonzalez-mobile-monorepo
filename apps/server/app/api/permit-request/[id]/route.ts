@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../../utils/callDynamicPrisma";
-import { toZonedTime } from "date-fns-tz";
+
 import { reportError } from "../../../../utils/reportError";
 import { buildActionEnv } from "../../../../utils/guardifyActions/appEnv";
 import { aprobarPermisoSolicitud } from "../../../../utils/guardifyActions/aprobar-permiso";
+import { aPared } from "../../../../utils/zonaHoraria";
 
 
 export async function PUT(
@@ -86,7 +87,7 @@ export async function DELETE(
 
         // Registrar cambio de eliminación antes de eliminar
         const createdBy = payload?.id !== undefined && payload?.id !== null ? Number(payload.id) : 0;
-        const createdAt = toZonedTime(new Date(), "America/Costa_Rica");
+        const createdAt = aPared(new Date());
         await callDynamicPrisma({
             req,
             data: {

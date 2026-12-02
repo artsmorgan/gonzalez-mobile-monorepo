@@ -2,11 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../../utils/callDynamicPrisma";
 import { hydratePreexistentRelations, splitIncludeByTableGroup } from "../../../../utils/hydratePreexistentIncludes";
-import { toZonedTime } from "date-fns-tz";
+
 import { saveAgendaMinutaImages, type AgendaMinutaImageInput } from "../../../../utils/agendaMinutaImages";
 import { reportError } from "../../../../utils/reportError";
 
 import { auditUpdateFields } from "../../../../utils/auditFields";
+import { aPared } from "../../../../utils/zonaHoraria";
 const AGENDA_MINUTA_ESTRUCTURA_INCLUDE = {
   e_estructura_cliente: { select: { nombre: true } },
   e_estructura_sucursal: { select: { nombre: true, nro_sucursal: true } },
@@ -249,7 +250,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
     // Registrar cambios si hay alguno
     if (cambiosArr.length > 0) {
       const createdBy = payload?.id !== undefined && payload?.id !== null ? Number(payload.id) : 0;
-      const createdAt = toZonedTime(new Date(), "America/Costa_Rica");
+      const createdAt = aPared(new Date());
       await callDynamicPrisma({
         req,
         data: {
@@ -333,7 +334,7 @@ export async function DELETE(req: NextRequest, context: { params: Promise<{ id: 
 
     // Registrar cambio de eliminación antes de eliminar
     const createdBy = payload?.id !== undefined && payload?.id !== null ? Number(payload.id) : 0;
-    const createdAt = toZonedTime(new Date(), "America/Costa_Rica");
+    const createdAt = aPared(new Date());
     const fechaRecord = existingRecord.fecha instanceof Date ? existingRecord.fecha : new Date(existingRecord.fecha);
     const horaInicioRecord = existingRecord.hora_inicio instanceof Date ? existingRecord.hora_inicio : new Date(existingRecord.hora_inicio);
     const horaFinRecord = existingRecord.hora_fin instanceof Date ? existingRecord.hora_fin : new Date(existingRecord.hora_fin);

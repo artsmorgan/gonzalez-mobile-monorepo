@@ -2,10 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../../../utils/callDynamicPrisma";
 import { prisma } from "../../../../../utils/prismaClient";
-import { toZonedTime } from "date-fns-tz";
+
 import { sendNotificationByEmployee, sendNotificationByRole } from "../../../../../utils/sendNotification";
 import { uploadDynamicFiles } from "../../../../../utils/callDynamicFilesApi";
 import { reportError } from "../../../../../utils/reportError";
+import { aPared } from "../../../../../utils/zonaHoraria";
+import { empleadoPorId } from "../../../../../utils/proveedorDatos/personas";
 
 export const runtime = "nodejs";
 
@@ -194,10 +196,8 @@ export async function POST(
             },
         });
 
-        const created_at = toZonedTime(
-            new Date(),
-            "America/Costa_Rica"
-        ) as Date;
+        const created_at = aPared(
+            new Date()) as Date;
 
         const quizAnswearToStore =
             typeof quiz_answear === "string" && quiz_answear.trim().length > 0
@@ -298,7 +298,7 @@ export async function POST(
         // `created_by` de un documento publicado desde Guardify es un correo, no un id de empleado: no hay a quién notificar.
         const creatorId = parseInt(manualObj.created_by);
         const creator = Number.isFinite(creatorId) && creatorId > 0 && String(creatorId) === String(manualObj.created_by).trim()
-            ? await prisma.c_empleado.findUnique({ where: { id: creatorId } })
+            ? await empleadoPorId(creatorId)
             : null;
 
         if (creator) {

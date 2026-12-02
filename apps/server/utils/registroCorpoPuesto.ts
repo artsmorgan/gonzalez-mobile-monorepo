@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { NextRequest } from "next/server";
 import { prisma } from "./prismaClient";
+import { contratoPorId, puestoPorId, sucursalPorId } from "./proveedorDatos/estructura";
 
 export async function assertCorpoAllowedForMarca(
     _req: NextRequest,
@@ -14,7 +15,7 @@ export async function assertCorpoAllowedForMarca(
     if (!Number.isFinite(marcaClienteId) || marcaClienteId <= 0) {
         return { ok: false, message: "La sucursal no corresponde a la marca indicada" };
     }
-    const sucursal = await prisma.e_estructura_sucursal.findUnique({ where: { id: corpoIdReq } });
+    const sucursal = await sucursalPorId(corpoIdReq);
     if (!sucursal) {
         return { ok: false, message: "Sucursal no encontrada" };
     }
@@ -22,16 +23,16 @@ export async function assertCorpoAllowedForMarca(
     if (!Number.isFinite(contratoId) || contratoId <= 0) {
         return { ok: false, message: "La sucursal no tiene contrato asociado" };
     }
-    await prisma.e_estructura_contrato.findUnique({ where: { id: contratoId } });
+    await contratoPorId(contratoId);
     return { ok: true };
 }
 
 async function getClienteIdForSucursal(_req: NextRequest, sucursalId: number): Promise<number | null> {
-    const sucursal = await prisma.e_estructura_sucursal.findUnique({ where: { id: sucursalId } });
+    const sucursal = await sucursalPorId(sucursalId);
     if (!sucursal?.contrato_id) {
         return null;
     }
-    const contrato = await prisma.e_estructura_contrato.findUnique({ where: { id: Number(sucursal.contrato_id) } });
+    const contrato = await contratoPorId(Number(sucursal.contrato_id));
     const cliente_id = contrato?.cliente_id != null ? Number(contrato.cliente_id) : NaN;
     return Number.isFinite(cliente_id) && cliente_id > 0 ? cliente_id : null;
 }
@@ -40,11 +41,11 @@ async function clienteAndPuestoForCorpo(
     _req: NextRequest,
     corpoId: number
 ): Promise<{ cliente_id: number; puesto_id: number } | null> {
-    const sucursal = await prisma.e_estructura_sucursal.findUnique({ where: { id: corpoId } });
+    const sucursal = await sucursalPorId(corpoId);
     if (!sucursal?.contrato_id) {
         return null;
     }
-    const contrato = await prisma.e_estructura_contrato.findUnique({ where: { id: Number(sucursal.contrato_id) } });
+    const contrato = await contratoPorId(Number(sucursal.contrato_id));
     const cliente_id = contrato?.cliente_id != null ? Number(contrato.cliente_id) : NaN;
     if (!Number.isFinite(cliente_id) || cliente_id <= 0) {
         return null;
@@ -69,7 +70,7 @@ export async function resolveClienteYPuestoParaAlta(
             : NaN;
 
     if (Number.isFinite(puestoParsed) && puestoParsed > 0) {
-        const puesto = await prisma.e_estructura_puesto.findUnique({ where: { id: puestoParsed } });
+        const puesto = await puestoPorId(puestoParsed);
         if (!puesto) {
             return { ok: false, message: "Puesto no encontrado" };
         }
@@ -114,7 +115,7 @@ export async function getRegistroVehiculoLocationAnchors(
     if (!Number.isFinite(cid) || cid <= 0) {
         return { ok: false, message: "Sucursal no válida" };
     }
-    const sucursal = await prisma.e_estructura_sucursal.findUnique({ where: { id: cid } });
+    const sucursal = await sucursalPorId(cid);
     if (!sucursal?.contrato_id) {
         return { ok: false, message: "La sucursal no tiene contrato asociado" };
     }

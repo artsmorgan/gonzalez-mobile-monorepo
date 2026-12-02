@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../../../utils/callDynamicPrisma";
 import { prisma } from "../../../../../utils/prismaClient";
-import { toZonedTime } from "date-fns-tz";
+
 import { reportError } from "../../../../../utils/reportError";
 
 import { auditUpdateFields } from "../../../../../utils/auditFields";
+import { aPared } from "../../../../../utils/zonaHoraria";
 function getTurnoLetter(turno: string): string {
   return String(turno || "").trim().charAt(0).toUpperCase();
 }
@@ -16,8 +17,8 @@ async function buildColaboradoresFromMarcas(req: NextRequest, params: { fecha: D
     throw new Error("Turno inválido");
   }
 
-  const start = new Date(params.fecha.getFullYear(), params.fecha.getMonth(), params.fecha.getDate(), 0, 0, 0, 0);
-  const end = new Date(params.fecha.getFullYear(), params.fecha.getMonth(), params.fecha.getDate(), 23, 59, 59, 999);
+  const start = new Date(Date.UTC(params.fecha.getUTCFullYear(), params.fecha.getUTCMonth(), params.fecha.getUTCDate(), 0, 0, 0, 0));
+  const end = new Date(Date.UTC(params.fecha.getUTCFullYear(), params.fecha.getUTCMonth(), params.fecha.getUTCDate(), 23, 59, 59, 999));
 
   const marcas = await prisma.c_marca_dia.findMany({
     where: {
@@ -148,7 +149,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
             { prop: "total_presentes", before: existing.total_presentes, after: totalPresentes },
             { prop: "total_empleados_turno", before: (existing as any).total_empleados_turno, after: totalEmpleadosTurno },
           ]),
-          created_at: toZonedTime(new Date(), "America/Costa_Rica").toISOString(),
+          created_at: aPared(new Date()).toISOString(),
           created_by: Number(payload?.id || 0),
         },
       },

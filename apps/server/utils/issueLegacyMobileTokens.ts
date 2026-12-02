@@ -1,6 +1,7 @@
-import { toZonedTime } from "date-fns-tz";
+
 import crypto from "crypto";
 import { prisma } from "./prismaClient";
+import { aPared } from "./zonaHoraria";
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const jwt = require("jsonwebtoken");
 
@@ -45,7 +46,7 @@ export async function issueLegacyMobileTokens({
         { expiresIn: "7d" }
     );
 
-    const now = toZonedTime(new Date(), "America/Costa_Rica");
+    const now = aPared(new Date());
 
     await prisma.refresh_token.updateMany({
         where: { empleadoId },

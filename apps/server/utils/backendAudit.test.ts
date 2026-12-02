@@ -66,12 +66,12 @@ describe("autorización por objeto: dos usuarios de distinto alcance (issue #181
 
 /** Rutas que modifican o leen un objeto por ID y deben preguntar por el alcance ANTES de la primera operación de BD. */
 const ROUTES_WITH_SCOPE: Array<{ file: string; guard: RegExp; before: RegExp }> = [
-    { file: "app/api/check-permissions/route.ts", guard: /authorizeSelfOrAdmin\(/, before: /prisma\.c_empleado\.findUnique/ },
+    { file: "app/api/check-permissions/route.ts", guard: /authorizeSelfOrAdmin\(/, before: /prisma\.c_empleado\.findUnique|empleadoPorId\(/ },
     { file: "app/api/attendance/user/[id]/route.ts", guard: /authorizeSelfOrAdmin\(/, before: /prisma\.|callDynamicPrisma\(/ },
     { file: "app/api/attendance/user/[id]/next/route.ts", guard: /authorizeSelfOrAdmin\(/, before: /prisma\.|callDynamicPrisma\(/ },
     { file: "app/api/attendance/[id]/route.ts", guard: /authorizeMarcaAccess\(/, before: /case "entrada":/ },
-    { file: "app/api/attendance/[id]/revert-leaving/route.ts", guard: /authorizeMarcaAccess\(/, before: /prisma\.c_empleado\.findUnique/ },
-    { file: "app/api/attendance/[id]/absent-reason/route.ts", guard: /authorizeMarcaAccess\(/, before: /prisma\.c_empleado\.findUnique/ },
+    { file: "app/api/attendance/[id]/revert-leaving/route.ts", guard: /authorizeMarcaAccess\(/, before: /prisma\.c_empleado\.findUnique|empleadoPorId\(/ },
+    { file: "app/api/attendance/[id]/absent-reason/route.ts", guard: /authorizeMarcaAccess\(/, before: /prisma\.c_empleado\.findUnique|empleadoPorId\(/ },
     { file: "app/api/attendance/[id]/early-leaving/route.ts", guard: /authorizeSelfOrAdmin\(/, before: /prisma\.c_marca_dia\.findFirst/ },
     { file: "app/api/lunch-time/[id]/test-ending-time/route.ts", guard: /authorizeMarcaAccess\(/, before: /Date|toZonedTime\(/ },
     { file: "app/api/attendance/[id]/dev-create-marca/route.ts", guard: /authorizeSelfOrAdmin\(/, before: /callDynamicPrisma\(/ },

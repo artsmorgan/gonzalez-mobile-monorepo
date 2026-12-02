@@ -5,6 +5,7 @@ import { getUserMarca } from "../../../utils/getUserMarca";
 import { callDynamicPrisma } from "../../../utils/callDynamicPrisma";
 import { prisma } from "../../../utils/prismaClient";
 import { reportError } from "../../../utils/reportError";
+import { puestoPorId } from "../../../utils/proveedorDatos/estructura";
 
 type TipoMantenimientoArticuloDTO = { id: number; nombre: string };
 
@@ -47,7 +48,7 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    const puesto = await prisma.e_estructura_puesto.findUnique({ where: { id: puestoId } });
+    const puesto = await puestoPorId(puestoId);
     if (!puesto) return NextResponse.json({ status: true, data: [] }, { status: 200 });
     const corpoId = puesto.sucursal_id;
 

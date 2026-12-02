@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../../utils/verifyAccessTokenByApi";
-import { toZonedTime } from "date-fns-tz";
+
 import path from "path";
 import fs from "fs";
 import { createVehicleImage } from "../../../../utils/createVehicleImage";
@@ -11,6 +11,8 @@ import { deleteDynamicFile } from "../../../../utils/callDynamicFilesApi";
 import { reportError } from "../../../../utils/reportError";
 
 import { auditUpdateFields } from "../../../../utils/auditFields";
+import { aPared } from "../../../../utils/zonaHoraria";
+import { puestoPorId } from "../../../../utils/proveedorDatos/estructura";
 export async function PUT(req: NextRequest, context: { params: Promise<{ id: string }> }) {
     try {
         const { valid, expired, payload, message } = await verifyAccessTokenByApi(req);
@@ -115,7 +117,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
                     await reportError(req, "api/vehicles/[id]", "PUT", 400, "Puesto de salida inválido");
                     return NextResponse.json({ status: false, message: "Puesto de salida inválido" }, { status: 400 });
                 }
-                const puestoSalidaBd = await prisma.e_estructura_puesto.findUnique({ where: { id: parsedPuestoSalida } });
+                const puestoSalidaBd = await puestoPorId(parsedPuestoSalida);
                 if (!puestoSalidaBd) {
                     await reportError(req, "api/vehicles/[id]", "PUT", 404, "El puesto de salida no existe");
                     return NextResponse.json({ status: false, message: "El puesto de salida no existe" }, { status: 404 });
@@ -135,7 +137,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
             hora_entrada: new Date(hora_entrada).toISOString(),
             hora_salida: hora_salida ? new Date(hora_salida).toISOString() : null,
             razon_visita: razon_visita,
-            updated_at: toZonedTime(new Date(), "America/Costa_Rica").toISOString(),
+            updated_at: aPared(new Date()).toISOString(),
             file_name: updatedFileName // Preservar el file_name actualizado si existe
         };
         if (puestoSalidaIdFinal !== undefined) {
@@ -247,7 +249,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
                         nombre_tabla: "e_registro_vehiculos",
                         registro_id: id,
                         cambios: JSON.stringify(cambiosArr),
-                        created_at: toZonedTime(new Date(), "America/Costa_Rica").toISOString(),
+                        created_at: aPared(new Date()).toISOString(),
                         created_by: createdBy,
                     },
                 },
@@ -316,7 +318,7 @@ export async function DELETE(req: NextRequest, context: { params: Promise<{ id: 
                         },
                         after: null,
                     }]),
-                    created_at: toZonedTime(new Date(), "America/Costa_Rica").toISOString(),
+                    created_at: aPared(new Date()).toISOString(),
                     created_by: createdBy,
                 },
             },

@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { leTocaAlDia } from "./cumplirPorFormulario";
-import { TIPOS_FORMULARIO, tipoFormulario, validarTipoFormulario } from "./tiposFormulario";
+import { TIPOS_FORMULARIO, tipoFormulario, tiposEquivalentes, validarTipoFormulario } from "./tiposFormulario";
 
 const server = path.resolve(__dirname, "../..");
 const leer = (rel: string) => fs.readFileSync(path.join(server, rel), "utf8");
@@ -115,4 +115,11 @@ test("contador de «cuando aplica» y marca_id en todos los formularios que no l
     assert.match(m("screens/ActivitiesScreen.tsx"), /Realizada \$\{activity\.veces_realizada\}/);
     assert.match(m("screens/ChecklistSupervisionScreen.tsx"), /\.\.\.\(await contextoDeAccion\(\)\)/);
     assert.match(m("screens/CorporateVehiclesScreen.tsx"), /\.\.\.\(await contextoDeAccion\(\)\), \.\.\.buildUseRequestData\(horaAccion\)/);
+});
+
+test("«Uso de llaves» y «Movimiento de llaves» se cumplen con el mismo registro (decisión del 25 de noviembre, #229)", () => {
+    assert.deepEqual(tiposEquivalentes("uso_llaves").sort(), ["movimiento_llaves", "uso_llaves"]);
+    assert.deepEqual(tiposEquivalentes("movimiento_llaves").sort(), ["movimiento_llaves", "uso_llaves"]);
+    assert.deepEqual(tiposEquivalentes("incidentes"), ["incidentes"]);
+    assert.match(leer("utils/actividades/cumplirPorFormulario.ts"), /tipo_formulario: \{ in: tiposEquivalentes\(p\.tipo\) \}/);
 });

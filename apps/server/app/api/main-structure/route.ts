@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { toZonedTime } from "date-fns-tz";
+
 import fs from "fs/promises";
 import path from "path";
 import { parseMainStructureBuildRequest } from "./mainStructureOptions";
@@ -30,6 +30,7 @@ import {
     verifyMainStructureAccess,
     type MainStructureAccessHints,
 } from "./verifyMainStructureAccess";
+import { aPared } from "../../../utils/zonaHoraria";
 
 type TipoMantenimientoArticuloDTO = { id: number; nombre: string };
 
@@ -526,7 +527,7 @@ export async function POST(req: NextRequest) {
         const needsHierarchy =
             modules.estructura || modules.vehiculos || modules.llaves || modules.mantenimientos;
 
-        const nowCostaRica = toZonedTime(new Date(), "America/Costa_Rica");
+        const nowCostaRica = aPared(new Date());
         const activeWhere = activeStructureWhere(nowCostaRica);
 
         const main = needsHierarchy ? await fetchEmpresas() : [];
@@ -897,7 +898,7 @@ export async function POST(req: NextRequest) {
         // La jerarquía completa se genera en el momento y se devuelve entera (nunca fragmentos
         // parciales): no se persiste ni se lee ningún archivo en el servidor. El dispositivo es
         // quien guarda esta colección de fragmentos (reemplazando lo que tenía).
-        const createdAt = toZonedTime(new Date(), "America/Costa_Rica").getTime();
+        const createdAt = aPared(new Date()).getTime();
 
         console.log("Jerarquía generada (sin persistir en disco)", randomNumber);
 

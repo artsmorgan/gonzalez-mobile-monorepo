@@ -1,7 +1,8 @@
 import { NextRequest } from "next/server";
-import { toZonedTime } from "date-fns-tz";
+
 import { callDynamicPrisma } from "./callDynamicPrisma";
 import { getFirebaseMessaging } from "./firebaseAdmin";
+import { aPared } from "./zonaHoraria";
 
 export type PushDataPayload = Record<string, string>;
 
@@ -24,7 +25,7 @@ const INVALID_TOKEN_CODES = new Set([
 ]);
 
 function nowCostaRica(): Date {
-  return toZonedTime(new Date(), "America/Costa_Rica");
+  return aPared(new Date());
 }
 
 function normalizeData(data?: PushDataPayload): PushDataPayload {

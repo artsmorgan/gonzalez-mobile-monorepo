@@ -3,7 +3,7 @@ import { verifyAccessTokenByApi } from "../../../../utils/verifyAccessTokenByApi
 import { callDynamicPrisma } from "../../../../utils/callDynamicPrisma";
 import fs from "fs";
 import path from "path";
-import { toZonedTime } from "date-fns-tz";
+
 import { uploadDynamicFiles } from "../../../../utils/callDynamicFilesApi";
 import {
   buildCorporateVehicleOptionalFields,
@@ -12,6 +12,7 @@ import {
 import { reportError } from "../../../../utils/reportError";
 
 import { auditUpdateFields } from "../../../../utils/auditFields";
+import { aPared } from "../../../../utils/zonaHoraria";
 export const runtime = "nodejs";
 
 type VehicleImageInput = {
@@ -252,7 +253,7 @@ export async function PUT(
             nombre_tabla: "c_vehiculos_corporativos",
             registro_id: vehiculoId,
             cambios: JSON.stringify(cambiosArr),
-            created_at: toZonedTime(new Date(), "America/Costa_Rica").toISOString(),
+            created_at: aPared(new Date()).toISOString(),
             created_by: createdBy,
           },
         },
@@ -395,7 +396,7 @@ export async function DELETE(
             },
             after: null,
           }]),
-          created_at: toZonedTime(new Date(), "America/Costa_Rica").toISOString(),
+          created_at: aPared(new Date()).toISOString(),
           created_by: createdBy,
         },
       },

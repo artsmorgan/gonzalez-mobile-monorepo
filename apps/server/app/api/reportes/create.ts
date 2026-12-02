@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { toZonedTime } from "date-fns-tz";
+
 import { NextRequest } from "next/server";
 import { prisma } from "../../../utils/prismaClient";
 import { createReportPrismaClient, type ReportDataAccess } from "../../../utils/reportDynamicPrisma";
@@ -92,6 +92,7 @@ import {
     queryEncuestaSatisfaccionRows,
     type EncuestaSatisfaccionOrderKey,
 } from "../../../utils/reports-functions/encuestaSatisfaccionReport";
+import { aPared } from "../../../utils/zonaHoraria";
 import {
     filtersMatchMutuosAcuerdosListQuery,
     hasMutuosAcuerdosListModuleFiltersContent,
@@ -1753,7 +1754,7 @@ export async function executeReportesOperation(
                     modulo,
                     tipo_reporte: tipo,
                     created_by: auth.empleadoId,
-                    created_at: toZonedTime(new Date(), "America/Costa_Rica"),
+                    created_at: aPared(new Date()),
                     estado: "pendiente",
                     filters: JSON.stringify(filtersObj),
                     order_by: orderByVal,

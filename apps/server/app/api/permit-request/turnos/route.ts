@@ -3,6 +3,7 @@ import { verifyAccessTokenByApi } from "../../../../utils/verifyAccessTokenByApi
 import { prisma } from "../../../../utils/prismaClient";
 import { getPermitTurnosFromPlanillasRange } from "../../../../utils/getPermitTurnosFromPlanillasRange";
 import { reportError } from "../../../../utils/reportError";
+import { empleadoPorId } from "../../../../utils/proveedorDatos/personas";
 
 export async function GET(req: NextRequest) {
   try {
@@ -25,7 +26,7 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const empleado = await prisma.c_empleado.findUnique({ where: { id: empleadoId } });
+    const empleado = await empleadoPorId(empleadoId);
     if (!empleado) {
       await reportError(req, "api/permit-request/turnos", "GET", 404, "Empleado no encontrado");
       return NextResponse.json({ status: false, message: "Empleado no encontrado", data: [] }, { status: 404 });

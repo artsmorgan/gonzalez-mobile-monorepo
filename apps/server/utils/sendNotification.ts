@@ -1,20 +1,11 @@
+import { rolBaseDeCategoria } from "./proveedorDatos/rolBase";
 import { NextRequest } from "next/server";
 import { callDynamicPrisma } from "./callDynamicPrisma";
 import { prisma } from "./prismaClient";
-import { toZonedTime } from "date-fns-tz";
-import { sendPushToEmpleados, sendPushToPlazas } from "./pushNotifications";
 
-function resolveRoleNameFromCodigo(codigo: string | null | undefined): string {
-    switch (codigo) {
-        case "ADM":
-            return "ADMINISTRATIVO";
-        case "COO":
-        case "SUP":
-            return "SUPERVISOR";
-        default:
-            return "OPERATIVO";
-    }
-}
+import { sendPushToEmpleados, sendPushToPlazas } from "./pushNotifications";
+import { aPared } from "./zonaHoraria";
+import { sucursalPorId } from "./proveedorDatos/estructura";
 
 /** Plazas “vivas” alineadas con main_structure_cache (misma regla que dynamic-prisma/main-structure). */
 export async function fetchActivePlazaIdsForPuestos(_req: NextRequest, puestoIds: number[]): Promise<number[]> {
@@ -23,7 +14,7 @@ export async function fetchActivePlazaIdsForPuestos(_req: NextRequest, puestoIds
     );
     if (ids.length === 0) return [];
 
-    const nowCostaRica = toZonedTime(new Date(), "America/Costa_Rica");
+    const nowCostaRica = aPared(new Date());
     const rows = await prisma.e_estructura_plazas.findMany({
         where: {
             puesto_id: { in: ids },
@@ -44,7 +35,7 @@ export async function fetchActivePlazaIdsForPuestos(_req: NextRequest, puestoIds
 export async function sendNotificationByRole(req: NextRequest, corpoId: number, plazaSenders: number[], title: string, description: string, roles: string[]) {
 
     const receiver: number[] = [];
-    const corpo = await prisma.e_estructura_sucursal.findUnique({ where: { id: corpoId } });
+    const corpo = await sucursalPorId(corpoId);
     if (corpo?.id) {
         const puestos_corpo = await prisma.e_estructura_puesto.findMany({ where: { sucursal_id: corpo.id } });
 
@@ -87,7 +78,7 @@ export async function sendNotificationByRole(req: NextRequest, corpoId: number, 
                     );
 
                     if (categoria_empleado) {
-                        const role = resolveRoleNameFromCodigo(categoria_empleado.codigo);
+                        const role = rolBaseDeCategoria(categoria_empleado.codigo);
 
                         if (roles.includes(role)) {
                             receiver.push(plaza.id);
@@ -108,7 +99,7 @@ export async function sendNotificationByRole(req: NextRequest, corpoId: number, 
                 data: {
                     title: title,
                     description: description,
-                    created_at: toZonedTime(new Date(), "America/Costa_Rica").toISOString(),
+                    created_at: aPared(new Date()).toISOString(),
                 }
             }
         });
@@ -175,7 +166,7 @@ export async function sendNotificationByPlaza(req: NextRequest, marcaDiaId: numb
                     data: {
                         title: title,
                         description: description,
-                        created_at: toZonedTime(new Date(), "America/Costa_Rica").toISOString(),
+                        created_at: aPared(new Date()).toISOString(),
                     }
                 }
             });
@@ -254,7 +245,7 @@ export async function sendNotificationByEmployee(req: NextRequest, corpoId: numb
                 data: {
                     title: title,
                     description: description,
-                    created_at: toZonedTime(new Date(), "America/Costa_Rica").toISOString(),
+                    created_at: aPared(new Date()).toISOString(),
                 }
             }
         });

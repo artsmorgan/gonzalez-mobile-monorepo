@@ -1,11 +1,13 @@
 import { NextRequest } from "next/server";
-import { toZonedTime } from "date-fns-tz";
+
 import { callDynamicPrisma } from "./callDynamicPrisma";
 import { prisma } from "./prismaClient";
 import { actividadAplicaAlTurno, loadTiposTurnoByActividad } from "./actividadTipoTurno";
 import { esCuandoAplica, finVigenciaCuandoAplica, vigenteCuandoAplica } from "./frecuenciaCuandoAplica";
-import { validateDates } from "./actividadFrecuencia";
+import { ocurreEnDia } from "./actividadFrecuencia";
 import { ensureEjecucion, vecesRealizadaEnTurno } from "./actividades/ejecucion";
+import { aPared } from "./zonaHoraria";
+import { puestoPorId } from "./proveedorDatos/estructura";
 
 export async function getActivities(req: NextRequest, id: number) {
     try {
@@ -15,7 +17,7 @@ export async function getActivities(req: NextRequest, id: number) {
         }
 
         const fechaMarca = marcaDia.fecha instanceof Date ? marcaDia.fecha : new Date(marcaDia.fecha);
-        const now = toZonedTime(new Date(), "America/Costa_Rica");
+        const now = aPared(new Date());
 
         if (!marcaDia.hora_entrada_digitada) {
             return { status: false, message: "Hora de entrada digitada no establecida" };
@@ -82,7 +84,7 @@ export async function getActivities(req: NextRequest, id: number) {
             const cuandoAplica = esCuandoAplica(actividad.frecuencia);
             is_today = cuandoAplica
                 ? vigenteCuandoAplica(fechaInicio, fechaMarca, finVigenciaCuandoAplica(actividad.frecuencia, fechaFin))
-                : validateDates(fechaInicio, fechaMarca, actividad.frecuencia, fechaFin);
+                : ocurreEnDia({ fechaInicio, fechaFin, frecuencia: actividad.frecuencia, dia: fechaMarca.toISOString().slice(0, 10) });
 
             let pendiente = false;
             let registro: any = null;
@@ -240,7 +242,7 @@ export async function getActivities(req: NextRequest, id: number) {
 async function buildArticlesFromPuesto(_req: NextRequest, puestoId: number) {
     const articulos_return: any[] = [];
 
-    const puesto = await prisma.e_estructura_puesto.findUnique({ where: { id: puestoId } });
+    const puesto = await puestoPorId(puestoId);
     if (!puesto || !puesto.id) return articulos_return;
     const corpoId = puesto.sucursal_id;
 

@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { toZonedTime } from "date-fns-tz";
+
 import type { ReportDataAccess } from "./reportDynamicPrisma";
 import { DEFAULT_REPORT_MAX_ATTEMPTS } from "./reportJobQueue";
 import { signalReportWorkerActivity } from "./reportWorkerSchedule";
@@ -39,6 +39,7 @@ import { normalizeCambiosUbicacionPuestoFilters } from "./reports-functions/camb
 import { normalizeRegistroCapacitacionesFilters } from "./reports-functions/registroCapacitacionesReport";
 import { normalizeRegistroInduccionGeneralFilters } from "./reports-functions/registroInduccionGeneralReport";
 import { normalizeTiempoAlmuerzoFilters } from "./reports-functions/tiempoAlmuerzoReport";
+import { aPared } from "./zonaHoraria";
 
 function normalizeUserLoginModuleFilters(raw: unknown): UserLoginModuleFilters {
   const o = raw != null && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
@@ -316,7 +317,7 @@ export function buildMobileReportJobCreateData(
     modulo,
     tipo_reporte: tipo,
     created_by: params.empleadoId,
-    created_at: toZonedTime(new Date(), "America/Costa_Rica"),
+    created_at: aPared(new Date()),
     estado: "pendiente",
     filters: JSON.stringify(filtersObj),
     order_by: orderByVal,

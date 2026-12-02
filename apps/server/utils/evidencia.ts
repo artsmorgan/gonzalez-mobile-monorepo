@@ -16,6 +16,7 @@
  * - Sin firma de captura se usa la ubicación que la app manda en cabeceras (`X-Evidence-*`), con su hora.
  */
 import crypto from "node:crypto";
+import { aPared } from "./zonaHoraria";
 
 export const FIRMA_VERSION = 1;
 
@@ -260,7 +261,7 @@ export function construirEvidencia(base: { tabla: string; registroId: number; ac
 export function ahoraCostaRicaMs(): number {
     // Costa Rica es UTC-6 todo el año (sin horario de verano). Se calcula con el instante real y no con `toZonedTime(...).getTime()`, que solo da la
     // hora de CR «como UTC» si el proceso corre en UTC: en un equipo con otra zona (p. ej. un servidor de desarrollo en UTC-6) se desplazaría 6 h.
-    return Date.now() - 6 * 60 * 60 * 1000;
+    return aPared(new Date()).getTime();
 }
 
 export type FilaEvidencia = {

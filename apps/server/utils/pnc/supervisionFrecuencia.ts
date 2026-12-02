@@ -116,3 +116,18 @@ export async function revisarSupervisionesFueraDeFrecuencia(pnc: PncAutoDeps, de
     }
     return r;
 }
+
+/**
+ * SIMULACIÓN de «Supervisión fuera de frecuencia» (#237): hace la misma revisión del último periodo cerrado, pero como si la regla estuviera ENCENDIDA y SIN crear nada ni avisar.
+ * Sirve para ver cuántos PNC se registrarían (y para cuáles puestos) antes de poner `supervision_pnc_activo` en «sí». Un PNC que ya está abierto sale como «duplicado», no como nuevo.
+ * `exceso` (por defecto, lo que diga la configuración) también cuenta pasarse de las supervisiones esperadas.
+ */
+export async function simularSupervisionFueraDeFrecuencia(pnc: PncAutoDeps, deps: SupervisionDeps, opciones: { exceso?: boolean; hoy?: string } = {}): Promise<ResumenSupervision & { simulacion: true; activoEnConfiguracion: boolean; exceso: boolean }> {
+    const real = await deps.config().catch(() => CONFIG_SUPERVISION_PNC_DEFECTO);
+    const exceso = opciones.exceso ?? real.exceso;
+    const resumen = await revisarSupervisionesFueraDeFrecuencia(
+        { ...pnc, crear: async () => ({ id: 0 }), notificar: async () => undefined },
+        { ...deps, config: async () => ({ activo: true, exceso }), ...(opciones.hoy ? { hoy: () => opciones.hoy as string } : {}) },
+    );
+    return { ...resumen, simulacion: true, activoEnConfiguracion: real.activo, exceso };
+}

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
 import { prisma } from "../../../utils/prismaClient";
 import { reportError } from "../../../utils/reportError";
+import { clientePorId, puestoPorId, sucursalPorId } from "../../../utils/proveedorDatos/estructura";
 
 export async function GET(req: NextRequest) {
     try {
@@ -30,13 +31,13 @@ export async function GET(req: NextRequest) {
         for (const accion of accionesArray) {
             const [cliente, sucursal, puesto, tipoAccion] = await Promise.all([
                 accion.cliente_id
-                    ? prisma.e_estructura_cliente.findUnique({ where: { id: accion.cliente_id } })
+                    ? clientePorId(accion.cliente_id)
                     : null,
                 accion.corpo_id
-                    ? prisma.e_estructura_sucursal.findUnique({ where: { id: accion.corpo_id } })
+                    ? sucursalPorId(accion.corpo_id)
                     : null,
                 accion.puesto_id
-                    ? prisma.e_estructura_puesto.findUnique({ where: { id: accion.puesto_id } })
+                    ? puestoPorId(accion.puesto_id)
                     : null,
                 accion.tipoAccion_id
                     ? prisma.c_tipo_accion.findUnique({ where: { id: accion.tipoAccion_id } })

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../../utils/callDynamicPrisma";
-import { toZonedTime } from "date-fns-tz";
+
 import { reportError } from "../../../../utils/reportError";
 import {
     hydrateParticipantesForRecords,
@@ -9,6 +9,7 @@ import {
     INDUCTION_TOUR_SAFE_SELECT,
     normalizeTipoCapacitacion,
 } from "../participantesHelpers";
+import { aPared } from "../../../../utils/zonaHoraria";
 
 function parseFechaInput(fecha: any): Date | undefined {
     if (!fecha) return undefined;
@@ -165,7 +166,7 @@ export async function PUT(
                         nombre_tabla: "c_registro_induccion_recorrido",
                         registro_id: idNum,
                         cambios: JSON.stringify(cambiosArr),
-                        created_at: toZonedTime(new Date(), "America/Costa_Rica").toISOString(),
+                        created_at: aPared(new Date()).toISOString(),
                         created_by: createdBy,
                     },
                 },
@@ -226,7 +227,7 @@ export async function DELETE(
         const existingObj = existing as any;
         // Registrar cambio de eliminación antes de eliminar
         const createdBy = payload?.id !== undefined && payload?.id !== null ? Number(payload.id) : 0;
-        const createdAt = toZonedTime(new Date(), "America/Costa_Rica");
+        const createdAt = aPared(new Date());
         const fechaValue = existingObj.fecha instanceof Date ? existingObj.fecha.toISOString() : (typeof existingObj.fecha === 'string' ? existingObj.fecha : null);
         await callDynamicPrisma({
             req,

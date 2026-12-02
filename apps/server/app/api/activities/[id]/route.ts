@@ -1,7 +1,7 @@
 import { tipoFormulario } from "../../../../utils/actividades/tiposFormulario";
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../../utils/verifyAccessTokenByApi";
-import { toZonedTime } from "date-fns-tz";
+
 import { callDynamicPrisma } from "../../../../utils/callDynamicPrisma";
 import { prisma } from "../../../../utils/prismaClient";
 import { uploadDynamicFiles } from "../../../../utils/callDynamicFilesApi";
@@ -12,6 +12,8 @@ import {
     articuloIncomingTimestamp,
     cantidadNecesariaFromArticulo,
 } from "../../checklist-supervision/articulosMantenimiento";
+import { aPared } from "../../../../utils/zonaHoraria";
+import { empleadoPorId } from "../../../../utils/proveedorDatos/personas";
 import { reportError } from "../../../../utils/reportError"; import { pncDeInventarioDesdeRuta } from "../../../../utils/pnc/pncAutomaticoDeps"; import { textoRegistro } from "../../../../utils/pnc/inventario";
 
 function isPlanTipoArticulo(tipo: unknown): boolean {
@@ -124,7 +126,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
 
         const { e, estado, bitacora, file, articles_state, hora_accion, firma_marcado } = await req.json();
 
-        const now = toZonedTime(new Date(), "America/Costa_Rica").toISOString();
+        const now = aPared(new Date()).toISOString();
         /** Instante en que el cliente realizó la acción (marcar); para no pisar mantenimientos ya actualizados después. */
         const accionAtMs = (() => {
             if (hora_accion != null && String(hora_accion).trim()) {
@@ -134,7 +136,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
             return Date.now();
         })();
 
-        const empleado = await prisma.c_empleado.findUnique({ where: { id: e } });
+        const empleado = await empleadoPorId(e);
         if (!empleado) {
             await reportError(req, "api/activities/[id]", "PUT", 404, "Empleado no encontrado");
             return NextResponse.json({ status: false, message: "Empleado no encontrado" }, { status: 404 });
@@ -282,7 +284,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
 
                         // #231: inventario en mal estado o con faltante → PNC automático (uno por registro y regla). Nunca hace fallar el marcado.
                         await pncDeInventarioDesdeRuta(req, {
-                            registro: { tabla: "e_actividades_puesto_plaza", id: Number(actividad_marcada.id), texto: textoRegistro(`Actividad «${actividad.nombre_actividad || "inventario"}»`, Number(actividad_marcada.id), new Date(accionAtMs - 6 * 60 * 60_000)) },
+                            registro: { tabla: "e_actividades_puesto_plaza", id: Number(actividad_marcada.id), texto: textoRegistro(`Actividad «${actividad.nombre_actividad || "inventario"}»`, Number(actividad_marcada.id), aPared(new Date(accionAtMs))) },
                             puestoId: Number(actividadPuesto.puesto_id),
                             personaOrigino: `${empleado.codigo ? `${empleado.codigo} - ` : ""}${[empleado.nombre, empleado.primer_apellido, empleado.segundo_apellido].filter(Boolean).join(" ")}`.trim(),
                             articulos: articlesForEvaluation,
@@ -360,7 +362,7 @@ async function evaluateAndNotifyArticles(
         }
 
         const estado_actual = String(art?.estado || "Bueno");
-        const serverNow = toZonedTime(new Date(), "America/Costa_Rica");
+        const serverNow = aPared(new Date());
         const observaciones = String(art?.observaciones || "");
         const marca = art?.marca || "";
         const modelo = art?.modelo || "";

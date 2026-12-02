@@ -9,7 +9,7 @@ import { reportError } from "../../../../../../utils/reportError";
 function parseDateOnly(value: any): Date | null {
   if (!value) return null;
   const s = String(value);
-  const d = s.includes("T") ? new Date(s) : new Date(`${s}T00:00:00`);
+  const d = s.includes("T") ? new Date(s) : new Date(`${s}T00:00:00Z`);
   if (isNaN(d.getTime())) return null;
   return d;
 }

@@ -15,6 +15,7 @@ import {
     formatDateTimeDMY,
 } from "./reportConsolidadoBanner";
 import { attachAuditoriaPropia } from "./auditoriaPropia";
+import { fechaDeTextoPared } from "../zonaHoraria";
 
 export type ControlAsistenciaModuleFilters = ActaEntregaModuleFilters & {
     tipoTurno?: "D" | "M" | "N" | null;
@@ -25,7 +26,7 @@ export type ControlAsistenciaOrderKey = "empresa_id" | "cliente_id" | "division_
 function parseBoundaryDate(s: string | undefined | null): Date | null {
     if (!s || String(s).trim() === "") return null;
     const t = String(s).trim();
-    const d = new Date(t.includes("T") ? t : t.replace(" ", "T"));
+    const d = fechaDeTextoPared(t);
     return Number.isNaN(d.getTime()) ? null : d;
 }
 
@@ -47,8 +48,8 @@ function formatHourOnly(v: unknown): string {
     if (m) return m[1];
     const d = new Date(s);
     if (!Number.isNaN(d.getTime())) {
-        const hh = String(d.getHours()).padStart(2, "0");
-        const mm = String(d.getMinutes()).padStart(2, "0");
+        const hh = String(d.getUTCHours()).padStart(2, "0");
+        const mm = String(d.getUTCMinutes()).padStart(2, "0");
         return `${hh}:${mm}`;
     }
     return s;
@@ -66,9 +67,9 @@ function formatHourOnlyHMS(v: unknown): string {
     if (m) return m[2] ? `${m[1]}${m[2]}` : `${m[1]}:00`;
     const d = new Date(s);
     if (!Number.isNaN(d.getTime())) {
-        const hh = String(d.getHours()).padStart(2, "0");
-        const mm = String(d.getMinutes()).padStart(2, "0");
-        const ss = String(d.getSeconds()).padStart(2, "0");
+        const hh = String(d.getUTCHours()).padStart(2, "0");
+        const mm = String(d.getUTCMinutes()).padStart(2, "0");
+        const ss = String(d.getUTCSeconds()).padStart(2, "0");
         return `${hh}:${mm}:${ss}`;
     }
     return s;

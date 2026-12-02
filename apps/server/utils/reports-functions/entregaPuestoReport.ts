@@ -16,6 +16,7 @@ import {
     type ConsolidadoBannerMeta,
 } from "./reportConsolidadoBanner";
 import { attachAuditoriaPropia } from "./auditoriaPropia";
+import { fechaDeTextoPared } from "../zonaHoraria";
 
 const ENTREGA_PUESTO_INCLUDE = {
     e_estructura_cliente: { select: { id: true, nombre: true, empresa_id: true } },
@@ -67,7 +68,7 @@ export type EntregaPuestoOrderKey =
 function parseBoundaryDate(s: string | undefined | null): Date | null {
     if (!s || String(s).trim() === "") return null;
     const t = String(s).trim();
-    const d = new Date(t.includes("T") ? t : t.replace(" ", "T"));
+    const d = fechaDeTextoPared(t);
     return Number.isNaN(d.getTime()) ? null : d;
 }
 

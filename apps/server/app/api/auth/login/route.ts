@@ -1,14 +1,16 @@
 /* Login principal: tablas preexistentes (Prisma) + orquestación de tablas creadas y Planillas. */
+import { rolBaseDeCategoria } from "../../../../utils/proveedorDatos/rolBase";
 import { NextRequest, NextResponse } from "next/server";
 import axios, { AxiosError, AxiosResponse } from "axios";
 import { v4 as uuidv4 } from "uuid";
-import { toZonedTime } from "date-fns-tz";
+
 import { prisma } from "../../../../utils/prismaClient";
 import { resolveServerBaseUrl } from "../../../../utils/resolveServerBaseUrl";
 import { createTokenPlanillas } from "../../../../utils/createTokenPlanillas";
 import { callDynamicPrisma } from "../../../../utils/callDynamicPrisma";
 import { guardifyDeviceGate } from "../../../../utils/guardifyDevices";
 import dotenv from "dotenv";
+import { aPared } from "../../../../utils/zonaHoraria";
 dotenv.config();
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const jwt = require("jsonwebtoken");
@@ -46,18 +48,7 @@ async function buildEmpleadoRoles(empleadoId: number): Promise<RoleEntry[]> {
         });
         if (!categoria_empleado) continue;
 
-        let roleName = "OPERATIVO";
-        switch (categoria_empleado.codigo) {
-            case "ADM":
-                roleName = "ADMINISTRATIVO";
-                break;
-            case "COO":
-            case "SUP":
-                roleName = "SUPERVISOR";
-                break;
-            default:
-                roleName = "OPERATIVO";
-        }
+        const roleName = rolBaseDeCategoria(categoria_empleado.codigo);
 
         const existing = roles.find(
             (r) => r.role.id === categoria_empleado.id && r.division.id === item.division_id,
@@ -113,7 +104,7 @@ export async function POST(request: NextRequest) {
         const passwordExpiresAt = empleado.password_expires_at
             ? new Date(empleado.password_expires_at)
             : null;
-        if (process.env.TESTING_PASSWORD_EXPIRED === "false" && (passwordExpiresAt && passwordExpiresAt < toZonedTime(new Date(), "America/Costa_Rica"))) {
+        if (process.env.TESTING_PASSWORD_EXPIRED === "false" && (passwordExpiresAt && passwordExpiresAt < aPared(new Date()))) {
             return NextResponse.json(
                 { status: false, passwordExpired: true, message: "Contraseña expirada, debe cambiarla" },
                 { status: 401 },
@@ -163,10 +154,7 @@ export async function POST(request: NextRequest) {
         // `toZonedTime` ya desplaza el instante para que sus getters UTC devuelvan la hora de
         // reloj de Costa Rica; restar 6 horas otra vez aquí duplicaba el desplazamiento y dejaba
         // el token de Planillas "vencido" casi de inmediato (mismo bug que en createTokenPlanillas.ts).
-        let now = toZonedTime(new Date(), "America/Costa_Rica");
-        if (process.env.NODE_ENV === "development") {
-            now = toZonedTime(new Date(now.getTime() - 6 * 60 * 60 * 1000), "America/Costa_Rica");
-        }
+        let now = aPared(new Date());
         const expiresInSec = Number(response_planillas_login.data.data.expires_in);
         const expiresInMs = expiresInSec * 1000;
         const planillasTokenExpiresAt_planillas_login = now.getTime() + expiresInMs;

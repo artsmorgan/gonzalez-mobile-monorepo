@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../../utils/callDynamicPrisma";
-import { toZonedTime } from "date-fns-tz";
+
 import fs from "fs";
 import path from "path";
 import { uploadDynamicFiles } from "../../../../utils/callDynamicFilesApi";
 import { mapComplaintMasterPublicRow } from "../mapPublicRow";
 import { reportError } from "../../../../utils/reportError";
+import { aPared } from "../../../../utils/zonaHoraria";
 
 export const runtime = "nodejs";
 
@@ -185,7 +186,7 @@ export async function PUT(
                         nombre_tabla: "c_maestro_quejas",
                         registro_id: complaintId,
                         cambios: JSON.stringify(cambiosArr),
-                        created_at: toZonedTime(new Date(), "America/Costa_Rica").toISOString(),
+                        created_at: aPared(new Date()).toISOString(),
                         created_by: createdBy,
                     },
                 },
@@ -320,7 +321,7 @@ export async function DELETE(
         const existingRecordObj = existingRecord as any;
         // Registrar cambio de eliminación antes de eliminar
         const createdBy = payload?.id !== undefined && payload?.id !== null ? Number(payload.id) : 0;
-        const createdAt = toZonedTime(new Date(), "America/Costa_Rica");
+        const createdAt = aPared(new Date());
         await callDynamicPrisma({
             req,
             data: {

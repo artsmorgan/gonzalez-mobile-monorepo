@@ -6,6 +6,7 @@ import { aprobarMutuoAcuerdo } from "./aprobar-mutuo";
 import { registrarEvidenciaDeAccion } from "./evidenciaAccion";
 import { cargarInventarioPuesto, INVENTARIO_MAX_FILAS } from "./inventario";
 import { ACTIVIDADES_MAX_FILAS, cargarActividadesPuesto } from "./actividades";
+import { cargarFrecuenciasSupervision, FRECUENCIAS_MAX_FILAS } from "./frecuenciasSupervision";
 import { aprobarPermisoSolicitud } from "./aprobar-permiso";
 import { accionesDeMutuo, rechazarMutuoAcuerdo } from "./mutuos";
 import { accionesDePermiso, rechazarPermisoSolicitud } from "./permisos";
@@ -346,8 +347,8 @@ export async function handleLookupEmpleado(req: Request, deps: ActionDeps): Prom
 /** Máximo de filas por carga: cada fila revisa varias tablas y el envío a Planillas es de una vez. */
 export const IMPORT_MAX_ROWS = INVENTARIO_MAX_FILAS;
 /** Cargas masivas que existen. `actividades-puesto` (issue #213) crea actividades de puesto; no usa Planillas. */
-export const IMPORT_TIPOS = ["inventario-puesto", "actividades-puesto"] as const;
-const IMPORT_MAX_ROWS_POR_TIPO: Record<(typeof IMPORT_TIPOS)[number], number> = { "inventario-puesto": IMPORT_MAX_ROWS, "actividades-puesto": ACTIVIDADES_MAX_FILAS };
+export const IMPORT_TIPOS = ["inventario-puesto", "actividades-puesto", "frecuencias-supervision"] as const;
+const IMPORT_MAX_ROWS_POR_TIPO: Record<(typeof IMPORT_TIPOS)[number], number> = { "inventario-puesto": IMPORT_MAX_ROWS, "actividades-puesto": ACTIVIDADES_MAX_FILAS, "frecuencias-supervision": FRECUENCIAS_MAX_FILAS };
 
 /**
  * Carga masiva para Guardify: `POST /api/guardify/actions/imports/inventario-puesto` con `{ modo: "validar" | "aplicar", filas: [...] }`.
@@ -373,6 +374,13 @@ export async function handleImport(req: Request, tipo: string, deps: ActionDeps)
         const actor = await resolveActorEmployee(env.prisma, a.claims);
         if (!actor) return err("out_of_scope", "No se pudo identificar a esta persona en la app.");
         const correr = async () => {
+            if (tipoCarga === "frecuencias-supervision") {
+                // Configuración de la supervisión (#235 y #237): reglas por contrato, sucursal o puesto en `n_frecuencia_supervision`. No usa Planillas.
+                const res = await cargarFrecuenciasSupervision(env, { filas: body.filas, modo, actorId: actor.id });
+                console.log(JSON.stringify({ level: "info", msg: "guardify_import", tipo, modo, filas: body.filas.length, ok: res.ok, status: res.status, actor: actor.id }));
+                if (!res.ok) return failure(res);
+                return json({ modo, reglas: res.body.reglas, filas: res.body.filas, resumen: res.body.resumen, mensaje: res.body.mensaje });
+            }
             if (tipoCarga === "actividades-puesto") {
                 // Sin Planillas: crea en la base de la app, firmando como la persona que Guardify identifica (firma digital generada aquí).
                 const res = await cargarActividadesPuesto(env, { filas: body.filas, modo, actorId: actor.id, firmaDigital: firmaDigitalDeActor(actor.id, a.huella, a.ts) });

@@ -765,6 +765,7 @@ function formatDateTimeDisplay(value: unknown): string {
     const d = new Date(s);
     if (!Number.isNaN(d.getTime())) {
       return d.toLocaleString("es-CR", {
+        timeZone: "UTC", // las fechas se guardan como hora de pared dentro de campos UTC
         year: "numeric",
         month: "2-digit",
         day: "2-digit",

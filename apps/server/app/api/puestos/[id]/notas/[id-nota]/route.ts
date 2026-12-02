@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { toZonedTime } from "date-fns-tz";
+
 import { callDynamicPrisma } from "../../../../../../utils/callDynamicPrisma";
 import { prisma } from "../../../../../../utils/prismaClient";
 import { sendNotificationByPlaza } from "../../../../../../utils/sendNotification";
@@ -8,6 +8,8 @@ import { uploadDynamicFiles } from "../../../../../../utils/callDynamicFilesApi"
 import { reportError } from "../../../../../../utils/reportError";
 
 import { auditUpdateFields } from "../../../../../../utils/auditFields";
+import { aPared } from "../../../../../../utils/zonaHoraria";
+import { empleadoPorId } from "../../../../../../utils/proveedorDatos/personas";
 export async function GET(req: NextRequest, context: { params: Promise<{ id: string, "id-nota": string }> }) {
     try {
         const { valid, expired, payload, message } = await verifyAccessTokenByApi(req);
@@ -80,7 +82,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
             return NextResponse.json({ status: false, message: "Puesto no encontrado" }, { status: 404 });
         }
 
-        const empleado = await prisma.c_empleado.findUnique({ where: { id: empleado_id } });
+        const empleado = await empleadoPorId(empleado_id);
         if (!empleado) {
             await reportError(req, "api/puestos/[id]/notas/[id-nota]", "PUT", 404, "Empleado no encontrado");
             return NextResponse.json({ status: false, message: "Empleado no encontrado" }, { status: 404 });
@@ -118,7 +120,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
         const previous_description = nota.description;
         const previous_categoria = categoriaData.nombre;
 
-        const updated_at = toZonedTime(new Date(), "America/Costa_Rica");
+        const updated_at = aPared(new Date());
 
         // Si relevancia no viene o es null, usar "Baja" por defecto
         const relevanciaValue = relevancia || 'Baja';
@@ -272,7 +274,7 @@ export async function DELETE(req: NextRequest, context: { params: Promise<{ id: 
                 action: "UPDATE",
                 table: "c_puesto_notas",
                 where: { id: id_nota },
-                data: { ...auditUpdateFields(payload, ["updated_by"]), isActive: false, updated_at: toZonedTime(new Date(), "America/Costa_Rica").toISOString() },
+                data: { ...auditUpdateFields(payload, ["updated_by"]), isActive: false, updated_at: aPared(new Date()).toISOString() },
                 returning: false
             }
         });
@@ -296,7 +298,7 @@ export async function DELETE(req: NextRequest, context: { params: Promise<{ id: 
                     nombre_tabla: "c_puesto_notas",
                     registro_id: id_nota,
                     cambios: JSON.stringify([{ prop: "__deleted__", before: beforeLimited, after: null }]),
-                    created_at: toZonedTime(new Date(), "America/Costa_Rica").toISOString(),
+                    created_at: aPared(new Date()).toISOString(),
                     created_by: createdBy,
                 },
                 returning: false

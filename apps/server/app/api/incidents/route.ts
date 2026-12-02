@@ -4,12 +4,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../utils/callDynamicPrisma";
 import { prisma } from "../../../utils/prismaClient";
-import { toZonedTime } from "date-fns-tz";
+
 import { sendNotificationByEmployee, sendNotificationByRole } from "../../../utils/sendNotification";
 import { findContributionIncidents } from "../../../utils/findContributionIncidents";
 import { uploadDynamicFiles } from "../../../utils/callDynamicFilesApi";
 import { hydratePreexistentRelations, splitIncludeByTableGroup } from "../../../utils/hydratePreexistentIncludes";
 import { reportError } from "../../../utils/reportError";
+import { aPared } from "../../../utils/zonaHoraria";
+import { clientePorId, sucursalPorId } from "../../../utils/proveedorDatos/estructura";
+import { empleadoPorId } from "../../../utils/proveedorDatos/personas";
 
 const INCIDENTS_LIST_INCLUDE = {
     n_ejecutivo_cuenta: true,
@@ -83,7 +86,7 @@ export async function GET(req: NextRequest) {
                 ? parseInt(String(payload.id), 10)
                 : NaN;
         const empleadoSesion = Number.isFinite(tokenEmpleadoId)
-            ? await prisma.c_empleado.findUnique({ where: { id: tokenEmpleadoId } })
+            ? await empleadoPorId(tokenEmpleadoId)
             : null;
         const supervisorId = empleadoSesion?.supervisor_id ?? null;
 
@@ -261,9 +264,9 @@ export async function POST(req: NextRequest) {
             filesParsed = safeParseJson<IncidentFileInput[]>(archivos, []);
         }
 
-        const createdAt = toZonedTime(new Date(), "America/Costa_Rica") as Date;
+        const createdAt = aPared(new Date()) as Date;
 
-        const sucursal = await prisma.e_estructura_sucursal.findUnique({ where: { id: corpoIdFinal } });
+        const sucursal = await sucursalPorId(corpoIdFinal);
 
         if (!sucursal) {
             await reportError(req, "api/incidents", "POST", 404, "Sucursal no encontrada");
@@ -342,7 +345,7 @@ export async function POST(req: NextRequest) {
             req,
             data: { action: "GET", table: "n_clasificacion_incidente", operation: "findUnique", where: { id: parseInt(String(clasificacion_id)) } }
         });
-        const cliente = await prisma.e_estructura_cliente.findUnique({ where: { id: clienteIdFinal } });
+        const cliente = await clientePorId(clienteIdFinal);
         if (clasificacion && sucursal && cliente) {
             const fecha_string = fecha_incidente.split("T")[0];
             const hora_string = fecha_incidente.split("T")[1].split(".")[0];

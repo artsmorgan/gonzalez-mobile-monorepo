@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../../utils/callDynamicPrisma";
-import { toZonedTime } from "date-fns-tz";
+
 import {
   buildCorporateVehicleCreateFromBitacora,
   canRegisterCorporateVehicleFromBitacora,
@@ -11,6 +11,7 @@ import { hydrateBitacoraRevisionImagesFromMultipart } from "../../../../utils/bi
 import { reportError } from "../../../../utils/reportError";
 
 import { auditUpdateFields } from "../../../../utils/auditFields";
+import { aPared } from "../../../../utils/zonaHoraria";
 type MultipartBody = { get(name: string): string | { arrayBuffer(): Promise<ArrayBuffer> } | null };
 
 async function parseBitacoraPutBody(req: NextRequest): Promise<{
@@ -108,7 +109,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
         const reg = { ...(register_vehicle as Record<string, unknown>) };
         if (!reg.tipo && tipo) reg.tipo = tipo;
         if (canRegisterCorporateVehicleFromBitacora(reg)) {
-          const createdAtPut = toZonedTime(new Date(), "America/Costa_Rica") as Date;
+          const createdAtPut = aPared(new Date()) as Date;
           const createdByPut = parseInt(String((payload as any)?.id ?? 0)) || 0;
           const createData = buildCorporateVehicleCreateFromBitacora(reg, {
             empresa_id: existing.empresa_id,
@@ -169,7 +170,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
       movimientos_vehiculos: movimientos_vehiculos !== undefined ? normalizeToStringifiedJson(movimientos_vehiculos) : existing.movimientos_vehiculos,
       observaciones: typeof observaciones === "string" ? observaciones ?? "-" : existing.observaciones,
       firma_responsable: typeof firma_responsable === "string" ? firma_responsable : existing.firma_responsable,
-      created_at: existing.created_at ?? (toZonedTime(new Date(), "America/Costa_Rica") as Date),
+      created_at: existing.created_at ?? (aPared(new Date()) as Date),
       created_by: existing.created_by ?? (parseInt(String((payload as any)?.id ?? 0)) || 0),
       empresa_id: empresa_id !== undefined ? Number(empresa_id) || existing.empresa_id : existing.empresa_id,
       cliente_id: cliente_id !== undefined ? Number(cliente_id) || existing.cliente_id : existing.cliente_id,
@@ -242,7 +243,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
             nombre_tabla: "c_bitacora_vehiculo_detenido",
             registro_id: id,
             cambios: JSON.stringify(cambiosArr),
-            created_at: toZonedTime(new Date(), "America/Costa_Rica").toISOString(),
+            created_at: aPared(new Date()).toISOString(),
             created_by: createdBy,
           }
         }
@@ -336,7 +337,7 @@ export async function DELETE(req: NextRequest, context: { params: Promise<{ id: 
             },
             after: null,
           }]),
-          created_at: toZonedTime(new Date(), "America/Costa_Rica").toISOString(),
+          created_at: aPared(new Date()).toISOString(),
           created_by: createdBy,
         }
       }

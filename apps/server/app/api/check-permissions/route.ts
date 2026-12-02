@@ -1,3 +1,4 @@
+import { rolBaseDeCategoria } from "../../../utils/proveedorDatos/rolBase";
 import { NextRequest, NextResponse } from "next/server";
 import { authorizeSelfOrAdmin, denialBody } from "../../../utils/objectAccess";
 import { isAdminFor } from "../../../utils/isSuperAdminEmpleado";
@@ -7,6 +8,8 @@ import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../utils/callDynamicPrisma";
 import { prisma } from "../../../utils/prismaClient";
 import { reportError } from "../../../utils/reportError";
+import { plazaPorId } from "../../../utils/proveedorDatos/estructura";
+import { empleadoPorId } from "../../../utils/proveedorDatos/personas";
 
 export async function GET(request: NextRequest) {
     try {
@@ -24,7 +27,7 @@ export async function GET(request: NextRequest) {
         // Issue #181: solo la propia persona o un administrador.
         const access = await authorizeSelfOrAdmin({ callerId: payload.id, targetId: id, isAdmin: () => isAdminFor(request, Number(payload.id), PERM_REGISTROS_DE_OTROS) });
         if (!access.allowed) { return NextResponse.json(denialBody(access), { status: access.status }); }
-        const empleado = await prisma.c_empleado.findUnique({ where: { id: parseInt(id ?? "0") } });
+        const empleado = await empleadoPorId(parseInt(id ?? "0"));
         if (!empleado) {
             await reportError(request, "api/check-permissions", "GET", 404, "Empleado no encontrado");
             return NextResponse.json({ status: false, message: "Empleado no encontrado" }, { status: 404 });
@@ -42,7 +45,7 @@ export async function GET(request: NextRequest) {
                 continue;
             }
 
-            const plaza = await prisma.e_estructura_plazas.findUnique({ where: { id: item.plaza_id } });
+            const plaza = await plazaPorId(item.plaza_id);
             if (!plaza || !plaza.categoriaSalarial_id) {
                 continue;
             }
@@ -57,27 +60,7 @@ export async function GET(request: NextRequest) {
                 continue;
             }
 
-            let role = "OPERATIVO";
-            switch (categoria_empleado.codigo) {
-                case "OFI":
-                    role = "OPERATIVO";
-                    break;
-                case "MIS":
-                    role = "OPERATIVO";
-                    break;
-                case "ADM":
-                    role = "ADMINISTRATIVO";
-                    break;
-                case "COO":
-                    role = "SUPERVISOR";
-                    break;
-                case "SUP":
-                    role = "SUPERVISOR";
-                    break;
-                case "OFC":
-                    role = "OPERATIVO";
-                    break;
-            }
+            const role = rolBaseDeCategoria(categoria_empleado.codigo);
 
             const exist_role = roles.find(role => role.role.id === categoria_empleado.id && role.division.id === item.division_id);
             if (exist_role) {

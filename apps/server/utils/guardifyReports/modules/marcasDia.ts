@@ -4,6 +4,7 @@ import type { OutRow } from "../listing";
 import { buildNombre } from "../names";
 import { loadPuestoHierarchy, matchesScope, type ScopeItem } from "../scope";
 import type { GuardifyReportModule } from "../types";
+import { aPared } from "../../zonaHoraria";
 
 /**
  * Turnos del día (`marcas_dia`, #228): una fila por turno planificado (`c_marca_dia`), con su estado de asistencia y las columnas numéricas
@@ -284,6 +285,6 @@ export const marcasDia: GuardifyReportModule = {
     async load(db, p) {
         const marcas = await marcasDelDia(db as any, { desde: p.from, hasta: p.to });
         // Hora de pared de Costa Rica «como UTC», igual que están guardadas las marcas (UTC-6 todo el año, sin horario de verano).
-        return buildMarcasDiaRows(db, marcas, p.scope, Date.now() - 6 * 60 * 60_000);
+        return buildMarcasDiaRows(db, marcas, p.scope, aPared(new Date()).getTime());
     },
 };

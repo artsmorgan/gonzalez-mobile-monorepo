@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { toZonedTime } from "date-fns-tz";
+
 import { sendNotificationByPlaza } from "../../../../../utils/sendNotification";
 import { callDynamicPrisma } from "../../../../../utils/callDynamicPrisma";
 import { prisma } from "../../../../../utils/prismaClient";
@@ -8,6 +8,9 @@ import { uploadDynamicFiles } from "../../../../../utils/callDynamicFilesApi";
 import { reportError } from "../../../../../utils/reportError";
 
 import { auditCreateFields } from "../../../../../utils/auditFields";
+import { aPared } from "../../../../../utils/zonaHoraria";
+import { puestoPorId } from "../../../../../utils/proveedorDatos/estructura";
+import { empleadoPorId } from "../../../../../utils/proveedorDatos/personas";
 export async function GET(req: NextRequest, _context: { params: Promise<{ id: string }> }) {
     try {
         const { valid, expired, payload, message } = await verifyAccessTokenByApi(req);
@@ -25,7 +28,7 @@ export async function GET(req: NextRequest, _context: { params: Promise<{ id: st
             );
         }
 
-        const puesto = await prisma.e_estructura_puesto.findUnique({ where: { id: puestoIdToUse } });
+        const puesto = await puestoPorId(puestoIdToUse);
         if (!puesto) {
             await reportError(req, "api/puestos/[id]/notas", "GET", 404, "Puesto no encontrado");
             return NextResponse.json({ status: false, message: "Puesto no encontrado" }, { status: 404 });
@@ -94,13 +97,13 @@ export async function GET(req: NextRequest, _context: { params: Promise<{ id: st
 
 
             if (lastChange) {
-                const empleado = await prisma.c_empleado.findUnique({ where: { id: lastChange.created_by } });
+                const empleado = await empleadoPorId(lastChange.created_by);
                 if (empleado) {
                     empleado_name = empleado.nombre + " " + empleado.primer_apellido + " " + empleado.segundo_apellido;
                 }
             }
             if (firstChange) {
-                const empleadoCreador = await prisma.c_empleado.findUnique({ where: { id: firstChange.created_by } });
+                const empleadoCreador = await empleadoPorId(firstChange.created_by);
                 if (empleadoCreador) {
                     creador_name = empleadoCreador.nombre + " " + empleadoCreador.primer_apellido + " " + empleadoCreador.segundo_apellido;
                 }
@@ -175,8 +178,8 @@ export async function POST(req: NextRequest, _context: { params: Promise<{ id: s
             imagenes
         } = await req.json();
 
-        const created_at = toZonedTime(new Date(), "America/Costa_Rica");
-        const updated_at = toZonedTime(new Date(), "America/Costa_Rica");
+        const created_at = aPared(new Date());
+        const updated_at = aPared(new Date());
 
         const categoriaData = await callDynamicPrisma({
             req,
@@ -204,13 +207,13 @@ export async function POST(req: NextRequest, _context: { params: Promise<{ id: s
 
         const createdNotes: any[] = [];
         for (const puesto_id of puestos_parse) {
-            const puesto = await prisma.e_estructura_puesto.findUnique({ where: { id: puesto_id } });
+            const puesto = await puestoPorId(puesto_id);
             if (!puesto) {
                 await reportError(req, "api/puestos/[id]/notas", "POST", 404, "Puesto no encontrado");
                 return NextResponse.json({ status: false, message: "Puesto no encontrado" }, { status: 404 });
             }
 
-            const empleado = await prisma.c_empleado.findUnique({ where: { id: empleado_id } });
+            const empleado = await empleadoPorId(empleado_id);
             if (!empleado) {
                 await reportError(req, "api/puestos/[id]/notas", "POST", 404, "Empleado no encontrado");
                 return NextResponse.json({ status: false, message: "Empleado no encontrado" }, { status: 404 });

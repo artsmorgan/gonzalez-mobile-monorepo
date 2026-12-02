@@ -2,8 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../../../utils/callDynamicPrisma";
 import { prisma } from "../../../../../utils/prismaClient";
-import { toZonedTime } from "date-fns-tz";
+
 import { reportError } from "../../../../../utils/reportError";
+import { aPared } from "../../../../../utils/zonaHoraria";
+import { empleadoPorId } from "../../../../../utils/proveedorDatos/personas";
 
 export const runtime = "nodejs";
 
@@ -65,7 +67,7 @@ export async function PATCH(
         });
 
         const valueToStore = typeof value === "string" && value.trim().length > 0 ? value : null;
-        const now = toZonedTime(new Date(), "America/Costa_Rica") as Date;
+        const now = aPared(new Date()) as Date;
 
         if (existing) {
             const existingObj = existing as any;
@@ -103,7 +105,7 @@ export async function PATCH(
             );
         }
 
-        const empleado = await prisma.c_empleado.findUnique({ where: { id: empleadoId } });
+        const empleado = await empleadoPorId(empleadoId);
         if (!empleado) {
             await reportError(req, "api/job-manuals/[id]/visualizacion", "PATCH", 404, "Empleado no encontrado");
             return NextResponse.json({ status: false, message: "Empleado no encontrado" }, { status: 404 });

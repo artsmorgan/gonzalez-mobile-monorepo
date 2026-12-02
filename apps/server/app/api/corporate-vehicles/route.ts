@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
-import { toZonedTime } from "date-fns-tz";
+
 import { callDynamicPrisma } from "../../../utils/callDynamicPrisma";
 import { prisma } from "../../../utils/prismaClient";
 import fs from "fs";
@@ -12,6 +12,7 @@ import {
   normalizeMarca,
 } from "../../../utils/corporateVehiclePayload";
 import { reportError } from "../../../utils/reportError";
+import { aPared } from "../../../utils/zonaHoraria";
 
 export const runtime = "nodejs";
 
@@ -218,7 +219,7 @@ export async function POST(req: NextRequest) {
       marchamo_num,
     });
 
-    const createdAt = toZonedTime(new Date(), "America/Costa_Rica");
+    const createdAt = aPared(new Date());
     const createdBy = payload?.id !== undefined && payload?.id !== null ? Number(payload.id) : 0;
 
     const newRecord = await callDynamicPrisma({

@@ -3,11 +3,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../utils/callDynamicPrisma";
 import { prisma } from "../../../utils/prismaClient";
-import { toZonedTime } from "date-fns-tz";
+
 import { sendNotificationByRole } from "../../../utils/sendNotification";
 import { uploadDynamicFiles } from "../../../utils/callDynamicFilesApi";
 import { hydratePreexistentRelations, splitIncludeByTableGroup } from "../../../utils/hydratePreexistentIncludes";
 import { reportError } from "../../../utils/reportError";
+import { aPared } from "../../../utils/zonaHoraria";
+import { contratoPorId, empresaPorId } from "../../../utils/proveedorDatos/estructura";
 
 export const runtime = "nodejs";
 
@@ -104,7 +106,7 @@ export async function POST(req: NextRequest) {
             }
         }
 
-        const createdAt = toZonedTime(new Date(), "America/Costa_Rica");
+        const createdAt = aPared(new Date());
         const createdByNum = payload?.id ? parseInt(String(payload.id), 10) : 0;
         const fechaDate = new Date(String(fecha));
 
@@ -285,7 +287,7 @@ export async function POST(req: NextRequest) {
         const conId = Number((recordToSend as any)?.contrato_id);
         if (Number.isFinite(empId) && empId > 0) {
             try {
-                const emp = await prisma.e_estructura_empresa.findUnique({ where: { id: empId } });
+                const emp = await empresaPorId(empId);
                 empresaNombre = emp && typeof emp.nombre === "string" ? String(emp.nombre) : null;
             } catch {
                 empresaNombre = null;
@@ -293,7 +295,7 @@ export async function POST(req: NextRequest) {
         }
         if (Number.isFinite(conId) && conId > 0) {
             try {
-                const con = await prisma.e_estructura_contrato.findUnique({ where: { id: conId } });
+                const con = await contratoPorId(conId);
                 contratoNombre = con && typeof con.nombre === "string" ? String(con.nombre) : null;
             } catch {
                 contratoNombre = null;

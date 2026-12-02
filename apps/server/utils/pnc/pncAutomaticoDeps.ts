@@ -14,9 +14,10 @@ import { VARIABLE_SUPERVISION_PNC_ACTIVO, VARIABLE_SUPERVISION_PNC_EXCESO, parse
 import { pncTardiaSinRelevo, type RelevoDeps, type ResultadoTardia, type TardiaSinRelevoInput } from "./relevo";
 import { ESPERA_RELEVO_DEFECTO_MIN, VARIABLE_RELEVO_ESPERA, revisarSalidasAnticipadas, type ResumenRevision, type SalidaAnticipadaDeps } from "./salidaAnticipada";
 import { ESTADOS_PNC_ABIERTOS, parseConfigPnc, variablesPnc } from "./reglas";
+import { aPared, hoyEnZona } from "../zonaHoraria";
 
 /** Hoy en Costa Rica (`YYYY-MM-DD`). Costa Rica es UTC-6 todo el año, sin horario de verano. */
-const hoyCostaRica = (): string => new Date(Date.now() - 6 * 60 * 60_000).toISOString().slice(0, 10);
+const hoyCostaRica = (): string => hoyEnZona();
 
 /** Las dependencias reales de `crearPncAutomatico`: la base de la app vía `dynamic-api` (la tabla vive allí), la estructura por Prisma y el aviso push. */
 export function pncAutomaticoDeps(req: NextRequest): PncAutoDeps {
@@ -108,7 +109,7 @@ export function salidaAnticipadaDeps(req: NextRequest): SalidaAnticipadaDeps {
             const n = Number(String(r?.variable_value ?? "").trim());
             return Number.isFinite(n) && n >= 0 && String(r?.variable_value ?? "").trim() !== "" ? Math.floor(n) : ESPERA_RELEVO_DEFECTO_MIN;
         },
-        ahoraMs: () => Date.now() - 6 * 60 * 60_000,
+        ahoraMs: () => aPared(new Date()).getTime(),
         // Hoy y los dos días anteriores: una salida de ayer por la noche todavía puede estar esperando relevo.
         candidatas: () => marcasConSalidaAnticipada(prisma as any, { desde: sumarDias(hoyCostaRica(), -2), hasta: sumarDias(hoyCostaRica(), 1) }),
         conEntradaEnPuestos: (p) => marcasConEntradaEnPuestos(prisma as any, p),
@@ -143,7 +144,7 @@ export function puestoNoCubiertoDeps(req: NextRequest): PuestoNoCubiertoDeps {
             const rows = await dynamic({ action: "GET", table: "n_mobile_variables", operation: "findMany", where: { variable_name: { in: [VARIABLE_NO_CUBIERTO_FUENTE, VARIABLE_NO_CUBIERTO_TOLERANCIA] } } });
             return parseConfigNoCubierto(Array.isArray(rows) ? rows : []);
         },
-        ahoraMs: () => Date.now() - 6 * 60 * 60_000,
+        ahoraMs: () => aPared(new Date()).getTime(),
         // Hoy y ayer: un turno de noche de ayer todavía puede estar sin cubrir.
         candidatas: () => marcasSinEntrada(prisma as any, { desde: sumarDias(hoyCostaRica(), -1), hasta: sumarDias(hoyCostaRica(), 1) }),
         registradasEnPlanillas: (ids) => marcasRegistradasComoNoCubiertas(prisma as any, ids),

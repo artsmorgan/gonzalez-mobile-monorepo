@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../../../utils/verifyAccessTokenByApi";
-import { toZonedTime } from "date-fns-tz";
 import { callDynamicPrisma } from "../../../../../utils/callDynamicPrisma";
 import { prisma } from "../../../../../utils/prismaClient";
 import { uploadDynamicFiles } from "../../../../../utils/callDynamicFilesApi";
 import { createReport, updateReport, resolveMarcaModeloSerieFromArticuloEstructura } from "../../../../../utils/createReporteArticuloMantenimiento";
 import { sendNotificationByRole } from "../../../../../utils/sendNotification";
+import { empleadoPorId } from "../../../../../utils/proveedorDatos/personas";
 import { reportError } from "../../../../../utils/reportError"; import { horaDePared } from "../../../../../utils/horaAccion";
 
 export async function PUT(req: NextRequest, context: { params: Promise<{ id: string }> }) {
@@ -19,7 +19,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
 
         const { e, es_correcto, motivo_incorrecto, file, articulo_id, estado: estadoBody, cantidad_real: cantidadRealBody, hora_accion } = await req.json();
 
-        const empleado = await prisma.c_empleado.findUnique({ where: { id: e } });
+        const empleado = await empleadoPorId(e);
         if (!empleado) {
             await reportError(req, "api/activities/equipo/[id]", "PUT", 404, "Empleado no encontrado");
             return NextResponse.json({ status: false, message: "Empleado no encontrado" }, { status: 404 });

@@ -16,6 +16,7 @@ import { loadPuestoHierarchy, matchesScope, parseScope, type ScopeItem } from ".
 import { asignadosPorPuesto } from "../guardifyReports/modules/manualesAsignados";
 import { verifyGuardifyApiKey } from "../guardifyReports/auth";
 import { entregarDocumentoAEmpleados, publicarNuevaVersion, type Dyn } from "./service";
+import { aPared } from "../zonaHoraria";
 
 export const MAX_ARCHIVO_BYTES = 50 * 1024 * 1024;
 
@@ -43,7 +44,7 @@ function autenticar(req: Request, deps: DocDeps): { ok: true; user: string | nul
     return a.ok ? { ok: true, user: a.user } : { ok: false, res: json({ error: a.error, message: a.message }, a.status) };
 }
 
-const ahora = (deps: DocDeps) => (deps.ahoraIso ? deps.ahoraIso() : new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString());
+const ahora = (deps: DocDeps) => (deps.ahoraIso ? deps.ahoraIso() : aPared(new Date()).toISOString());
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Destinatarios

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../../utils/callDynamicPrisma";
 import { prisma } from "../../../../utils/prismaClient";
-import { toZonedTime } from "date-fns-tz";
+
 import path from "path";
 import fs from "fs";
 import { uploadDynamicFiles } from "../../../../utils/callDynamicFilesApi";
@@ -10,12 +10,14 @@ import { visitorsResolveHierarchyFromPuestoId } from "../../../../utils/visitors
 import { reportError } from "../../../../utils/reportError";
 
 import { auditUpdateFields } from "../../../../utils/auditFields";
+import { aPared } from "../../../../utils/zonaHoraria";
+import { contratoPorId, puestoPorId, sucursalPorId } from "../../../../utils/proveedorDatos/estructura";
 async function getClienteIdForSucursalPut(_req: NextRequest, sucursalId: number): Promise<number | null> {
-    const sucursal = await prisma.e_estructura_sucursal.findUnique({ where: { id: sucursalId } });
+    const sucursal = await sucursalPorId(sucursalId);
     if (!sucursal?.contrato_id) {
         return null;
     }
-    const contrato = await prisma.e_estructura_contrato.findUnique({ where: { id: Number(sucursal.contrato_id) } });
+    const contrato = await contratoPorId(Number(sucursal.contrato_id));
     const cliente_id = contrato?.cliente_id != null ? Number(contrato.cliente_id) : NaN;
     return Number.isFinite(cliente_id) && cliente_id > 0 ? cliente_id : null;
 }
@@ -24,11 +26,11 @@ async function clienteAndPuestoForCorpoPut(
     _req: NextRequest,
     corpoId: number
 ): Promise<{ cliente_id: number; puesto_id: number } | null> {
-    const sucursal = await prisma.e_estructura_sucursal.findUnique({ where: { id: corpoId } });
+    const sucursal = await sucursalPorId(corpoId);
     if (!sucursal?.contrato_id) {
         return null;
     }
-    const contrato = await prisma.e_estructura_contrato.findUnique({ where: { id: Number(sucursal.contrato_id) } });
+    const contrato = await contratoPorId(Number(sucursal.contrato_id));
     const cliente_id = contrato?.cliente_id != null ? Number(contrato.cliente_id) : NaN;
     if (!Number.isFinite(cliente_id) || cliente_id <= 0) {
         return null;
@@ -93,7 +95,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
                     await reportError(req, "api/visitors/[id]", "PUT", 400, "Puesto de salida inválido");
                     return NextResponse.json({ status: false, message: "Puesto de salida inválido" }, { status: 400 });
                 }
-                const puestoSalidaBd = await prisma.e_estructura_puesto.findUnique({ where: { id: parsedPuestoSalida } });
+                const puestoSalidaBd = await puestoPorId(parsedPuestoSalida);
                 if (!puestoSalidaBd) {
                     await reportError(req, "api/visitors/[id]", "PUT", 404, "El puesto de salida no existe");
                     return NextResponse.json({ status: false, message: "El puesto de salida no existe" }, { status: 404 });
@@ -115,7 +117,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
             tipo_accion,
             pers_autoriza_salida,
             firma_visitante,
-            updated_at: toZonedTime(new Date(), "America/Costa_Rica").toISOString(),
+            updated_at: aPared(new Date()).toISOString(),
         };
         if (puestoSalidaIdFinal !== undefined) {
             updateData.puesto_salida_id = puestoSalidaIdFinal;
@@ -153,7 +155,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
             }
             updateData.corpo_id = bodyCorpoParsed;
             if (Number.isFinite(bodyPuestoParsed) && bodyPuestoParsed > 0) {
-                const puestoRow = await prisma.e_estructura_puesto.findUnique({ where: { id: bodyPuestoParsed } });
+                const puestoRow = await puestoPorId(bodyPuestoParsed);
                 if (!puestoRow) {
                     await reportError(req, "api/visitors/[id]", "PUT", 404, "Puesto no encontrado");
                     return NextResponse.json({ status: false, message: "Puesto no encontrado" }, { status: 404 });
@@ -170,7 +172,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
                 updateData.puesto_id = cp.puesto_id;
             }
         } else if (Number.isFinite(bodyPuestoParsed) && bodyPuestoParsed > 0 && bodyPuestoParsed !== Number(visitor.puesto_id)) {
-            const puestoRow = await prisma.e_estructura_puesto.findUnique({ where: { id: bodyPuestoParsed } });
+            const puestoRow = await puestoPorId(bodyPuestoParsed);
             if (!puestoRow) {
                 await reportError(req, "api/visitors/[id]", "PUT", 404, "Puesto no encontrado");
                 return NextResponse.json({ status: false, message: "Puesto no encontrado" }, { status: 404 });
@@ -281,7 +283,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
                         nombre_tabla: "e_registro_personas",
                         registro_id: id,
                         cambios: JSON.stringify(cambiosArr),
-                        created_at: toZonedTime(new Date(), "America/Costa_Rica").toISOString(),
+                        created_at: aPared(new Date()).toISOString(),
                         created_by: createdBy,
                     }
                 }
@@ -414,7 +416,7 @@ export async function DELETE(req: NextRequest, context: { params: Promise<{ id: 
                         },
                         after: null,
                     }]),
-                    created_at: toZonedTime(new Date(), "America/Costa_Rica").toISOString(),
+                    created_at: aPared(new Date()).toISOString(),
                     created_by: createdBy,
                 }
             }

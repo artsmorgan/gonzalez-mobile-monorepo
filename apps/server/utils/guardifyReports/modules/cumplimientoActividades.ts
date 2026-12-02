@@ -3,6 +3,7 @@ import { ubicacionTextos } from "../enrich";
 import type { OutRow } from "../listing";
 import type { ScopeItem } from "../scope";
 import type { GuardifyReportModule } from "../types";
+import { hoyEnZona } from "../../zonaHoraria";
 
 /**
  * Cumplimiento de actividades (`cumplimiento_actividades`, #238): una fila por PUESTO y DÍA con las actividades esperadas según su frecuencia (por cada
@@ -45,7 +46,7 @@ export const cumplimientoActividades: GuardifyReportModule = {
     defaultSort: "fecha",
     async load(db, p) {
         // Hora de pared de Costa Rica (UTC-6, sin horario de verano) para saber qué días ya terminaron.
-        const hoy = new Date(Date.now() - 6 * 60 * 60_000).toISOString().slice(0, 10);
+        const hoy = hoyEnZona();
         return buildCumplimientoActividadesRows(db, p.from, p.to, p.scope, hoy);
     },
 };

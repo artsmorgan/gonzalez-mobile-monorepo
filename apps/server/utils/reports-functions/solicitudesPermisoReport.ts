@@ -131,8 +131,8 @@ function recordMatchesTiposTurno(turnosRaw: string | null | undefined, wanted: s
 }
 
 function diffDaysInclusive(inicio: Date, fin: Date): number {
-    const a = new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate());
-    const b = new Date(fin.getFullYear(), fin.getMonth(), fin.getDate());
+    const a = new Date(Date.UTC(inicio.getUTCFullYear(), inicio.getUTCMonth(), inicio.getUTCDate()));
+    const b = new Date(Date.UTC(fin.getUTCFullYear(), fin.getUTCMonth(), fin.getUTCDate()));
     const ms = b.getTime() - a.getTime();
     if (ms < 0) return 0;
     return Math.floor(ms / 86400000) + 1;

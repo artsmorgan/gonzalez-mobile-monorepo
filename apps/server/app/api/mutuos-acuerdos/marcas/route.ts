@@ -6,6 +6,7 @@ import { prisma } from "../../../../utils/prismaClient";
 import { collectPlanillasMarcaIdsForDateRange } from "../../../../utils/getPermitTurnosFromPlanillasRange";
 import { dateAtUtcMidnight, parseIntStrict, ymdFromFecha } from "../../../../utils/mutuosAcuerdosMarcas";
 import { reportError } from "../../../../utils/reportError";
+import { empleadoPorId } from "../../../../utils/proveedorDatos/personas";
 
 const turnoTexto = (tipoTurno?: string | null) => {
   const first = String(tipoTurno || "").trim().charAt(0).toUpperCase();
@@ -38,7 +39,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ status: false, message: "Parámetros inválidos", data: [] }, { status: 400 });
     }
 
-    const empleado = await prisma.c_empleado.findUnique({ where: { id: empleadoId } });
+    const empleado = await empleadoPorId(empleadoId);
     if (!empleado) {
       await reportError(req, "api/mutuos-acuerdos/marcas", "GET", 404, "Empleado no encontrado");
       return NextResponse.json({ status: false, message: "Empleado no encontrado", data: [] }, { status: 404 });

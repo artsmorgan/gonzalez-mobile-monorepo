@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../../utils/callDynamicPrisma";
-import { toZonedTime } from "date-fns-tz";
+
 import { uploadDynamicFiles } from "../../../../utils/callDynamicFilesApi";
 import { mapChecklistSupervisionPublicRow } from "../mapPublicRow";
 import { processChecklistSupervisionArticulosMantenimiento } from "../articulosMantenimiento";
@@ -15,6 +15,7 @@ import { hydratePreexistentRelations, splitIncludeByTableGroup } from "../../../
 import { reportError } from "../../../../utils/reportError"; import { horaDePared } from "../../../../utils/horaAccion";
 
 import { auditUpdateFields } from "../../../../utils/auditFields";
+import { aPared } from "../../../../utils/zonaHoraria";
 const CHECKLIST_SUPERVISION_INCLUDE = {
   e_estructura_cliente: { select: { id: true, nombre: true } },
   e_estructura_sucursal: { select: { id: true, nombre: true } },
@@ -286,7 +287,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
     // Registrar cambios si hay alguno
     if (cambiosArr.length > 0) {
       const createdBy = parseInt(String((payload as any)?.id ?? 0)) || 0;
-      const createdAt = toZonedTime(new Date(), "America/Costa_Rica") as Date;
+      const createdAt = aPared(new Date()) as Date;
       await callDynamicPrisma({
         req,
         data: {
@@ -354,7 +355,7 @@ export async function DELETE(req: NextRequest, context: { params: Promise<{ id: 
 
     // Registrar cambio de eliminación antes de eliminar
     const createdBy = parseInt(String((payload as any)?.id ?? 0)) || 0;
-    const createdAt = toZonedTime(new Date(), "America/Costa_Rica") as Date;
+    const createdAt = aPared(new Date()) as Date;
     const fechaExisting = existing.fecha instanceof Date ? existing.fecha.toISOString() : existing.fecha;
     await callDynamicPrisma({
       req,

@@ -1,8 +1,9 @@
 import axios from "axios";
-import { toZonedTime } from "date-fns-tz";
+
 import { NextRequest } from "next/server";
 import { callDynamicPrisma } from "./callDynamicPrisma";
 import dotenv from "dotenv";
+import { aPared } from "./zonaHoraria";
 dotenv.config();
 
 type EmpleadoPlanillasRef = {
@@ -49,10 +50,7 @@ export async function createTokenPlanillas(
     // había en `/api/server-time`). Eso hacía que `planillasTokenExpiresAt` quedara ~6 horas
     // por detrás de la hora que usa el móvil (`getHoraAccion`), así que el token se veía vencido
     // casi de inmediato y la app pedía la contraseña de Planillas constantemente.
-    let now = toZonedTime(new Date(), "America/Costa_Rica");
-    if (process.env.NODE_ENV === "development") {
-        now = toZonedTime(new Date(now.getTime() - 6 * 60 * 60 * 1000), "America/Costa_Rica");
-    }
+    let now = aPared(new Date());
 
     const expiresInSec = Number(response.data.data.expires_in);
     const expiresInMs = expiresInSec * 1000;

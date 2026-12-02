@@ -54,12 +54,25 @@ regla de siempre. Una caída de Guardify nunca deja a nadie sin servicio.
    `attendance` y `job-manuals` (los documentos que firma el guarda). Los nomencladores solo los escribe su pantalla
    (`administracion.nomencladores`).
 
+## Escrituras que salen de la cola sin conexión (#212)
+
+Pregunta del 25 de noviembre: qué pasa con las pantallas que también se escriben al **sincronizar** la cola de `App.tsx` y con `evaluation`.
+
+| Ruta | Cómo se escribe | Permiso (`SCREEN_WRITE_ROUTES`) |
+|---|---|---|
+| `entrega-puestos` | La pantalla y la sincronización de `App.tsx` (`authedFetch`) | `cambio-de-puesto.entrega-de-puestos` |
+| `traslado-plaza` (`upload-file`) | La sincronización de `App.tsx` (`authedFetch`) | `administracion.archivos-de-acciones` |
+| `evaluation` | `evaluationFunctions.ts` (`fetch` directo, también al sincronizar) | `supervision.evaluacion-de-personal` |
+
+- **Las tres ya están en `SCREEN_WRITE_ROUTES`**: con `GUARDIFY_PERMISSIONS=on` el servidor exige el permiso en la escritura, venga de la pantalla o de la cola. No hace falta nada más en el servidor.
+- **Qué ve la persona al sincronizar sin permiso:** el servidor responde `403 permission_denied|<permiso>`. La sesión **no se cierra** (`authedFetch` y `handleForbidden` separan el permiso faltante de la sesión vencida). Todas las peticiones pasan por el `fetch` global (`installEvidenceFetch.ts` y `permissionDeniedNotice.ts`): se avisa **una vez** «No tienes permiso para realizar esta acción» y la misma petición **no se reenvía durante 2 horas**. La acción **no se borra** de la cola: si el permiso se concede después, se envía al pasar el tiempo o al reiniciar la app.
+- **Lo que falta no es código:** poner `GUARDIFY_PERMISSIONS=observe` en Railway (con permiso del dueño), revisar los registros `guardify_permission`, pasar a `on` y correr la E2E (#202).
+
 ## Límites
 
 - Las condiciones de las pantallas (marca vigente, división) las evalúa la app con sus datos; el servidor solo exige el permiso.
-- La respuesta de una ruta denegada trae el mensaje técnico `permission_denied|<permiso>`. Cada pantalla debería mostrar «No tienes permiso
-  para realizar esta acción» (`failureUserMessage('permission_denied')`), y la cola sin conexión no debería reintentar para siempre un 403 de
-  permiso.
+- La respuesta de una ruta denegada trae el mensaje técnico `permission_denied|<permiso>`; la app lo muestra como «No tienes permiso para realizar esta acción»
+  (`failureUserMessage('permission_denied')`) y la cola sin conexión no reintenta la misma petición durante 2 horas (ver «Escrituras que salen de la cola»).
 
 ## Orden recomendado
 

@@ -30,7 +30,8 @@ export function esCuandoAplica(frecuencia: unknown): boolean {
  * Las fechas son «de pared» (como el resto de la base), así que se comparan por año, mes y día.
  */
 export function vigenteCuandoAplica(inicio: Date, hoy: Date, fin?: Date | null): boolean {
-    const dia = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    // Las fechas de la base son de pared dentro de campos UTC: el día se lee con getters UTC (con los locales, otra TZ del servidor daba el día anterior).
+    const dia = (d: Date) => Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
     if (Number.isNaN(inicio.getTime()) || Number.isNaN(hoy.getTime())) return false;
     if (dia(hoy) < dia(inicio)) return false;
     if (fin && !Number.isNaN(fin.getTime()) && dia(hoy) > dia(fin)) return false;

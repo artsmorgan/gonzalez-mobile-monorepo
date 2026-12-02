@@ -14,6 +14,7 @@ import {
     formatDateTimeDMY,
 } from "./reportConsolidadoBanner";
 import { attachAuditoriaPropia } from "./auditoriaPropia";
+import { fechaDeTextoPared } from "../zonaHoraria";
 
 export type VulnerabilidadModuleFilters = ActaEntregaModuleFilters;
 export type VulnerabilidadOrderKey = "empresa_id" | "cliente_id" | "division_id" | "contrato_id" | "corpo_id" | "puesto_id" | "fecha";
@@ -21,7 +22,7 @@ export type VulnerabilidadOrderKey = "empresa_id" | "cliente_id" | "division_id"
 function parseBoundaryDate(s: string | undefined | null): Date | null {
     if (!s || String(s).trim() === "") return null;
     const t = String(s).trim();
-    const d = new Date(t.includes("T") ? t : t.replace(" ", "T"));
+    const d = fechaDeTextoPared(t);
     return Number.isNaN(d.getTime()) ? null : d;
 }
 
@@ -503,9 +504,9 @@ export async function buildVulnerabilidadExcelIndividual(rows: any[], reportNomb
         ws.getCell("R4").value = "DIA";
         ws.getCell("S4").value = "MES";
         ws.getCell("T4").value = "AÑO";
-        ws.getCell("R5").value = new Date(r.fecha).getDate();
-        ws.getCell("S5").value = new Date(r.fecha).getMonth() + 1;
-        ws.getCell("T5").value = new Date(r.fecha).getFullYear();
+        ws.getCell("R5").value = new Date(r.fecha).getUTCDate();
+        ws.getCell("S5").value = new Date(r.fecha).getUTCMonth() + 1;
+        ws.getCell("T5").value = new Date(r.fecha).getUTCFullYear();
         for (const c of ["R4", "S4", "T4", "R5", "S5", "T5"]) {
             ws.getCell(c).alignment = { horizontal: "center", vertical: "middle" };
             ws.getCell(c).font = { bold: true, size: 9 };

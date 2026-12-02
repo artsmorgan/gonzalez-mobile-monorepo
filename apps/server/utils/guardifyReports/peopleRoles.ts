@@ -1,3 +1,4 @@
+import { rolBaseDeCategoria } from "../proveedorDatos/rolBase";
 import { verifyGuardifyApiKey } from "./auth";
 
 /**
@@ -13,15 +14,8 @@ export type PeopleRolesDeps = { getDb: () => any; env?: Record<string, string | 
 export const MAX_CEDULAS = 200;
 const RANK: Record<BaseRole, number> = { OPERATIVO: 1, SUPERVISOR: 2, ADMINISTRATIVO: 3 };
 
-/** Igual que `check-permissions`: códigos conocidos; cualquier otro (o ninguno) es OPERATIVO. */
-export function roleFromCategoria(codigo: string | null | undefined): BaseRole {
-    switch (String(codigo ?? "").trim().toUpperCase()) {
-        case "ADM": return "ADMINISTRATIVO";
-        case "COO":
-        case "SUP": return "SUPERVISOR";
-        default: return "OPERATIVO";
-    }
-}
+/** Igual que `check-permissions`: la regla compartida (`proveedorDatos/rolBase.ts`). */
+export const roleFromCategoria = (codigo: string | null | undefined): BaseRole => rolBaseDeCategoria(codigo);
 
 /** El rol base que se sugiere en Guardify (un solo rol por app): el de mayor alcance entre sus divisiones. */
 export function pickBaseRole(roles: BaseRole[]): BaseRole | null {

@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../../../utils/callDynamicPrisma";
 import { prisma } from "../../../../../utils/prismaClient";
-import { toZonedTime } from "date-fns-tz";
+
 import { sendNotificationByRole } from "../../../../../utils/sendNotification";
 import { uploadDynamicFiles } from "../../../../../utils/callDynamicFilesApi";
 import { reportError } from "../../../../../utils/reportError";
+import { aPared } from "../../../../../utils/zonaHoraria";
 
 export const runtime = "nodejs";
 
@@ -110,7 +111,7 @@ export async function POST(
 
         const { imagenAntesFileName, imagenDespuesFileName } = await processMaintenanceImages(req, vehiculoId, imagen_antes, imagen_despues);
 
-        const createdAt = toZonedTime(new Date(), "America/Costa_Rica");
+        const createdAt = aPared(new Date());
         const fechaValue = fecha ? new Date(fecha) : createdAt;
         const created = await callDynamicPrisma({
             req,

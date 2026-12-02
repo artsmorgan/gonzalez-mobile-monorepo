@@ -1,10 +1,11 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 import { NextRequest, NextResponse } from "next/server";
-import { toZonedTime } from "date-fns-tz";
+
 import { callDynamicPrisma } from "../../../../../utils/callDynamicPrisma";
 import { prisma } from "../../../../../utils/prismaClient";
 import { verifyAccessTokenByApi } from "../../../../../utils/verifyAccessTokenByApi";
 import { reportError } from "../../../../../utils/reportError";
+import { aPared } from "../../../../../utils/zonaHoraria";
 const dotenv = require("dotenv");
 dotenv.config();
 
@@ -77,7 +78,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
             return NextResponse.json({ status: false, message: "Empleado no encontrado" }, { status: 404 });
         }
 
-        const now = toZonedTime(new Date(), "America/Costa_Rica");
+        const now = aPared(new Date());
         const existing = await callDynamicPrisma({
             req,
             data: {

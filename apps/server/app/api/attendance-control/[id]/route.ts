@@ -2,12 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../../utils/callDynamicPrisma";
 import { prisma } from "../../../../utils/prismaClient";
-import { toZonedTime } from "date-fns-tz";
+
 import { uploadDynamicFiles } from "../../../../utils/callDynamicFilesApi";
 import { reportError } from "../../../../utils/reportError";
 import { deleteUploadsFileByRelativePath } from "../../../utils/deleteUploadsFileByRelativePath";
 
 import { auditUpdateFields } from "../../../../utils/auditFields";
+import { aPared } from "../../../../utils/zonaHoraria";
 type AttendanceControlImageInput = {
   file_base64: string;
   extension?: string;
@@ -82,8 +83,8 @@ async function buildColaboradoresFromMarcas(_req: NextRequest, params: { fecha: 
     throw new Error("Turno inválido");
   }
 
-  const start = new Date(params.fecha.getFullYear(), params.fecha.getMonth(), params.fecha.getDate(), 0, 0, 0, 0);
-  const end = new Date(params.fecha.getFullYear(), params.fecha.getMonth(), params.fecha.getDate(), 23, 59, 59, 999);
+  const start = new Date(Date.UTC(params.fecha.getUTCFullYear(), params.fecha.getUTCMonth(), params.fecha.getUTCDate(), 0, 0, 0, 0));
+  const end = new Date(Date.UTC(params.fecha.getUTCFullYear(), params.fecha.getUTCMonth(), params.fecha.getUTCDate(), 23, 59, 59, 999));
 
   const marcas = await prisma.c_marca_dia.findMany({
     where: {
@@ -361,7 +362,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
     }
 
     const created_by = Number(payload?.id || 0);
-    const created_at = toZonedTime(new Date(), "America/Costa_Rica").toISOString();
+    const created_at = aPared(new Date()).toISOString();
     await callDynamicPrisma({
       req,
       data: {
@@ -446,7 +447,7 @@ export async function DELETE(req: NextRequest, context: { params: Promise<{ id: 
     }
 
     const created_by = Number(payload?.id || 0);
-    const created_at = toZonedTime(new Date(), "America/Costa_Rica").toISOString();
+    const created_at = aPared(new Date()).toISOString();
     await callDynamicPrisma({
       req,
       data: {

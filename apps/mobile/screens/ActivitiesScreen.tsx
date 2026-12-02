@@ -1,3 +1,4 @@
+import { ahoraParedMs } from '../utils/zonaHoraria';
 import { apiServer } from '../utils/apiServer';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { StyleSheet, ScrollView, TouchableOpacity, Alert, ActivityIndicator, Modal, TextInput, Image, View, Platform, Dimensions, Animated, RefreshControl } from 'react-native';
@@ -1130,7 +1131,7 @@ export default function ActivitiesScreen() {
       if (!Number.isFinite(puestoId) || puestoId <= 0) return;
 
       const horaAccionValue = await getHoraAccion();
-      const horaAccionMs = horaAccionValue ?? Date.now();
+      const horaAccionMs = horaAccionValue ?? ahoraParedMs(); // hora de pared, no el instante real
       const horaAccionIso = new Date(horaAccionMs).toISOString();
 
       const articleMap = new Map<number, ActivityArticleFormRow>();

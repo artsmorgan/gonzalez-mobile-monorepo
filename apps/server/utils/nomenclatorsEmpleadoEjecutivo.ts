@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import axios from "axios";
 import { prisma } from "./prismaClient";
+import { empleadoPorId } from "./proveedorDatos/personas";
 
 export const EMPLEADO_EJECUTIVO_SLUG = "empleados-ejecutivos";
 export const EMPLEADO_TABLE = "c_empleado";
@@ -175,7 +176,7 @@ export function parseEmpleadoEjecutivoPayload(
 }
 
 async function findEmpleadoById(_req: NextRequest, empleadoId: number) {
-    return prisma.c_empleado.findUnique({ where: { id: empleadoId } });
+    return empleadoPorId(empleadoId);
 }
 
 /** Lectura directa de `c_empleado` (sin callDynamicPrisma). */

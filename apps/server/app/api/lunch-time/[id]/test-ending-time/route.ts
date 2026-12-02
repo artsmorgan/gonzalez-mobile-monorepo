@@ -3,9 +3,10 @@ import { authorizeMarcaAccess, denialBody, isDevRouteEnabled } from "../../../..
 import { isAdminFor } from "../../../../../utils/isSuperAdminEmpleado";
 import { PERM_REGISTROS_DE_OTROS } from "../../../../../utils/guardifyPermissions";
 import { verifyAccessTokenByApi } from "../../../../../utils/verifyAccessTokenByApi";
-import { toZonedTime } from "date-fns-tz";
+
 import { prisma } from "../../../../../utils/prismaClient";
 import { reportError } from "../../../../../utils/reportError";
+import { aPared } from "../../../../../utils/zonaHoraria";
 
 
 export async function GET(req: NextRequest, context: { params: Promise<{ id: string }> }) {
@@ -49,9 +50,9 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
         }
 
         const endDate = new Date(marcaDia.hora_fin);
-        endDate.setFullYear(marcaDia.fecha.getFullYear(), marcaDia.fecha.getMonth(), marcaDia.hora_inicio > marcaDia.hora_fin ? marcaDia.fecha.getDate() + 1 : marcaDia.fecha.getDate());
+        endDate.setUTCFullYear(marcaDia.fecha.getUTCFullYear(), marcaDia.fecha.getUTCMonth(), marcaDia.hora_inicio > marcaDia.hora_fin ? marcaDia.fecha.getUTCDate() + 1 : marcaDia.fecha.getUTCDate());
 
-        const endingTime_converted = toZonedTime(new Date(parseInt(endingTime)), "America/Costa_Rica");
+        const endingTime_converted = aPared(new Date(parseInt(endingTime)));
 
         if (endingTime_converted.getTime() > endDate.getTime()) {
             await reportError(req, "api/lunch-time/[id]/test-ending-time", "GET", 400, "Tiempo de finalización de almuerzo es mayor a la hora de finalización");

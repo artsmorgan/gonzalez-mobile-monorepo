@@ -6,9 +6,10 @@ import path from "path";
 import { uploadDynamicFiles } from "../../../../utils/callDynamicFilesApi";
 import { reportError } from "../../../../utils/reportError";
 import { auditUpdateFields } from "../../../../utils/auditFields";
-import { toZonedTime } from "date-fns-tz";
+
 import { dynDesdeRequest } from "../../../../utils/documentos/dyn";
 import { publicarNuevaVersion } from "../../../../utils/documentos/service";
+import { aPared } from "../../../../utils/zonaHoraria";
 
 type ManualFileInput = {
     type: string;
@@ -90,7 +91,7 @@ export async function PUT(
                 archivosRetirar: Array.isArray(filesToDelete) ? filesToDelete.map(Number) : [],
                 archivosNuevos: (Array.isArray(subidos?.files) ? subidos.files : []).map((u: any) => ({ name: u.name, type: u.type, original_name: u.original_name || u.name, extension: u.extension })),
                 publicadoPor: String(payload?.id ?? ""),
-                ahoraIso: (toZonedTime(new Date(), "America/Costa_Rica") as Date).toISOString(),
+                ahoraIso: (aPared(new Date()) as Date).toISOString(),
             });
             await callDynamicPrisma({ req, data: { action: "UPDATE", table: "e_manual_puesto", operation: "update", where: { id }, data: { ...(firma_responsable ? { firma: firma_responsable } : {}), ...auditUpdateFields(payload) } } });
             return NextResponse.json({ status: true, message: "Versión nueva publicada", version: resultado.version }, { status: 200 });

@@ -2,12 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { authorizeMarcaAccess, denialBody } from "../../../../../utils/objectAccess";
 import { isAdminFor } from "../../../../../utils/isSuperAdminEmpleado";
 import { PERM_REGISTROS_DE_OTROS } from "../../../../../utils/guardifyPermissions";
-import { toZonedTime } from "date-fns-tz";
+
 import { callDynamicPrisma } from "../../../../../utils/callDynamicPrisma";
 import { prisma } from "../../../../../utils/prismaClient";
 import { sendNotificationByRole } from "../../../../../utils/sendNotification";
 import { verifyAccessTokenByApi } from "../../../../../utils/verifyAccessTokenByApi";
 import { reportError } from "../../../../../utils/reportError";
+import { aPared } from "../../../../../utils/zonaHoraria";
+import { empleadoPorId } from "../../../../../utils/proveedorDatos/personas";
 
 export async function PUT(req: NextRequest, context: { params: Promise<{ id: string }> }) {
     try {
@@ -48,14 +50,14 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
                 : fijoId > 0
                   ? fijoId
                   : authEmpleadoId;
-        const empleado = await prisma.c_empleado.findUnique({ where: { id: empleadoId } });
+        const empleado = await empleadoPorId(empleadoId);
         if (!empleado) {
             await reportError(req, "api/attendance/[id]/absent-reason", "PUT", 404, "No se encontró el empleado");
             return NextResponse.json({ status: false, message: "No se encontró el empleado" }, { status: 404 });
         }
 
         const reasonTrimmed = String(reason).trim();
-        const createdAt = toZonedTime(new Date(horaAccionNum), "America/Costa_Rica");
+        const createdAt = aPared(new Date(horaAccionNum));
 
         const existing = await callDynamicPrisma({
             req,

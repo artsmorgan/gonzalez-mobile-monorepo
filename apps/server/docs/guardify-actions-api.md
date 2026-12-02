@@ -50,6 +50,25 @@ Mismo contrato que `inventario-puesto` (`validar` no escribe nada; `aplicar` **e
 - **Si algo falla al escribir** (error de base de datos), esa actividad se deshace, sus filas quedan con `estado: "error"` y el motivo, y las demás siguen (la respuesta es 200 con `resumen.errores > 0`). La jerarquía, el aviso y el rastro son complementarios: si fallan, la actividad se conserva y queda un registro en `error_logs`.
 - **Plantilla pendiente de González.** Las columnas son la propuesta inicial del issue #213 (sin `reglas`, con `horarios`); se ajustan aquí cuando González las defina.
 
+### Frecuencias de supervisión (#235 y #237)
+
+`POST /api/guardify/actions/imports/frecuencias-supervision` con `{ "modo": "validar" | "aplicar", "filas": [...] }` y el mismo contrato de las demás cargas (`Idempotency-Key` en `aplicar`, resultado por fila, nada se escribe si hay errores). Escribe en `n_frecuencia_supervision`; **no usa Planillas**.
+
+Cada fila es una regla: cuántas supervisiones (checklist de supervisión) debe recibir **cada puesto** por periodo.
+
+| Columna | Obligatoria | Valores |
+|---|---|---|
+| `nivel` | sí | `contrato`, `sucursal` o `puesto` |
+| `codigo` | sí | número de contrato, número de sucursal o código del puesto |
+| `periodo` | sí | `semanal` (lunes a domingo) o `mensual` (mes calendario) |
+| `cantidad` | sí | entero mayor que 0, por puesto y por periodo |
+| `tolerancia` | no | entero de 0 a `cantidad`: cuántas pueden faltar sin acusar (por defecto 0) |
+| `activo` | no | `sí` (por defecto) o `no`: apaga la regla sin borrarla |
+
+- Para un puesto manda la regla más específica: puesto, luego sucursal, luego contrato.
+- Es **configuración**: hay una sola regla por nivel y referencia. Una fila para una regla que ya existe la **actualiza** si cambió (sale como `creada` con el motivo «Se actualizó la regla existente (antes: …)») y se **omite** si es igual. Una regla repetida en el archivo con datos distintos rechaza toda la carga.
+- Para revisar lo cargado: reportes `frecuencias_supervision` (las reglas y a cuántos puestos alcanzan) y `puestos_sin_frecuencia` (los puestos que ninguna regla cubre), en `docs/guardify-reports-api.md`.
+
 ## Evidencia (#193)
 Aprobar, rechazar y la carga `aplicar` dejan en `c_evidencia_registro` la misma fila que deja la acción hecha desde el teléfono, con **origen «Guardify»**: `ubicacion_origen = "guardify"`, `usuario_id` y `cedula` del actor ya resuelto, `sesion_id` = SHA-256 de la firma de la petición (`x-guardify-actor-sig`: la huella de lo que Guardify firmó) y **sin datos de dispositivo ni ubicación** (null; Guardify muestra «-»). Una fila por acción (en la carga, una por puesto que recibió algo, en una sola escritura). El reintento con la misma `Idempotency-Key` no crea otra. La respuesta trae `evidencia: "registrada" | "pendiente"`.
 **Si no se puede escribir** la acción **no se revierte** (ya se aplicó, p. ej. en Planillas, y deshacerla no es seguro): se reintenta una vez, el error queda en `error_logs` con lo necesario para reconstruir la fila, y la respuesta dice `evidencia: "pendiente"`. El rastro de bitácora (`c_cambios_apps_modules`) no se pierde.

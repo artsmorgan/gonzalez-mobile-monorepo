@@ -3,6 +3,7 @@ import { verifyAccessTokenByApi } from "../../../../../utils/verifyAccessTokenBy
 import { callDynamicPrisma } from "../../../../../utils/callDynamicPrisma";
 import { prisma } from "../../../../../utils/prismaClient";
 import { reportError } from "../../../../../utils/reportError";
+import { empleadoPorId } from "../../../../../utils/proveedorDatos/personas";
 
 export async function GET(req: NextRequest, context: { params: Promise<{ id: string }> }) {
     try {
@@ -57,11 +58,11 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
 
         for (const evaluacion of evaluaciones) {
             if (evaluacion && evaluacion.isActive === false) continue;
-            const empleado = await prisma.c_empleado.findUnique({ where: { id: evaluacion.empleado_id } });
+            const empleado = await empleadoPorId(evaluacion.empleado_id);
             if (!empleado) continue;
             if (empleado.fecha_contratacion == null) continue;
             if (empleado.estado == "BA") continue;
-            const evaluador = await prisma.c_empleado.findUnique({ where: { id: evaluacion.evaluador_id } });
+            const evaluador = await empleadoPorId(evaluacion.evaluador_id);
             if (!evaluador) continue;
             if (evaluador.fecha_contratacion == null) continue;
             if (evaluador.estado == "BA") continue;

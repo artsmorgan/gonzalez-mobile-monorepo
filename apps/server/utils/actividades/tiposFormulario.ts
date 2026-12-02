@@ -71,3 +71,15 @@ export function validarActividadDeFormulario(raw: unknown, frecuencia: unknown):
     }
     return v;
 }
+
+/**
+ * Formularios que se cumplen con el mismo registro. «Uso de llaves» se trata como «Movimiento de llaves» (préstamo y devolución con firmas, SEG-F-030) mientras el cliente
+ * no diga otra cosa (decisión del 25 de noviembre, #229): un movimiento de una llave o de un llavero cumple las actividades de CUALQUIERA de los dos.
+ */
+const EQUIVALENTES: readonly (readonly string[])[] = [["movimiento_llaves", "uso_llaves"]];
+
+/** El tipo y los que se cumplen con el mismo registro (siempre incluye al propio). */
+export function tiposEquivalentes(id: string): string[] {
+    const grupo = EQUIVALENTES.find((g) => g.includes(id));
+    return grupo ? [...grupo] : [id];
+}

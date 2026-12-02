@@ -4,9 +4,11 @@ import { callDynamicPrisma } from "../../../../../utils/callDynamicPrisma";
 import { reportError } from "../../../../../utils/reportError";
 import { prisma } from "../../../../../utils/prismaClient";
 import { sendNotificationByPlaza } from "../../../../../utils/sendNotification";
-import { toZonedTime } from "date-fns-tz";
+
 import axios from "axios";
 import { resolvePuestoHierarchy } from "../../../../../utils/resolvePuestoHierarchy";
+import { aPared } from "../../../../../utils/zonaHoraria";
+import { puestoPorId } from "../../../../../utils/proveedorDatos/estructura";
 
 export async function GET(
     req: NextRequest,
@@ -32,7 +34,7 @@ export async function GET(
             );
         }
 
-        const puesto = await prisma.e_estructura_puesto.findUnique({ where: { id: puestoId } });
+        const puesto = await puestoPorId(puestoId);
         if (!puesto) {
             await reportError(req, "api/puestos/[id]/ubicacion", "GET", 404, "Puesto no encontrado");
             return NextResponse.json(
@@ -100,7 +102,7 @@ export async function PUT(
             horaAccionRaw != null && horaAccionRaw !== "" ? Number(horaAccionRaw) : NaN;
         const createdAt = Number.isFinite(horaAccionNum)
             ? new Date(horaAccionNum)
-            : toZonedTime(new Date(), "America/Costa_Rica");
+            : aPared(new Date());
 
         if (latitud === undefined || longitud === undefined) {
             await reportError(req, "api/puestos/[id]/ubicacion", "PUT", 400, "Latitud y longitud son requeridas");
@@ -119,7 +121,7 @@ export async function PUT(
             );
         }
 
-        const puesto = await prisma.e_estructura_puesto.findUnique({ where: { id: puestoId } });
+        const puesto = await puestoPorId(puestoId);
 
         if (!puesto) {
             await reportError(req, "api/puestos/[id]/ubicacion", "PUT", 404, "Puesto no encontrado");
@@ -197,7 +199,7 @@ export async function PUT(
             );
         }
 
-        const updatedPuesto = await prisma.e_estructura_puesto.findUnique({ where: { id: puestoId } });
+        const updatedPuesto = await puestoPorId(puestoId);
         if (!updatedPuesto) {
             await reportError(req, "api/puestos/[id]/ubicacion", "PUT", 404, "Puesto no encontrado");
             return NextResponse.json(

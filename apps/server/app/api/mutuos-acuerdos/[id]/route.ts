@@ -4,8 +4,10 @@ import { verifyAccessTokenByApi } from "../../../../utils/verifyAccessTokenByApi
 import { callDynamicPrisma } from "../../../../utils/callDynamicPrisma";
 import { prisma } from "../../../../utils/prismaClient";
 import { sendNotificationByEmployee } from "../../../../utils/sendNotification";
-import { toZonedTime } from "date-fns-tz";
+
 import { reportError } from "../../../../utils/reportError";
+import { aPared } from "../../../../utils/zonaHoraria";
+import { empleadoPorId } from "../../../../utils/proveedorDatos/personas";
 
 const parseIntStrict = (value: any) => {
   const n = parseInt(String(value), 10);
@@ -45,10 +47,10 @@ async function notifyEjecutivoBothParticipantsAccepted(
 
   const [empleadoAusente, empleadoReemplaza] = await Promise.all([
     parseIntStrict(existing.empleadoAusente_id)
-      ? prisma.c_empleado.findUnique({ where: { id: Number(existing.empleadoAusente_id) } })
+      ? empleadoPorId(Number(existing.empleadoAusente_id))
       : Promise.resolve(null),
     parseIntStrict(existing.empleadoReemplaza_id)
-      ? prisma.c_empleado.findUnique({ where: { id: Number(existing.empleadoReemplaza_id) } })
+      ? empleadoPorId(Number(existing.empleadoReemplaza_id))
       : Promise.resolve(null),
   ]);
 
@@ -59,7 +61,7 @@ async function notifyEjecutivoBothParticipantsAccepted(
     ? `${empleadoReemplaza.nombre ?? ""} ${empleadoReemplaza.primer_apellido ?? ""} ${empleadoReemplaza.segundo_apellido ?? ""}`.trim()
     : `ID ${existing.empleadoReemplaza_id}`;
 
-  const now = toZonedTime(new Date(), "America/Costa_Rica");
+  const now = aPared(new Date());
   const fecha = now.toISOString().split("T")[0];
   const hora = now.toISOString().split("T")[1]?.split(".")[0] ?? "";
 
@@ -111,7 +113,7 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
       return NextResponse.json({ status: false, message: "Registro no encontrado" }, { status: 404 });
     }
 
-    const now = toZonedTime(new Date(), "America/Costa_Rica").toISOString();
+    const now = aPared(new Date()).toISOString();
     let updateData: any = {};
     let cambios: any[] = [];
 

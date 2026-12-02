@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../../../utils/callDynamicPrisma";
-import { toZonedTime } from "date-fns-tz";
+
 import { reportError } from "../../../../../utils/reportError";
 import { validarActividadDeFormulario } from "../../../../../utils/actividades/tiposFormulario";
 
 import { auditUpdateFields } from "../../../../../utils/auditFields";
 import { loadTiposTurnoByActividad, normalizeTiposTurno, replaceTiposTurno, tipoTurnoRespaldo, tiposTurnoDeLaPeticion } from "../../../../../utils/actividadTipoTurno";
+import { aPared } from "../../../../../utils/zonaHoraria";
 export async function PUT(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
     const { valid, expired, payload, message } = await verifyAccessTokenByApi(req);
@@ -131,7 +132,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
               },
             },
           ]),
-          created_at: toZonedTime(new Date(), "America/Costa_Rica").toISOString(),
+          created_at: aPared(new Date()).toISOString(),
           created_by: createdBy,
         },
       },
@@ -193,7 +194,7 @@ export async function DELETE(req: NextRequest, context: { params: Promise<{ id: 
           nombre_tabla: "e_actividades",
           registro_id: actividadId,
           cambios: JSON.stringify([{ prop: "__deleted__", before: { id: actividadId }, after: null }]),
-          created_at: toZonedTime(new Date(), "America/Costa_Rica").toISOString(),
+          created_at: aPared(new Date()).toISOString(),
           created_by: createdBy,
         },
       },

@@ -98,3 +98,19 @@ WHERE (c.nombre_tabla = 'c_solicitud_permiso' AND c.registro_id IN (
           JOIN c_evidencia_registro e ON e.tabla = 'e_mutuos_acuerdos' AND e.registro_id = r.id AND e.accion = 'CREATE'
           WHERE TIMESTAMPDIFF(MINUTE, e.capturado_en, r.created_at) BETWEEN 300 AND 420))
 GROUP BY c.nombre_tabla;
+
+-- ============================================================================================================================
+-- 6) ATRASADOS (≈ -6 h): registros guardados 6 horas ATRASADOS. Pasa si el servidor desplegado tenía la primera versión del arreglo de #218 (que convertía TODA
+--    `hora_accion` como si fuera un instante real) cuando la app mandaba la hora de pared: la hora salía 6 horas antes. Si esta consulta devuelve filas, esos
+--    registros se corrigen SUMANDO 6 horas (no restando). Revisa las fechas de despliegue antes de tocar nada.
+-- ============================================================================================================================
+SELECT 'c_solicitud_permiso' AS tabla, r.id AS registro_id, r.created_at AS guardado_como, e.capturado_en AS hora_real, TIMESTAMPDIFF(MINUTE, e.capturado_en, r.created_at) AS diferencia_min
+FROM c_solicitud_permiso r
+JOIN c_evidencia_registro e ON e.tabla = 'c_solicitud_permiso' AND e.registro_id = r.id AND e.accion = 'CREATE'
+WHERE TIMESTAMPDIFF(MINUTE, e.capturado_en, r.created_at) BETWEEN -420 AND -300
+UNION ALL
+SELECT 'e_mutuos_acuerdos', r.id, r.created_at, e.capturado_en, TIMESTAMPDIFF(MINUTE, e.capturado_en, r.created_at)
+FROM e_mutuos_acuerdos r
+JOIN c_evidencia_registro e ON e.tabla = 'e_mutuos_acuerdos' AND e.registro_id = r.id AND e.accion = 'CREATE'
+WHERE TIMESTAMPDIFF(MINUTE, e.capturado_en, r.created_at) BETWEEN -420 AND -300
+ORDER BY guardado_como DESC;

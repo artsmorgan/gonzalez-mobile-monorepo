@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../utils/callDynamicPrisma";
 import { prisma } from "../../../utils/prismaClient";
-import { toZonedTime } from "date-fns-tz";
+
 import { uploadDynamicFiles } from "../../../utils/callDynamicFilesApi";
 import { sendNotificationByRole } from "../../../utils/sendNotification";
 import { visitorsResolveHierarchyFromPuestoId } from "../../../utils/visitorsResolveHierarchyFromPuesto";
@@ -15,6 +15,9 @@ import {
 import { reportError } from "../../../utils/reportError";
 
 import { auditCreateFields } from "../../../utils/auditFields";
+import { aPared } from "../../../utils/zonaHoraria";
+import { puestoPorId } from "../../../utils/proveedorDatos/estructura";
+import { empleadoPorId } from "../../../utils/proveedorDatos/personas";
 export async function GET(req: NextRequest) {
     try {
         const { valid, expired, payload, message } = await verifyAccessTokenByApi(req);
@@ -70,7 +73,7 @@ export async function GET(req: NextRequest) {
         const visitas_return: any[] = [];
         for (const v of visitas) {
 
-            const responsable = await prisma.c_empleado.findUnique({ where: { id: v.responsable_id } });
+            const responsable = await empleadoPorId(v.responsable_id);
             if (!responsable) {
                 return NextResponse.json({ status: false, message: "Responsable no encontrado" }, { status: 200 });
             }
@@ -104,13 +107,13 @@ export async function GET(req: NextRequest) {
             let puesto_nombre: string | null = null;
             const puestoIdNum = v.puesto_id != null ? Number(v.puesto_id) : NaN;
             if (Number.isFinite(puestoIdNum) && puestoIdNum > 0) {
-                const puestoRow = await prisma.e_estructura_puesto.findUnique({ where: { id: puestoIdNum } });
+                const puestoRow = await puestoPorId(puestoIdNum);
                 puesto_nombre = puestoRow?.nombre != null ? String(puestoRow.nombre) : null;
             }
 
             let puesto_salida: { id: number; nombre: string; codigo: string | null } | null = null;
             if (v.puesto_salida_id) {
-                const puestoSalidaRow = await prisma.e_estructura_puesto.findUnique({ where: { id: v.puesto_salida_id } });
+                const puestoSalidaRow = await puestoPorId(v.puesto_salida_id);
                 if (puestoSalidaRow) {
                     puesto_salida = { id: puestoSalidaRow.id, nombre: puestoSalidaRow.nombre, codigo: puestoSalidaRow.codigo };
                 }
@@ -191,7 +194,7 @@ export async function POST(req: NextRequest) {
             if (!Number.isFinite(parsedPuestoSalida) || parsedPuestoSalida <= 0) {
                 return NextResponse.json({ status: false, message: "Puesto de salida inválido" }, { status: 200 });
             }
-            const puestoSalidaBd = await prisma.e_estructura_puesto.findUnique({ where: { id: parsedPuestoSalida } });
+            const puestoSalidaBd = await puestoPorId(parsedPuestoSalida);
             if (!puestoSalidaBd) {
                 return NextResponse.json({ status: false, message: "El puesto de salida no existe" }, { status: 200 });
             }
@@ -241,7 +244,7 @@ export async function POST(req: NextRequest) {
         }
 
         // Crear registro
-        const createdAt = toZonedTime(new Date(), "America/Costa_Rica");
+        const createdAt = aPared(new Date());
         const createdBy = payload?.id !== undefined && payload?.id !== null ? Number(payload.id) : 0;
 
         const new_visita = await callDynamicPrisma({
@@ -312,7 +315,7 @@ export async function POST(req: NextRequest) {
         });
 
         if (new_visita) {
-            const empleado = await prisma.c_empleado.findUnique({ where: { id: payload.id } });
+            const empleado = await empleadoPorId(payload.id);
             if (empleado && marcaDia.plaza_id) {
                 const entrada = new_visita.hora_entrada;
                 const fecha_entrada = entrada.split("T")[0];

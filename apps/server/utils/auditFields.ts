@@ -1,11 +1,12 @@
-import { toZonedTime } from "date-fns-tz";
+
+import { aPared } from "./zonaHoraria";
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const jwt = require("jsonwebtoken");
 
 /** Columnas de auditoría y trazabilidad que comparten las tablas de la app. */
 export type AuditColumn = "created_at" | "created_by" | "updated_at" | "updated_by";
 
-const nowCostaRica = (): string => (toZonedTime(new Date(), "America/Costa_Rica") as Date).toISOString();
+const nowCostaRica = (): string => (aPared(new Date()) as Date).toISOString();
 
 /** Id de `c_empleado` del usuario autenticado, o `null` si el token no trae un id válido. */
 function userId(payload: { id?: unknown } | null | undefined): number | null {

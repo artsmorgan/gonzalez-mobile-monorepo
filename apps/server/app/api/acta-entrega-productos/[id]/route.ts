@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAccessTokenByApi } from '../../../../utils/verifyAccessTokenByApi';
 import { callDynamicPrisma } from '../../../../utils/callDynamicPrisma';
-import { toZonedTime } from 'date-fns-tz';
 import fs from 'fs';
 import path from 'path';
 import { uploadDynamicFiles } from '../../../../utils/callDynamicFilesApi';
@@ -10,6 +9,7 @@ import { reportError } from '../../../../utils/reportError';
 
 import { auditUpdateFields } from "../../../../utils/auditFields";
 import { crearConConsecutivo, formatConsecutivoActa, siguienteConsecutivoActa } from "../../../../utils/consecutivoActa";
+import { aPared } from "../../../../utils/zonaHoraria";
 export const runtime = 'nodejs';
 
 type ActaImageInput = {
@@ -161,7 +161,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
             nombre_tabla: "c_acta_entre_producto",
             registro_id: actaId,
             cambios: JSON.stringify(cambiosArr),
-            created_at: toZonedTime(new Date(), "America/Costa_Rica").toISOString(),
+            created_at: aPared(new Date()).toISOString(),
             created_by: createdBy,
           },
         },
@@ -267,7 +267,7 @@ export async function DELETE(req: NextRequest, context: { params: Promise<{ id: 
     const existingObj = existing as any;
     // Registrar cambio de eliminación antes de eliminar
     const createdBy = payload?.id !== undefined && payload?.id !== null ? Number(payload.id) : 0;
-    const createdAt = toZonedTime(new Date(), "America/Costa_Rica");
+    const createdAt = aPared(new Date());
     const fechaValue = existingObj.fecha instanceof Date ? existingObj.fecha.toISOString() : (typeof existingObj.fecha === 'string' ? existingObj.fecha : null);
     const fechaEntregaValue = existingObj.fecha_entrega instanceof Date ? existingObj.fecha_entrega.toISOString() : (typeof existingObj.fecha_entrega === 'string' ? existingObj.fecha_entrega : null);
     const fechaRecibeValue = existingObj.fecha_recibe instanceof Date ? existingObj.fecha_recibe.toISOString() : (typeof existingObj.fecha_recibe === 'string' ? existingObj.fecha_recibe : null);

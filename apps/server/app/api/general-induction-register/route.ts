@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../utils/callDynamicPrisma";
 import { prisma } from "../../../utils/prismaClient";
-import { toZonedTime } from "date-fns-tz";
+
 import { sendNotificationByRole } from "../../../utils/sendNotification";
 import { uploadDynamicFiles } from "../../../utils/callDynamicFilesApi";
 import { hydratePreexistentRelations, splitIncludeByTableGroup } from "../../../utils/hydratePreexistentIncludes";
@@ -14,6 +14,7 @@ import {
   hydratePersonasForRecords,
   GENERAL_INDUCTION_SAFE_SELECT,
 } from "./personasHelpers";
+import { aPared } from "../../../utils/zonaHoraria";
 
 const GENERAL_INDUCTION_ESTRUCTURA_INCLUDE = {
   e_estructura_empresa: { select: { nombre: true, codigo: true } },
@@ -264,7 +265,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ status: false, message: "Fecha inválida" }, { status: 400 });
     }
 
-    const createdAt = toZonedTime(new Date(), "America/Costa_Rica");
+    const createdAt = aPared(new Date());
 
     const createdBy = payload?.id !== undefined && payload?.id !== null ? Number(payload.id) : 0;
 

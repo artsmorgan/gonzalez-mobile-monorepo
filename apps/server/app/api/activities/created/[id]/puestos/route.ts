@@ -3,9 +3,10 @@ import { verifyAccessTokenByApi } from "../../../../../../utils/verifyAccessToke
 import { callDynamicPrisma } from "../../../../../../utils/callDynamicPrisma";
 import { prisma } from "../../../../../../utils/prismaClient";
 import { fetchActivePlazaIdsForPuestos, sendNotificationByPlaza } from "../../../../../../utils/sendNotification";
-import { toZonedTime } from "date-fns-tz";
+
 import { reportError } from "../../../../../../utils/reportError";
 import { syncActividadHierarchy } from "../../../../../../utils/syncActividadHierarchy";
+import { aPared } from "../../../../../../utils/zonaHoraria";
 
 /**
  * Añade vínculos actividad–puesto sin eliminar los existentes.
@@ -176,7 +177,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
                 },
               },
             ]),
-            created_at: toZonedTime(new Date(), "America/Costa_Rica").toISOString(),
+            created_at: aPared(new Date()).toISOString(),
             created_by: createdBy,
           },
         },

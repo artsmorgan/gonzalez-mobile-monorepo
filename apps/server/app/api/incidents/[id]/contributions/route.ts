@@ -6,6 +6,8 @@ import { findContributionIncidents } from "../../../../../utils/findContribution
 import { sendNotificationByRole } from "../../../../../utils/sendNotification";
 import { uploadDynamicFiles } from "../../../../../utils/callDynamicFilesApi";
 import { reportError } from "../../../../../utils/reportError";
+import { sucursalPorId } from "../../../../../utils/proveedorDatos/estructura";
+import { empleadoPorId } from "../../../../../utils/proveedorDatos/personas";
 
 export const runtime = "nodejs";
 
@@ -167,7 +169,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
       });
       if (incidentData) {
         let clasificacionNombre = "Desconocida";
-        const emp = await prisma.c_empleado.findUnique({ where: { id: empleadoId } });
+        const emp = await empleadoPorId(empleadoId);
         if (emp) {
           empleadoNombre = emp.nombre + " " + emp.primer_apellido + " " + emp.segundo_apellido;
         }
@@ -181,7 +183,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
           }
         }
         if (incidentData.corpo_id) {
-          const sucursal = await prisma.e_estructura_sucursal.findUnique({ where: { id: incidentData.corpo_id } });
+          const sucursal = await sucursalPorId(incidentData.corpo_id);
           if (sucursal) {
             sucursalNombre = sucursal.nombre;
           }

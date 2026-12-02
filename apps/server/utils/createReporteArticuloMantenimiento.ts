@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { callDynamicPrisma } from "./callDynamicPrisma";
 import { prisma } from "./prismaClient";
 import { actorFromRequest, auditCreateFields, auditUpdateFields } from "./auditFields";
+import { puestoPorId } from "./proveedorDatos/estructura";
 
 export type CreatedMantenimientoReport = {
   articuloId: number;
@@ -101,7 +102,7 @@ async function resolvePuestoContext(
   if (!sucursalId) sucursalId = positiveInt(planRow?.corpo_id) ?? 0;
 
   if (puestoId > 0 && !sucursalId) {
-    const puesto = await prisma.e_estructura_puesto.findUnique({ where: { id: puestoId } });
+    const puesto = await puestoPorId(puestoId);
     sucursalId = positiveInt(puesto?.sucursal_id) ?? 0;
   }
 

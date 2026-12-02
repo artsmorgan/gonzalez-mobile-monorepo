@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { toZonedTime } from "date-fns-tz";
+
 import type { NextRequest } from "next/server";
 import { callDynamicPrisma } from "./callDynamicPrisma";
 import type { ReportDataAccess } from "./reportDynamicPrisma";
@@ -10,6 +10,7 @@ import {
   buildPuestoModuleFiltersRaw,
   signalReportJobsCreated,
 } from "./reportModuleJobHelpers";
+import { aPared } from "./zonaHoraria";
 
 export const REPORTES_PUESTO_EXCLUDED_MODULES = new Set([
   "acciones_personales",
@@ -41,12 +42,12 @@ function pad2(n: number): string {
 }
 
 function formatReportMetaTimestamp(at: Date = new Date()): string {
-  const dd = pad2(at.getDate());
-  const mm = pad2(at.getMonth() + 1);
-  const aa = pad2(at.getFullYear() % 100);
-  const hh = pad2(at.getHours());
-  const mi = pad2(at.getMinutes());
-  const ss = pad2(at.getSeconds());
+  const dd = pad2(at.getUTCDate());
+  const mm = pad2(at.getUTCMonth() + 1);
+  const aa = pad2(at.getUTCFullYear() % 100);
+  const hh = pad2(at.getUTCHours());
+  const mi = pad2(at.getUTCMinutes());
+  const ss = pad2(at.getUTCSeconds());
   return `${dd}${mm}${aa}${hh}${mi}${ss}`;
 }
 
@@ -58,7 +59,7 @@ function formatControlVersionDateDisplay(value: unknown): string {
   if (!value) return "";
   const d = new Date(value as string);
   if (Number.isNaN(d.getTime())) return "";
-  return `${pad2Date(d.getDate())}/${pad2Date(d.getMonth() + 1)}/${d.getFullYear()}`;
+  return `${pad2Date(d.getUTCDate())}/${pad2Date(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`;
 }
 
 type ControlVersionRow = {
@@ -249,7 +250,7 @@ export async function createReportePuestoBatch(
         puesto_id: puestoId,
         filters: filtersSnapshot,
         firma_responsable: params.firma_responsable,
-        created_at: toZonedTime(new Date(), "America/Costa_Rica"),
+        created_at: aPared(new Date()),
         created_by: params.empleadoId,
       },
     },

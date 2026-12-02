@@ -1,3 +1,4 @@
+import { fechaHoraPared } from "./zonaHoraria";
 /**
  * Siguiente turno LABORAL de un empleado (no la siguiente marca sin más): un turno que no es día libre («L») y cuya hora de entrada, ya restados los
  * minutos previos de monitoreo, es posterior al momento de la consulta. Módulo puro para probarlo sin base de datos ni Planillas.
@@ -13,7 +14,7 @@ export type NextShiftCandidate = {
 export function marcaStartMs(marca: Pick<NextShiftCandidate, "fecha" | "hora_inicio">): number {
     const fechaIso = new Date(marca.fecha).toISOString().split("T")[0];
     const horaIso = new Date(marca.hora_inicio ?? new Date("1970-01-01T00:00:00.000Z")).toISOString().split("T")[1];
-    return new Date(`${fechaIso}T${horaIso}`).getTime();
+    return fechaHoraPared(fechaIso, horaIso).getTime();
 }
 
 /** Es un turno de trabajo: tiene tipo y no es «L» (día libre). */

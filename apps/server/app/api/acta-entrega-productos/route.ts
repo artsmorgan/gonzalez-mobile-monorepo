@@ -3,7 +3,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifyAccessTokenByApi } from '../../../utils/verifyAccessTokenByApi';
 import { callDynamicPrisma } from '../../../utils/callDynamicPrisma';
 import { prisma } from '../../../utils/prismaClient';
-import { toZonedTime } from 'date-fns-tz';
 import { sendNotificationByRole } from '../../../utils/sendNotification';
 import { uploadDynamicFiles } from '../../../utils/callDynamicFilesApi';
 import { mapActaEntregaImagesForClient } from './mapActaEntregaImagesForClient';
@@ -11,6 +10,7 @@ import { reportError } from '../../../utils/reportError';
 
 import { auditCreateFields } from "../../../utils/auditFields";
 import { crearConConsecutivo, formatConsecutivoActa, siguienteConsecutivoActa } from "../../../utils/consecutivoActa";
+import { aPared } from "../../../utils/zonaHoraria";
 export const runtime = 'nodejs';
 
 type ActaImageInput = {
@@ -185,7 +185,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const createdAt = toZonedTime(new Date(), 'America/Costa_Rica');
+    const createdAt = aPared(new Date());
     const createdByNum = payload?.id ? parseInt(String(payload.id), 10) : 0;
     const fechaEntregaDate = new Date(String(fecha_entrega));
     const fechaRecibeDate = new Date(String(fecha_recibe));

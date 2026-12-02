@@ -3,11 +3,13 @@ import { depurarMarcasPorDia } from "../../../../../../utils/marcasDelDia";
 import { authorizeSelfOrAdmin, denialBody } from "../../../../../../utils/objectAccess";
 import { isAdminFor } from "../../../../../../utils/isSuperAdminEmpleado";
 import { PERM_REGISTROS_DE_OTROS } from "../../../../../../utils/guardifyPermissions";
-import { toZonedTime } from "date-fns-tz";
+
 import axios from "axios";
 import { verifyAccessTokenByApi } from "../../../../../../utils/verifyAccessTokenByApi";
 import { prisma } from "../../../../../../utils/prismaClient";
 import { reportError } from "../../../../../../utils/reportError";
+import { aPared } from "../../../../../../utils/zonaHoraria";
+import { empleadoPorId } from "../../../../../../utils/proveedorDatos/personas";
 
 export const runtime = "nodejs";
 
@@ -67,7 +69,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
       );
     }
 
-    const empleado = await prisma.c_empleado.findUnique({ where: { id: empleadoId } });
+    const empleado = await empleadoPorId(empleadoId);
     if (!empleado) {
       await reportError(req, "api/attendance/user/[id]/next", "GET", 404, "Empleado no encontrado");
       return NextResponse.json(
@@ -86,10 +88,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
     }
 
     // Misma base de fecha CR que attendance/user/[id]
-    let now = toZonedTime(new Date(), "America/Costa_Rica");
-    if (process.env.NODE_ENV === "development") {
-        now = toZonedTime(new Date(now.getTime() - 6 * 60 * 60 * 1000), "America/Costa_Rica");
-    }
+    let now = aPared(new Date());
     let dateCursor = new Date(now.toISOString().split("T")[0]);
 
     const marcasIdsSet = new Set<number>();

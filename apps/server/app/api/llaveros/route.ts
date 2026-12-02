@@ -3,9 +3,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../utils/callDynamicPrisma";
 import { prisma } from "../../../utils/prismaClient";
-import { toZonedTime } from "date-fns-tz";
+
 import { sendNotificationByRole } from "../../../utils/sendNotification";
 import { reportError } from "../../../utils/reportError";
+import { aPared } from "../../../utils/zonaHoraria";
+import { sucursalPorId } from "../../../utils/proveedorDatos/estructura";
+import { empleadoPorId } from "../../../utils/proveedorDatos/personas";
 
 function parseId(v: unknown): number | null {
   if (v === undefined || v === null || v === "") return null;
@@ -181,7 +184,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const createdAt = toZonedTime(new Date(), "America/Costa_Rica") as Date;
+    const createdAt = aPared(new Date()) as Date;
     const created = await callDynamicPrisma({
       req,
       data: {
@@ -238,13 +241,13 @@ export async function POST(req: NextRequest) {
       let fechaRegistro = createdAt.toISOString().split("T")[0];
       let horaRegistro = createdAt.toISOString().split("T")[1].split(".")[0];
       if (created.created_by) {
-        const empleado = await prisma.c_empleado.findUnique({ where: { id: created.created_by } });
+        const empleado = await empleadoPorId(created.created_by);
         if (empleado) {
           empNombre = empleado.nombre + " " + empleado.primer_apellido + " " + empleado.segundo_apellido;
         }
       }
       if (created.corpo_id) {
-        const sucursal = await prisma.e_estructura_sucursal.findUnique({ where: { id: created.corpo_id } });
+        const sucursal = await sucursalPorId(created.corpo_id);
         if (sucursal) {
           sucursalNombre = sucursal.nombre;
         }

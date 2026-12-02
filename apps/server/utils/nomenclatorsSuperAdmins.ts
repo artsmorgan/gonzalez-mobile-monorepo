@@ -1,7 +1,8 @@
 import { NextRequest } from "next/server";
-import { toZonedTime } from "date-fns-tz";
+
 import { callDynamicPrisma } from "./callDynamicPrisma";
 import { prisma } from "./prismaClient";
+import { aPared } from "./zonaHoraria";
 
 export const SUPER_ADMINS_SLUG = "super-admins";
 export const SUPER_ADMINS_TABLE = "n_employees_superadmin";
@@ -178,7 +179,7 @@ export async function createSuperAdmin(
     return { ok: false, message: "Este empleado ya es super admin", status: 409 };
   }
 
-  const created_at = toZonedTime(new Date(), "America/Costa_Rica").toISOString();
+  const created_at = aPared(new Date()).toISOString();
   const created = await callDynamicPrisma({
     req,
     data: {

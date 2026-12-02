@@ -1,14 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { toZonedTime } from 'date-fns-tz';
+import { ahoraParedMs } from '../utils/zonaHoraria';
 import updateServerTime from './updateServerTime';
 
-const COSTA_RICA_TZ = 'America/Costa_Rica';
-
-function costaRicaNowMs(): number {
-  return toZonedTime(new Date(), COSTA_RICA_TZ).getTime();
-}
-
-/** Hora de referencia del servidor (CR), extrapolada offline desde la última sincronización. */
+/**
+ * Hora de acción: la hora de PARED de Costa Rica (epoch cuyos campos UTC son el reloj de Costa Rica), extrapolada desde la última sincronización con el servidor.
+ * Es el mismo valor que entrega `/api/server-time` (`current_time`) y el que el servidor guarda tal cual. Sin hora del servidor se calcula con la hora de pared del propio
+ * equipo (`ahoraParedMs`), sin depender de la zona del dispositivo: antes ese respaldo era el instante real (6 horas de más, #218).
+ */
 export default async function getHoraAccion(shouldUpdateServerTime: boolean = true): Promise<number> { // default true
   try {
     if (shouldUpdateServerTime) {
@@ -22,9 +20,9 @@ export default async function getHoraAccion(shouldUpdateServerTime: boolean = tr
         return t;
       }
     }
-    return costaRicaNowMs();
+    return ahoraParedMs();
   } catch (error) {
     console.error('Error getting hora accion:', error);
-    return costaRicaNowMs();
+    return ahoraParedMs();
   }
 }

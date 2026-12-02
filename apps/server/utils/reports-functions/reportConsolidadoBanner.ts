@@ -64,7 +64,7 @@ export function formatDateOnlyDMY(v: unknown): string {
     if (!v) return "";
     const d = v instanceof Date ? v : new Date(String(v));
     if (Number.isNaN(d.getTime())) return "";
-    return `${pad2(d.getDate())}-${pad2(d.getMonth() + 1)}-${d.getFullYear()}`;
+    return `${pad2(d.getUTCDate())}-${pad2(d.getUTCMonth() + 1)}-${d.getUTCFullYear()}`;
 }
 
 /** `HH:MM:SS`. Acepta Date, string parseable o null/undefined. */
@@ -72,7 +72,7 @@ export function formatTimeOnlyHMS(v: unknown): string {
     if (!v) return "";
     const d = v instanceof Date ? v : new Date(String(v));
     if (Number.isNaN(d.getTime())) return "";
-    return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+    return `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}:${pad2(d.getUTCSeconds())}`;
 }
 
 /** `DD-MM-YYYY HH:MM:SS`. Acepta Date, string parseable o null/undefined. */

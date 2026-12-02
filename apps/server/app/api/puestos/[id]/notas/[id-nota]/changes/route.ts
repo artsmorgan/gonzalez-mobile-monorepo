@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../../../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../../../../../utils/callDynamicPrisma";
-import { toZonedTime } from "date-fns-tz";
 import { reportError } from "../../../../../../../utils/reportError";
 
 import { prisma } from "../../../../../../../utils/prismaClient";
+import { empleadoPorId } from "../../../../../../../utils/proveedorDatos/personas";
 
 export async function GET(req: NextRequest, context: { params: Promise<{ id: string, "id-nota": string }> }) {
     try {
@@ -39,7 +39,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
 
         const changes_return: { id: number, nota_id: number, empleado: string, titulo: string, description: string, categoria: string, relevancia: string | null, created_at: Date }[] = [];
         for (const change of changes) {
-            const empleado = await prisma.c_empleado.findUnique({ where: { id: change.empleado_id } });
+            const empleado = await empleadoPorId(change.empleado_id);
             if (!empleado) continue;
             changes_return.push({
                 id: change.id,

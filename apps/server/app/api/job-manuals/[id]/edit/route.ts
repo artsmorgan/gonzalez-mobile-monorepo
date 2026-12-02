@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { toZonedTime } from "date-fns-tz";
+
 import { verifyAccessTokenByApi } from "../../../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../../../utils/callDynamicPrisma";
 import { uploadDynamicFiles, deleteDynamicFile } from "../../../../../utils/callDynamicFilesApi";
@@ -13,6 +13,7 @@ import { dynDesdeRequest } from "../../../../../utils/documentos/dyn";
 import { aplicarEdicionManual, destinatariosDelDocumento, EdicionError, mensajeNuevaVersion, MENSAJE_QUIZ_REQUIERE_VERSION, quizCambio, validarEdicion } from "../../../../../utils/documentos/edicion";
 import { autorizarGestionManual, cuerpoDenegado } from "../../../../../utils/documentos/permisosEdicion";
 import { rolDeMarca } from "../../../../../utils/documentos/rolDeMarca";
+import { aPared } from "../../../../../utils/zonaHoraria";
 
 const ENDPOINT = "api/job-manuals/[id]/edit";
 
@@ -90,7 +91,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
             subidosParaLimpiar.push(...archivosSubidos.map((a) => a.name));
         }
 
-        const ahoraIso = (toZonedTime(new Date(), "America/Costa_Rica") as Date).toISOString();
+        const ahoraIso = (aPared(new Date()) as Date).toISOString();
         const dyn = dynDesdeRequest(req);
         const resultado = await aplicarEdicionManual(dyn, manual, edicion, {
             ahoraIso,

@@ -6,6 +6,7 @@ import { prisma } from "../../../../../utils/prismaClient";
 import { verifyAccessTokenByApi } from "../../../../../utils/verifyAccessTokenByApi";
 import { reportError } from "../../../../../utils/reportError";
 import axios from "axios";
+import { empleadoPorId } from "../../../../../utils/proveedorDatos/personas";
 
 export async function PUT(req: NextRequest, context: { params: Promise<{ id: string }> }) {
     try {
@@ -60,7 +61,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
             return NextResponse.json({ status: false, message: "Empleado no encontrado" }, { status: 404 });
         }
 
-        const empleado = await prisma.c_empleado.findUnique({ where: { id: marcaDia.empleadoFijo_id } });
+        const empleado = await empleadoPorId(marcaDia.empleadoFijo_id);
 
         if (!empleado) {
             await reportError(req, "api/attendance/[id]/revert-leaving", "PUT", 404, "Empleado no encontrado");

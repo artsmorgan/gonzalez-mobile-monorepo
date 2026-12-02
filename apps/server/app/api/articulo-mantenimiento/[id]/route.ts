@@ -2,13 +2,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../../utils/callDynamicPrisma";
-import { toZonedTime } from "date-fns-tz";
+
 import fs from "fs";
 import path from "path";
 import { uploadDynamicFiles } from "../../../../utils/callDynamicFilesApi";
 import { reportError } from "../../../../utils/reportError";
 
 import { auditCreateFields, auditUpdateFields } from "../../../../utils/auditFields";
+import { aPared } from "../../../../utils/zonaHoraria";
+import { horaDePared } from "../../../../utils/horaAccion";
 export async function PUT(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
     const { valid, expired, message, payload } = await verifyAccessTokenByApi(req);
@@ -79,12 +81,12 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
         await reportError(req, "api/articulo-mantenimiento/[id]", "PUT", 400, "hora_accion inválida");
         return NextResponse.json({ status: false, message: "hora_accion inválida" }, { status: 400 });
       }
-      actionTime = parsed;
+      actionTime = horaDePared(parsed); // hora de pared (ver `horaDePared`)
     }
 
     const planId = articulo_plan_id != null ? Number(articulo_plan_id) : null;
     const asignadoId = articulo_asignado_id != null ? Number(articulo_asignado_id) : null;
-    const baseNow = actionTime ?? new Date();
+    const baseNow = actionTime ?? aPared(new Date());
 
     // Si el registro no existe, crear uno nuevo (upsert por UPDATE), salvo que el último updated_at sea más reciente.
     if (!existing) {
@@ -149,8 +151,8 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
         fecha_fin: fecha_fin ? new Date(fecha_fin).toISOString() : null,
         reincidencia_treinta_dias: reincidencia_treinta_dias === true || reincidencia_treinta_dias === "true",
         tipo_mant_art_reincid: tipo_mant_art_reincid || null,
-        created_at: toZonedTime(baseNow, "America/Costa_Rica"),
-        updated_at: toZonedTime(baseNow, "America/Costa_Rica"),
+        created_at: baseNow,
+        updated_at: baseNow,
       };
       if (planId) createData.e_estructura_articulo_corpo_puesto_plan = { connect: { id: planId } };
       if (asignadoId) createData.e_estructura_articulo_corpo_puesto_entrega = { connect: { id: asignadoId } };
@@ -191,7 +193,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
       if (fecha_solucion) {
         updateData.fecha_solucion = new Date(fecha_solucion);
       } else {
-        updateData.fecha_solucion = toZonedTime(new Date(), "America/Costa_Rica");
+        updateData.fecha_solucion = aPared(new Date());
       }
       updateData.estado = "Bueno";
       updateData.cantidad_real = existing.cantidad_necesaria;
@@ -226,7 +228,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
     if (fecha_fin !== undefined) updateData.fecha_fin = fecha_fin ? new Date(fecha_fin) : null;
     if (reincidencia_treinta_dias !== undefined) updateData.reincidencia_treinta_dias = reincidencia_treinta_dias === true || reincidencia_treinta_dias === "true";
     if (tipo_mant_art_reincid !== undefined) updateData.tipo_mant_art_reincid = tipo_mant_art_reincid || null;
-    updateData.updated_at = toZonedTime(baseNow, "America/Costa_Rica");
+    updateData.updated_at = baseNow;
 
     // Registrar cambios (solo campos actualizados)
     const eq = (a: any, b: any) => {
@@ -350,7 +352,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
             nombre_tabla: "c_articulo_mantenimiento",
             registro_id: id,
             cambios: JSON.stringify(cambiosArr),
-            created_at: toZonedTime(new Date(), "America/Costa_Rica").toISOString(),
+            created_at: aPared(new Date()).toISOString(),
             created_by: createdBy,
           }
         }

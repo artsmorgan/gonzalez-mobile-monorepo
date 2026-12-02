@@ -82,14 +82,6 @@ export default function EvaluationsScreen() {
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.navButton, styles.navButtonQuaternary]}
-              onPress={() => navigation.navigate('RoutesAndTours' as never)}
-            >
-              <ThemedText style={styles.navButtonText}>
-                <Ionicons name="map" size={24} color="#FFFFFF" /> Rutas y Giras
-              </ThemedText>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.navButton, styles.navButtonQuaternary]}
               onPress={() => navigation.navigate('EmployeeSatisfaction' as never)}
             >
               <ThemedText style={styles.navButtonText}>

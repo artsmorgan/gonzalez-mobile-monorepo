@@ -63,8 +63,8 @@ export const ingresosUsuario: GuardifyReportModule = {
     sortKeys: ["creado", "expira", "empleado", "cedula", "dispositivos", "empresa", "cliente", "contrato", "sucursal", "puesto"],
     defaultSort: "creado",
     async load(db, p) {
-        const desde = new Date(`${p.from}T00:00:00`);
-        const hasta = new Date(`${addDays(p.to, -1)}T23:59:59`);
+        const desde = new Date(`${p.from}T00:00:00Z`);
+        const hasta = new Date(`${addDays(p.to, -1)}T23:59:59Z`);
         const rows = await db.refresh_token!.findMany({ where: { createdAt: { gte: desde, lte: hasta } }, orderBy: { id: "desc" }, take: 50_000 });
         const ids = [...new Set(rows.map((r: any) => Number(r.empleadoId)).filter((n) => Number.isFinite(n) && n > 0))];
         const emps = ids.length ? await db.c_empleado!.findMany({ where: { id: { in: ids } }, select: { id: true, nombre: true, primer_apellido: true, segundo_apellido: true, cedula: true } }) : [];

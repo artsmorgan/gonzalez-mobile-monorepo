@@ -3,9 +3,10 @@ import { verifyAccessTokenByApi } from "../../../../../utils/verifyAccessTokenBy
 import { callDynamicPrisma } from "../../../../../utils/callDynamicPrisma";
 import { prisma } from "../../../../../utils/prismaClient";
 import { sendNotificationByEmployee } from "../../../../../utils/sendNotification";
-import { toZonedTime } from "date-fns-tz";
+
 import { reportError } from "../../../../../utils/reportError";
 import { auditUpdateFields } from "../../../../../utils/auditFields";
+import { aPared } from "../../../../../utils/zonaHoraria";
 
 /**
  * Añade vínculos manual–empleado sin eliminar los existentes.
@@ -130,7 +131,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
                 },
             });
 
-            const created_at = toZonedTime(new Date(), "America/Costa_Rica");
+            const created_at = aPared(new Date());
             const fecha_string = created_at.toISOString().split("T")[0];
             const hora_string = created_at.toISOString().split("T")[1].split(".")[0];
 

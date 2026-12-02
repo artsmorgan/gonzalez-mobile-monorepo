@@ -1,9 +1,9 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 import { NextRequest, NextResponse } from "next/server";
 import { callDynamicPrisma } from "../../../../../utils/callDynamicPrisma";
-import { toZonedTime } from "date-fns-tz";
 import { prisma } from "../../../../../utils/prismaClient";
 import axios from "axios";
+import { empleadoPorId } from "../../../../../utils/proveedorDatos/personas";
 const bcrypt = require('bcrypt');
 
 export async function PUT(req: NextRequest, context: { params: Promise<{ token: string }> }) {
@@ -22,7 +22,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ token: 
             }
         });
         if (!token_recovery) return NextResponse.json({ status: false, message: "Token de recuperación de contraseña no encontrado" });
-        const empleado = await prisma.c_empleado.findUnique({ where: { id: token_recovery.empleadoId ?? 0 } });
+        const empleado = await empleadoPorId(token_recovery.empleadoId ?? 0);
         if (!empleado) return NextResponse.json({ status: false, message: "Empleado no encontrado" });
 
         const planillasUrl = String(process.env.PLANILLAS_URL || "").trim().replace(/\/+$/, "");

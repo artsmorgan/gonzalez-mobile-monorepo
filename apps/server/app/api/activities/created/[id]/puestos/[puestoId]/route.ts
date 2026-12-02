@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../../../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../../../../../utils/callDynamicPrisma";
-import { toZonedTime } from "date-fns-tz";
+
 import { reportError } from "../../../../../../../utils/reportError";
 import { syncActividadHierarchy } from "../../../../../../../utils/syncActividadHierarchy";
+import { aPared } from "../../../../../../../utils/zonaHoraria";
 
 /**
  * Elimina el vínculo actividad–puesto (e_actividades_puesto).
@@ -96,7 +97,7 @@ export async function DELETE(
               after: null,
             },
           ]),
-          created_at: toZonedTime(new Date(), "America/Costa_Rica").toISOString(),
+          created_at: aPared(new Date()).toISOString(),
           created_by: createdBy,
         },
       },

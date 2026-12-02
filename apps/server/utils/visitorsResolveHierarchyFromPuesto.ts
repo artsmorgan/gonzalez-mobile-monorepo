@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { prisma } from "./prismaClient";
+import { clientePorId, puestoPorId, sucursalPorId } from "./proveedorDatos/estructura";
 
 /**
  * Resuelve empresa, división, contrato y cliente a partir de un puesto y su sucursal (corpo).
@@ -13,7 +14,7 @@ export async function visitorsResolveHierarchyFromPuestoId(
     | { ok: true; cliente_id: number; empresa_id: number; division_id: number; contrato_id: number }
     | { ok: false; message: string }
 > {
-    const puesto = await prisma.e_estructura_puesto.findUnique({ where: { id: puestoId } });
+    const puesto = await puestoPorId(puestoId);
     if (!puesto) {
         return { ok: false, message: "Puesto no encontrado" };
     }
@@ -21,7 +22,7 @@ export async function visitorsResolveHierarchyFromPuestoId(
     if (Number(puestoSucursal) !== Number(corpoId)) {
         return { ok: false, message: "El puesto no pertenece a la sucursal indicada" };
     }
-    const sucursal = await prisma.e_estructura_sucursal.findUnique({ where: { id: corpoId } });
+    const sucursal = await sucursalPorId(corpoId);
     if (!sucursal?.contrato_id) {
         return { ok: false, message: "Sucursal sin contrato" };
     }
@@ -42,7 +43,7 @@ export async function visitorsResolveHierarchyFromPuestoId(
     }
     let empresaId = contrato.empresa_id != null ? Number(contrato.empresa_id) : NaN;
     if (!Number.isFinite(empresaId) || empresaId <= 0) {
-        const cli = await prisma.e_estructura_cliente.findUnique({ where: { id: clienteId } });
+        const cli = await clientePorId(clienteId);
         empresaId = cli?.empresa_id != null ? Number(cli.empresa_id) : NaN;
     }
     if (!Number.isFinite(empresaId) || empresaId <= 0) {

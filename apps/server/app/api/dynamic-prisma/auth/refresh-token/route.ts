@@ -1,8 +1,9 @@
 /* Rotación de sesión: refresh_token y c_login_marca_almuerzo (invocado desde /api/auth/refresh-token). */
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
-import { toZonedTime } from "date-fns-tz";
+
 import { prisma } from "../../../../../utils/prismaClient";
+import { aPared } from "../../../../../utils/zonaHoraria";
 
 type DynamicRefreshTokenBody = {
     empleadoId?: number;
@@ -54,7 +55,7 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ status: false, message: "Refresh token inválido" }, { status: 401 });
         }
 
-        const nowCR = toZonedTime(new Date(), "America/Costa_Rica");
+        const nowCR = aPared(new Date());
         if (storedToken.expiresAt < nowCR) {
             return NextResponse.json({ status: false, message: "Refresh token expirado" }, { status: 403 });
         }

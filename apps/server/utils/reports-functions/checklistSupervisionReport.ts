@@ -15,6 +15,7 @@ import {
     formatDateTimeDMY,
 } from "./reportConsolidadoBanner";
 import { attachAuditoriaPropia } from "./auditoriaPropia";
+import { fechaDeTextoPared } from "../zonaHoraria";
 
 export type ChecklistSupervisionModuleFilters = ActaEntregaModuleFilters & {
     ejecutivoCuentaIds?: number[] | null;
@@ -35,7 +36,7 @@ export type ChecklistSupervisionOrderKey =
 function parseBoundaryDate(s: string | undefined | null): Date | null {
     if (!s || String(s).trim() === "") return null;
     const t = String(s).trim();
-    const d = new Date(t.includes("T") ? t : t.replace(" ", "T"));
+    const d = fechaDeTextoPared(t);
     return Number.isNaN(d.getTime()) ? null : d;
 }
 
@@ -255,7 +256,7 @@ function timeToHHmm(val: unknown): string {
     if (val == null || String(val).trim() === "") return "";
     const s = String(val).trim();
     if (/^\d{2}:\d{2}(:\d{2})?$/.test(s)) return s.slice(0, 5);
-    const d = val instanceof Date ? val : new Date(s.includes("T") ? s : `1970-01-01T${s}`);
+    const d = val instanceof Date ? val : new Date(s.includes("T") ? s : `1970-01-01T${s}Z`);
     if (Number.isNaN(d.getTime())) return s.slice(0, 5);
     return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
 }

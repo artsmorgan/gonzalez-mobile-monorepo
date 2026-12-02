@@ -18,6 +18,7 @@ import {
     formatDateTimeDMY,
 } from "./reportConsolidadoBanner";
 import { attachAuditoriaPropia } from "./auditoriaPropia";
+import { fechaDeTextoPared } from "../zonaHoraria";
 
 const REGISTRO_VEHICULOS_INCLUDE = {
     c_empleado: { select: { id: true, codigo: true, nombre: true, primer_apellido: true, segundo_apellido: true } },
@@ -76,7 +77,7 @@ export function parseNaiveDateTime(s: string | undefined | null): Date | null {
         const sec = m[6] != null ? Number(m[6]) : 0;
         return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), sec, 0);
     }
-    const d = new Date(t.includes("T") ? t : t.replace(" ", "T"));
+    const d = fechaDeTextoPared(t);
     return Number.isNaN(d.getTime()) ? null : d;
 }
 
@@ -90,14 +91,14 @@ function fmtDateOnly(v: unknown): string {
     const d = v instanceof Date ? v : parseNaiveDateTime(String(v ?? ""));
     if (!d || Number.isNaN(d.getTime())) return "";
     const pad = (n: number) => String(n).padStart(2, "0");
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 }
 
 function fmtTimeOnly(v: unknown): string {
     const d = v instanceof Date ? v : parseNaiveDateTime(String(v ?? ""));
     if (!d || Number.isNaN(d.getTime())) return "";
     const pad = (n: number) => String(n).padStart(2, "0");
-    return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
 }
 
 function excelWorksheetNameSafe(base: string, suffix: string, maxLen = 31): string {

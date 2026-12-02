@@ -1,7 +1,8 @@
+import { ZONA_HORARIA } from "./zonaHoraria";
 /**
  * Almuerzos manuales de la versión ANTERIOR de la app (issue #158).
  *
- * Esa versión armaba el inicio, el fin y las pausas con `fromZonedTime(..., "America/Costa_Rica")`, o sea como instantes UTC reales: lo
+ * Esa versión armaba el inicio, el fin y las pausas con `fromZonedTime(..., ZONA_HORARIA)`, o sea como instantes UTC reales: lo
  * digitado como 12:00 de Costa Rica llegaba como 18:00Z. El resto del sistema guarda la «hora de reloj de CR» tal cual como UTC
  * (12:00 → 12:00Z), así que esos registros quedaban 6 horas adelantados (y el fin mostrado al confirmar, 19:00 para un almuerzo de 12:00
  * a 13:00, parecía «el final del turno»).

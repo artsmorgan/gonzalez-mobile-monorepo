@@ -3,9 +3,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../../../utils/callDynamicPrisma";
 import { prisma } from "../../../../../utils/prismaClient";
-import { toZonedTime } from "date-fns-tz";
+
 import { sendNotificationByRole } from "../../../../../utils/sendNotification";
 import { reportError } from "../../../../../utils/reportError";
+import { aPared } from "../../../../../utils/zonaHoraria";
 
 export const runtime = "nodejs";
 
@@ -148,7 +149,7 @@ export async function POST(
       // bitacora_id: ignorado por solicitud
     } = body || {};
 
-    const createdAt = toZonedTime(new Date(), "America/Costa_Rica");
+    const createdAt = aPared(new Date());
     const createdBy = payload?.id !== undefined && payload?.id !== null ? Number(payload.id) : 0;
     const fechaValue = fecha
       ? new Date(fecha)
@@ -161,7 +162,7 @@ export async function POST(
       if (!horaNorm) return fechaBase;
       const [hh, mm, ss] = horaNorm.split(':');
       const d = new Date(fechaBase);
-      d.setHours(Number(hh) || 0, Number(mm) || 0, Number(ss) || 0, 0);
+      d.setUTCHours(Number(hh) || 0, Number(mm) || 0, Number(ss) || 0, 0);
       return d;
     };
 

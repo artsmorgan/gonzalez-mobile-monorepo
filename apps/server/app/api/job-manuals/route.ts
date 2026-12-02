@@ -2,11 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../utils/callDynamicPrisma";
 import { prisma } from "../../../utils/prismaClient";
-import { toZonedTime } from "date-fns-tz";
+
 import { sendNotificationByPlaza, sendNotificationByEmployee } from "../../../utils/sendNotification";
 import { uploadDynamicFiles } from "../../../utils/callDynamicFilesApi";
 import { reportError } from "../../../utils/reportError";
 import { archivosDeVersion } from "../../../utils/documentos/service";
+import { aPared } from "../../../utils/zonaHoraria";
+import { empleadoPorId } from "../../../utils/proveedorDatos/personas";
 
 type ManualFileInput = {
     type: string; // 'image' | 'audio' | 'video' | 'document' | etc
@@ -109,7 +111,7 @@ export async function GET(req: NextRequest) {
                 );
             }
 
-            const empleado = await prisma.c_empleado.findUnique({ where: { id: targetEmpleadoId } });
+            const empleado = await empleadoPorId(targetEmpleadoId);
             if (!empleado) {
                 await reportError(req, "api/job-manuals", "GET", 404, "Empleado no encontrado");
                 return NextResponse.json(
@@ -447,10 +449,8 @@ export async function POST(req: NextRequest) {
         }
         const marcaObj = marca as any;
 
-        const created_at = toZonedTime(
-            new Date(),
-            "America/Costa_Rica"
-        ) as Date;
+        const created_at = aPared(
+            new Date()) as Date;
 
         const puestosParsedRaw: number[] = puestos
             ? JSON.parse(puestos)
@@ -646,7 +646,7 @@ export async function POST(req: NextRequest) {
                 deleted: null,
                 OR: [
                     { fecha_inactivacion: null },
-                    { fecha_inactivacion: { gte: toZonedTime(new Date(), "America/Costa_Rica") } },
+                    { fecha_inactivacion: { gte: aPared(new Date()) } },
                 ],
             },
         });

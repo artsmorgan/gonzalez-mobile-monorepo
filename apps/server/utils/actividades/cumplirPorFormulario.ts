@@ -6,7 +6,7 @@ import { esCuandoAplica, finVigenciaCuandoAplica, vigenteCuandoAplica } from "..
 import { ensureEjecucion } from "./ejecucion";
 import { prisma } from "../prismaClient";
 import { horaDePared } from "../horaAccion";
-import { tipoFormulario } from "./tiposFormulario";
+import { tipoFormulario, tiposEquivalentes } from "./tiposFormulario";
 
 /**
  * Al guardar un formulario, cumple las actividades de ese tipo que le tocan al puesto y turno de la marca (#240). Solo se marca LA ocurrencia de ese turno
@@ -99,7 +99,7 @@ export async function cumplirActividadesPorFormulario(
         const apList: any[] = Array.isArray(aps) ? aps : [];
         const actividadIds = [...new Set(apList.map((x) => Number(x.actividad_id)).filter(Boolean))];
         if (!actividadIds.length) { log(`el puesto ${marca.puesto_id} no tiene actividades asignadas`); return 0; }
-        const acts = await callDynamicPrisma({ req, data: { action: "GET", table: "e_actividades", operation: "findMany", where: { id: { in: actividadIds }, tipo_formulario: p.tipo } } });
+        const acts = await callDynamicPrisma({ req, data: { action: "GET", table: "e_actividades", operation: "findMany", where: { id: { in: actividadIds }, tipo_formulario: { in: tiposEquivalentes(p.tipo) } } } });
         const actById = new Map<number, any>((Array.isArray(acts) ? acts : []).map((a: any) => [Number(a.id), a]));
         if (!actById.size) { log(`ninguna actividad del puesto ${marca.puesto_id} es de este formulario`); return 0; }
         const tipos = await loadTiposTurnoByActividad(req, [...actById.keys()]);

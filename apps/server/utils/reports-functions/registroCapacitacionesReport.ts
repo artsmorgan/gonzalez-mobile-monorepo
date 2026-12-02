@@ -13,6 +13,7 @@ import {
     type ConsolidadoBannerMeta,
 } from "./reportConsolidadoBanner";
 import { attachAuditoriaPropia } from "./auditoriaPropia";
+import { fechaDeTextoPared } from "../zonaHoraria";
 
 const REGISTRO_CAPACITACIONES_INCLUDE = {
     e_capacitacion_empleado: true,
@@ -48,12 +49,12 @@ function parseNaiveDateTime(s: string | undefined | null): Date | null {
         const sec = m[6] != null ? Number(m[6]) : 0;
         return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), sec, 0);
     }
-    const d = new Date(t.includes("T") ? t : t.replace(" ", "T"));
+    const d = fechaDeTextoPared(t);
     return Number.isNaN(d.getTime()) ? null : d;
 }
 
 function toDateOnly(d: Date): Date {
-    return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0);
+    return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 0, 0, 0, 0));
 }
 
 function excelCellString(v: unknown): string {

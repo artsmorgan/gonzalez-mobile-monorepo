@@ -34,3 +34,9 @@ Tablas que cubre: `c_solicitud_permiso` (solicitudes de permiso) y `e_mutuos_acu
 ## La corrección
 
 [fechas-218-correccion.sql](fechas-218-correccion.sql) hace el respaldo, muestra una vista previa y corrige en una transacción que termina en `ROLLBACK` hasta que confirmes los conteos. Solo toca registros con evidencia que estén entre 5 y 7 horas de diferencia; lo demás (aceptaciones de mutuos, historial posterior, registros sin evidencia) queda listado para revisar a mano.
+
+## Corrección de la causa (2 de diciembre)
+
+Al revisar la app y el servidor desplegado (`/api/server-time` devuelve la hora **de pared**, no el instante real) se vio que el diagnóstico original estaba incompleto: la app manda `hora_accion` en **hora de pared** cuando tiene la hora del servidor, y el **instante real** solo en el respaldo (equipo sin conexión desde el inicio, o `Date.now()`). Por eso el servidor ahora guarda la `hora_accion` **tal cual** y solo convierte la que llegue adelantada respecto de la hora de pared de ahora (un instante real mal etiquetado); y la app ya no usa el instante real como respaldo.
+
+**Consecuencia para los datos:** si el servidor desplegado tenía la primera versión del arreglo (que convertía toda `hora_accion`), los registros guardados con hora de pared quedaron **6 horas atrasados**. La consulta 6 de [fechas-218.sql](fechas-218.sql) los lista; se corrigen sumando 6 horas, no restando.

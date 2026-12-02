@@ -1,3 +1,4 @@
+import { rolBaseDeCategoria } from "./proveedorDatos/rolBase";
 import { NextRequest } from "next/server";
 import { prisma } from "./prismaClient";
 
@@ -5,18 +6,6 @@ type RoleDivision = {
     role: { id: number; nombre: string };
     division: { id: number; nombre: string; codigo: string | null };
 };
-
-function resolveRoleNameFromCodigo(codigo: string | null | undefined): string {
-    switch (codigo) {
-        case "ADM":
-            return "ADMINISTRATIVO";
-        case "COO":
-        case "SUP":
-            return "SUPERVISOR";
-        default:
-            return "OPERATIVO";
-    }
-}
 
 /** Tablas preexistentes (`n_division`, `pg_categoria_*`) vía Prisma; sin callDynamicPrisma. */
 export default async function getRoleDivision(
@@ -62,7 +51,7 @@ export default async function getRoleDivision(
 
         if (categoria_empleado) {
             roleDivision.role.id = categoria_empleado.id;
-            roleDivision.role.nombre = resolveRoleNameFromCodigo(categoria_empleado.codigo);
+            roleDivision.role.nombre = rolBaseDeCategoria(categoria_empleado.codigo);
         }
     } catch (error) {
         console.error("Error al obtener el rol y la división:", error);

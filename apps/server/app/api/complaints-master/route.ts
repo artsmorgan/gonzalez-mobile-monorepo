@@ -1,13 +1,14 @@
 import { cumplirDesdeRuta } from "../../../utils/actividades/cumplirPorFormulario";
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
-import { toZonedTime } from "date-fns-tz";
+
 import { callDynamicPrisma } from "../../../utils/callDynamicPrisma";
 import { prisma } from "../../../utils/prismaClient";
 import { sendNotificationByRole } from "../../../utils/sendNotification";
 import { uploadDynamicFiles } from "../../../utils/callDynamicFilesApi";
 import { mapComplaintMasterPublicRow } from "./mapPublicRow";
 import { reportError } from "../../../utils/reportError";
+import { aPared } from "../../../utils/zonaHoraria";
 
 export const runtime = "nodejs";
 
@@ -103,7 +104,7 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ status: false, message: "La firma del responsable es requerida" }, { status: 400 });
         }
 
-        const created_at = toZonedTime(new Date(), "America/Costa_Rica");
+        const created_at = aPared(new Date());
         const empresa_id = pickNumericId(bodyEmpresaId, marcaDiaObj.empresa_id);
         const cliente_id = pickNumericId(bodyClienteId, marcaDiaObj.cliente_id);
         const contrato_id = pickNumericId(bodyContratoId, marcaDiaObj.contrato_id);

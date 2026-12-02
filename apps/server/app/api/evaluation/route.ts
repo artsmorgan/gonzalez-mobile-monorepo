@@ -3,12 +3,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../utils/callDynamicPrisma";
 import { prisma } from "../../../utils/prismaClient";
-import { toZonedTime } from "date-fns-tz";
+
 import { uploadDynamicFiles } from "../../../utils/callDynamicFilesApi";
 import { sendNotificationByEmployee } from "../../../utils/sendNotification";
 import { reportError } from "../../../utils/reportError";
 
 import { auditCreateFields } from "../../../utils/auditFields";
+import { aPared } from "../../../utils/zonaHoraria";
+import { clientePorId, plazaPorId, puestoPorId, sucursalPorId } from "../../../utils/proveedorDatos/estructura";
+import { empleadoPorId } from "../../../utils/proveedorDatos/personas";
 export async function POST(req: NextRequest) {
     try {
         const { valid, expired, payload, message } = await verifyAccessTokenByApi(req);
@@ -92,7 +95,7 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ message: "Marca no encontrada o cliente" }, { status: 404 });
         }
 
-        const cliente = await prisma.e_estructura_cliente.findUnique({ where: { id: marca.cliente_id } });
+        const cliente = await clientePorId(marca.cliente_id);
         if (!cliente) {
             await reportError(req, "api/evaluation", "POST", 404, "Cliente no encontrado");
             return NextResponse.json({ message: "Cliente no encontrado" }, { status: 404 });
@@ -115,25 +118,25 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ message: "Jerarquía incompleta (empresa, cliente, división y contrato requeridos)" }, { status: 400 });
         }
 
-        const corpo = await prisma.e_estructura_sucursal.findUnique({ where: { id: corpoIdToUse } });
+        const corpo = await sucursalPorId(corpoIdToUse);
         if (!corpo) {
             await reportError(req, "api/evaluation", "POST", 404, "Corpo no encontrado");
             return NextResponse.json({ message: "Corpo no encontrado" }, { status: 404 });
         }
 
-        const puesto = await prisma.e_estructura_puesto.findUnique({ where: { id: puestoIdToUse } });
+        const puesto = await puestoPorId(puestoIdToUse);
         if (!puesto) {
             await reportError(req, "api/evaluation", "POST", 404, "Puesto no encontrado");
             return NextResponse.json({ message: "Puesto no encontrado" }, { status: 404 });
         }
 
-        const plaza = await prisma.e_estructura_plazas.findUnique({ where: { id: plazaIdToUse } });
+        const plaza = await plazaPorId(plazaIdToUse);
         if (!plaza) {
             await reportError(req, "api/evaluation", "POST", 404, "Plaza no encontrada");
             return NextResponse.json({ message: "Plaza no encontrada" }, { status: 404 });
         }
 
-        const empleado = await prisma.c_empleado.findUnique({ where: { id: empleado_id } });
+        const empleado = await empleadoPorId(empleado_id);
         if (!empleado) {
             await reportError(req, "api/evaluation", "POST", 404, "Empleado no encontrado");
             return NextResponse.json({ message: "Empleado no encontrado" }, { status: 404 });
@@ -147,7 +150,7 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ message: "Empleado fue dado de baja" }, { status: 400 });
         }
 
-        const evaluador = await prisma.c_empleado.findUnique({ where: { id: evaluador_id } });
+        const evaluador = await empleadoPorId(evaluador_id);
         if (!evaluador) {
             await reportError(req, "api/evaluation", "POST", 404, "Evaluador no encontrado");
             return NextResponse.json({ message: "Evaluador no encontrado" }, { status: 404 });
@@ -193,7 +196,7 @@ export async function POST(req: NextRequest) {
                     nombre_empleado: nombre_colaborador,
                     nombre_evaluador: evaluador.nombre + " " + evaluador.primer_apellido + (evaluador.segundo_apellido ? " " + evaluador.segundo_apellido : ""),
                     cedula_empleado: cedula_colaborador,
-                    created_at: toZonedTime(new Date(), "America/Costa_Rica").toISOString()
+                    created_at: aPared(new Date()).toISOString()
                 }
             }
         });

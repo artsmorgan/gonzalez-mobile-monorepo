@@ -28,6 +28,7 @@ import {
     type FlatDocxTemaRow,
 } from "./registroInduccionGeneralTemas";
 import { fitImageExtInsideBox, getImageDimensionsFromBuffer } from "./imageDimensions";
+import { fechaDeTextoPared } from "../zonaHoraria";
 import {
     addMainRow,
     applyConsolidadoReportBanner,
@@ -86,7 +87,7 @@ function normalizeSearchText(s: string): string {
 function parseBoundaryDate(s: string | undefined | null): Date | null {
     if (!s || String(s).trim() === "") return null;
     const t = String(s).trim();
-    const d = new Date(t.includes("T") ? t : t.replace(" ", "T"));
+    const d = fechaDeTextoPared(t);
     return Number.isNaN(d.getTime()) ? null : d;
 }
 
@@ -105,7 +106,7 @@ function fmtDateOnly(v: unknown): string {
     const d = v instanceof Date ? v : new Date(String(v ?? ""));
     if (Number.isNaN(d.getTime())) return "";
     const pad = (n: number) => String(n).padStart(2, "0");
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 }
 
 function fmtDateTime(v: unknown): string {

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../../utils/callDynamicPrisma";
 import { prisma } from "../../../../utils/prismaClient";
-import { toZonedTime } from "date-fns-tz";
+
 import fs from "fs";
 import path from "path";
 import { uploadDynamicFiles } from "../../../../utils/callDynamicFilesApi";
@@ -10,6 +10,8 @@ import { hydratePreexistentRelations, splitIncludeByTableGroup } from "../../../
 import { reportError } from "../../../../utils/reportError";
 
 import { auditUpdateFields } from "../../../../utils/auditFields";
+import { aPared } from "../../../../utils/zonaHoraria";
+import { contratoPorId, empresaPorId } from "../../../../utils/proveedorDatos/estructura";
 export const runtime = "nodejs";
 
 const OPENING_CLOSING_FULL_INCLUDE = {
@@ -247,7 +249,7 @@ export async function PUT(
                         nombre_tabla: "c_apertura_cierre_puesto",
                         registro_id: id,
                         cambios: JSON.stringify(cambiosArr),
-                        created_at: toZonedTime(new Date(), "America/Costa_Rica").toISOString(),
+                        created_at: aPared(new Date()).toISOString(),
                         created_by: createdBy,
                     },
                 },
@@ -277,7 +279,7 @@ export async function PUT(
         const conIdPut = Number(rec?.contrato_id);
         if (Number.isFinite(empIdPut) && empIdPut > 0) {
             try {
-                const emp = await prisma.e_estructura_empresa.findUnique({ where: { id: empIdPut } });
+                const emp = await empresaPorId(empIdPut);
                 empresaNombrePut = emp && typeof emp.nombre === "string" ? String(emp.nombre) : null;
             } catch {
                 empresaNombrePut = null;
@@ -285,7 +287,7 @@ export async function PUT(
         }
         if (Number.isFinite(conIdPut) && conIdPut > 0) {
             try {
-                const con = await prisma.e_estructura_contrato.findUnique({ where: { id: conIdPut } });
+                const con = await contratoPorId(conIdPut);
                 contratoNombrePut = con && typeof con.nombre === "string" ? String(con.nombre) : null;
             } catch {
                 contratoNombrePut = null;
@@ -355,7 +357,7 @@ export async function DELETE(
         const existingObj = existing as any;
         // Registrar cambio de eliminación antes de eliminar
         const createdBy = payload?.id !== undefined && payload?.id !== null ? Number(payload.id) : 0;
-        const createdAt = toZonedTime(new Date(), "America/Costa_Rica");
+        const createdAt = aPared(new Date());
         const fechaValue = existingObj.fecha instanceof Date ? existingObj.fecha.toISOString() : (typeof existingObj.fecha === 'string' ? existingObj.fecha : null);
         await callDynamicPrisma({
             req,

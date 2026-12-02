@@ -1,14 +1,12 @@
+import { hoyEnZona } from "./zonaHoraria";
 /**
  * «Mis puestos»: los puestos a los que pertenece un empleado según sus marcas (`c_marca_dia.puesto_id`) donde es el fijo (`empleadoFijo_id`) o el
  * reemplazo (`empleadoReemplaza_id`) y cuya fecha es la de hoy o posterior. Módulo puro (sin base de datos) para probarlo.
  */
 
-/** Costa Rica no tiene horario de verano: siempre UTC-6. */
-const CR_OFFSET_MS = 6 * 60 * 60 * 1000;
-
 /** Fecha de hoy en Costa Rica como `AAAA-MM-DD`, sin depender de la zona horaria del servidor. */
 export function hoyEnCostaRica(now: Date = new Date()): string {
-    return new Date(now.getTime() - CR_OFFSET_MS).toISOString().slice(0, 10);
+    return hoyEnZona(now);
 }
 
 /** La fecha de hoy (CR) como `Date` a medianoche UTC, que es como se guarda y compara `c_marca_dia.fecha` (columna DATE). */

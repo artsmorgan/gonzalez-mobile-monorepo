@@ -4,6 +4,7 @@ import { callDynamicPrisma } from "../../../../../utils/callDynamicPrisma";
 import { prisma } from "../../../../../utils/prismaClient";
 import { hydratePreexistentRelations, splitIncludeByTableGroup } from "../../../../../utils/hydratePreexistentIncludes";
 import { reportError } from "../../../../../utils/reportError";
+import { empleadoPorId } from "../../../../../utils/proveedorDatos/personas";
 
 const MUTUOS_ACUERDOS_CORPO_INCLUDE = {
   e_estructura_cliente: { select: { nombre: true } },
@@ -25,7 +26,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ corpo_i
 
     const currentEmployeeId = parseInt(String((payload as any)?.id ?? 0), 10) || 0;
     const empleado = currentEmployeeId
-      ? await prisma.c_empleado.findUnique({ where: { id: currentEmployeeId } })
+      ? await empleadoPorId(currentEmployeeId)
       : null;
     const myEjecutivoCuentaId = empleado?.supervisor_id ?? null;
 

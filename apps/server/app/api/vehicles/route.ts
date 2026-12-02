@@ -2,7 +2,7 @@ import { cumplirDesdeRuta } from "../../../utils/actividades/cumplirPorFormulari
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
-import { toZonedTime } from "date-fns-tz";
+
 import { createVehicleImage } from "../../../utils/createVehicleImage";
 import { sendNotificationByRole } from "../../../utils/sendNotification";
 import { callDynamicPrisma } from "../../../utils/callDynamicPrisma";
@@ -11,6 +11,9 @@ import { assertCorpoAllowedForMarca, resolveClienteYPuestoParaAlta, getRegistroV
 import { reportError } from "../../../utils/reportError";
 
 import { auditCreateFields } from "../../../utils/auditFields";
+import { aPared } from "../../../utils/zonaHoraria";
+import { puestoPorId } from "../../../utils/proveedorDatos/estructura";
+import { empleadoPorId } from "../../../utils/proveedorDatos/personas";
 export async function GET(req: NextRequest) {
     try {
         const { valid, expired, payload, message } = await verifyAccessTokenByApi(req);
@@ -64,7 +67,7 @@ export async function GET(req: NextRequest) {
         const vehiculos_return: any[] = [];
         for (const v of vehiculos) {
 
-            const responsable = await prisma.c_empleado.findUnique({ where: { id: v.responsable_id } });
+            const responsable = await empleadoPorId(v.responsable_id);
             if (!responsable) {
                 await reportError(req, "api/vehicles", "GET", 404, "Responsable no encontrado");
                 return NextResponse.json({ status: false, message: "Responsable no encontrado" }, { status: 404 });
@@ -72,7 +75,7 @@ export async function GET(req: NextRequest) {
 
             let puesto_salida: { id: number; nombre: string; codigo: string | null } | null = null;
             if (v.puesto_salida_id) {
-                const puestoSalida = await prisma.e_estructura_puesto.findUnique({ where: { id: v.puesto_salida_id } });
+                const puestoSalida = await puestoPorId(v.puesto_salida_id);
                 if (puestoSalida) {
                     puesto_salida = { id: puestoSalida.id, nombre: puestoSalida.nombre, codigo: puestoSalida.codigo };
                 }
@@ -155,7 +158,7 @@ export async function POST(req: NextRequest) {
                 await reportError(req, "api/vehicles", "POST", 400, "Puesto de salida inválido");
                 return NextResponse.json({ status: false, message: "Puesto de salida inválido" }, { status: 400 });
             }
-            const puestoSalidaBd = await prisma.e_estructura_puesto.findUnique({ where: { id: parsedPuestoSalida } });
+            const puestoSalidaBd = await puestoPorId(parsedPuestoSalida);
             if (!puestoSalidaBd) {
                 await reportError(req, "api/vehicles", "POST", 404, "El puesto de salida no existe");
                 return NextResponse.json({ status: false, message: "El puesto de salida no existe" }, { status: 404 });
@@ -169,7 +172,7 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ status: false, message: "Marca no encontrada" }, { status: 404 });
         }
 
-        const createdAt = toZonedTime(new Date(), "America/Costa_Rica");
+        const createdAt = aPared(new Date());
         const createdBy = payload?.id !== undefined && payload?.id !== null ? Number(payload.id) : 0;
 
         const bodyCorpoParsed =
@@ -301,7 +304,7 @@ export async function POST(req: NextRequest) {
                     );
                 }
             }
-            const empleado = await prisma.c_empleado.findUnique({ where: { id: payload.id } });
+            const empleado = await empleadoPorId(payload.id);
             if (empleado && marcaDia.plaza_id) {
                 const entrada = new_vehicle.hora_entrada;
                 const fecha_entrada = entrada.split("T")[0];

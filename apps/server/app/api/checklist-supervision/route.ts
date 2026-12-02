@@ -4,7 +4,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../utils/callDynamicPrisma";
 import { prisma } from "../../../utils/prismaClient";
-import { toZonedTime } from "date-fns-tz";
 import { uploadDynamicFiles } from "../../../utils/callDynamicFilesApi";
 import { mapChecklistSupervisionPublicRow } from "./mapPublicRow";
 import { processChecklistSupervisionArticulosMantenimiento } from "./articulosMantenimiento";

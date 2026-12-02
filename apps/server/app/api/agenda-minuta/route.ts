@@ -3,11 +3,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../utils/callDynamicPrisma";
 import { prisma } from "../../../utils/prismaClient";
-import { toZonedTime } from "date-fns-tz";
+
 import { sendNotificationByRole } from "../../../utils/sendNotification";
 import { hydratePreexistentRelations, splitIncludeByTableGroup } from "../../../utils/hydratePreexistentIncludes";
 import { saveAgendaMinutaImages, type AgendaMinutaImageInput } from "../../../utils/agendaMinutaImages";
 import { reportError } from "../../../utils/reportError";
+import { aPared } from "../../../utils/zonaHoraria";
+import { puestoPorId, sucursalPorId } from "../../../utils/proveedorDatos/estructura";
 
 const AGENDA_MINUTA_ESTRUCTURA_INCLUDE = {
   e_estructura_cliente: { select: { nombre: true } },
@@ -259,7 +261,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ status: false, message: "Hora fin inválida" }, { status: 400 });
     }
 
-    const createdAt = toZonedTime(new Date(), "America/Costa_Rica");
+    const createdAt = aPared(new Date());
     const { preexistentSpecs } = splitIncludeByTableGroup(AGENDA_MINUTA_ESTRUCTURA_INCLUDE);
     const record = await callDynamicPrisma({
       req,
@@ -326,13 +328,13 @@ export async function POST(req: NextRequest) {
         }
       }
       if (record.corpo_id) {
-        const sucursal = await prisma.e_estructura_sucursal.findUnique({ where: { id: record.corpo_id } });
+        const sucursal = await sucursalPorId(record.corpo_id);
         if (sucursal && sucursal.id) {
           sucursalNombre = sucursal.nombre || "Desconocida";
         }
       }
       if (record.puesto_id) {
-        const puesto = await prisma.e_estructura_puesto.findUnique({ where: { id: record.puesto_id } });
+        const puesto = await puestoPorId(record.puesto_id);
         if (puesto && puesto.id) {
           puestoNombre = (puesto.nombre || "") + " (" + (puesto.codigo || "") + ")";
         }

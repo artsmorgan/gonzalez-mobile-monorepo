@@ -126,3 +126,12 @@ describe("rutas del servidor con permisos de Guardify (regresión de #210)", () 
         assert.match(create, /authorizeReportesOperation\(op, \{\s*empleadoId: auth\.empleadoId,\s*isAdmin: \(\) => isAdminFor\(req, auth\.empleadoId, PERM_REGISTROS_DE_OTROS\),[\s\S]*?hasPermission: \(\) => guardifyAdmin\([^\n]*\),\s*\}\);/);
     });
 });
+
+describe("#212 · escrituras que también salen de la cola sin conexión", () => {
+    it("entrega-puestos, traslado-plaza y evaluation exigen su permiso de pantalla en el servidor", async () => {
+        const { SCREEN_WRITE_ROUTES } = await import("./guardifyPermissions");
+        assert.equal(SCREEN_WRITE_ROUTES["entrega-puestos"], "cambio-de-puesto.entrega-de-puestos");
+        assert.equal(SCREEN_WRITE_ROUTES["traslado-plaza"], "administracion.archivos-de-acciones");
+        assert.equal(SCREEN_WRITE_ROUTES["evaluation"], "supervision.evaluacion-de-personal");
+    });
+});

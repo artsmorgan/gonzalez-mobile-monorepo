@@ -3,6 +3,9 @@ import { verifyAccessTokenByApi } from "../../../../../utils/verifyAccessTokenBy
 import { getActivities } from "../../../../../utils/createActivities";
 import { prisma } from "../../../../../utils/prismaClient";
 import { reportError } from "../../../../../utils/reportError";
+import { aPared } from "../../../../../utils/zonaHoraria";
+import { plazaPorId, puestoPorId } from "../../../../../utils/proveedorDatos/estructura";
+import { empleadoPorId } from "../../../../../utils/proveedorDatos/personas";
 
 export async function GET(req: NextRequest, context: { params: Promise<{ id: string }> }) {
     try {
@@ -33,7 +36,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
             await reportError(req, "api/activities/marca/[id]", "GET", 404, "Puesto no encontrado");
             return NextResponse.json({ status: false, message: "Puesto no encontrado" }, { status: 404 });
         }
-        const puesto = await prisma.e_estructura_puesto.findUnique({ where: { id: marcaDia.puesto_id } });
+        const puesto = await puestoPorId(marcaDia.puesto_id);
         if (!puesto) {
             await reportError(req, "api/activities/marca/[id]", "GET", 404, "Puesto no encontrado");
             return NextResponse.json({ status: false, message: "Puesto no encontrado" }, { status: 404 });
@@ -43,7 +46,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
             await reportError(req, "api/activities/marca/[id]", "GET", 404, "Plaza no encontrada");
             return NextResponse.json({ status: false, message: "Plaza no encontrada" }, { status: 404 });
         }
-        const plaza = await prisma.e_estructura_plazas.findUnique({ where: { id: marcaDia.plaza_id } });
+        const plaza = await plazaPorId(marcaDia.plaza_id);
         if (!plaza) {
             await reportError(req, "api/activities/marca/[id]", "GET", 404, "Plaza no encontrada");
             return NextResponse.json({ status: false, message: "Plaza no encontrada" }, { status: 404 });
@@ -74,7 +77,7 @@ export async function POST(req: NextRequest) {
         const resolvedParams = await context.params;
         const user_id = parseInt(resolvedParams["user-id"]);
 
-        const user = await prisma.c_empleado.findUnique({ where: { id: user_id } });
+        const user = await empleadoPorId(user_id);
         if (!user) {
             return NextResponse.json({ status: false, message: "Usuario no encontrado" }, { status: 200 });
         }
@@ -95,7 +98,7 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ status: false, message: "Equipo no encontrado" }, { status: 200 });
         }
 
-        const newRevisionEquipo = await prisma.e_actividad_corpo_revision_equipo.create({ data: { actividadCorpoEquipo_id: equipo.id, empleado_id: user_id, articulo_id: articulo_id, es_correcto: es_correcto, motivo_incorrecto: motivo_incorrecto, created_at: toZonedTime(new Date(), "America/Costa_Rica"), updated_at: toZonedTime(new Date(), "America/Costa_Rica"), e_actividad_corpo_equipo: { connect: { id: equipo.id } }, e_articulo_corpo_puesto: { connect: { id: articulo_id } } } });
+        const newRevisionEquipo = await prisma.e_actividad_corpo_revision_equipo.create({ data: { actividadCorpoEquipo_id: equipo.id, empleado_id: user_id, articulo_id: articulo_id, es_correcto: es_correcto, motivo_incorrecto: motivo_incorrecto, created_at: aPared(new Date()), updated_at: aPared(new Date()), e_actividad_corpo_equipo: { connect: { id: equipo.id } }, e_articulo_corpo_puesto: { connect: { id: articulo_id } } } });
         */
         return NextResponse.json({ status: true, message: "Revision de equipo creada correctamente" }, { status: 200 });
     } catch (error: unknown) {

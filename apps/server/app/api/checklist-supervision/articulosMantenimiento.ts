@@ -7,6 +7,7 @@ import { prisma } from "../../../utils/prismaClient";
 import { sendNotificationByRole } from "../../../utils/sendNotification";
 import { createReport, updateReport, resolveMarcaModeloSerieFromArticuloEstructura } from "../../../utils/createReporteArticuloMantenimiento";
 import { uploadArticuloMantenimientoFiles } from "../../../utils/uploadArticuloMantenimientoFiles";
+import { puestoPorId, sucursalPorId } from "../../../utils/proveedorDatos/estructura";
 
 export function articuloIncomingTimestamp(articulo: any, fallbackAccion: Date): Date {
   if (articulo?.created_at != null && String(articulo.created_at).trim()) {
@@ -62,7 +63,7 @@ export async function processChecklistSupervisionArticulosMantenimiento(
   let sucursalNombre = "Desconocida";
   let puestoNombre = "Desconocido";
   if (puesto_id) {
-    const puesto = await prisma.e_estructura_puesto.findUnique({ where: { id: puesto_id } });
+    const puesto = await puestoPorId(puesto_id);
     if (puesto) {
       puestoNombre = puesto.nombre + " (" + puesto.codigo + ")";
     }
@@ -73,7 +74,7 @@ export async function processChecklistSupervisionArticulosMantenimiento(
   if (empleado) {
     empNombre = empleado.nombre + " " + empleado.primer_apellido + " " + empleado.segundo_apellido;
   }
-  const sucursal = await prisma.e_estructura_sucursal.findUnique({ where: { id: corpo_id } });
+  const sucursal = await sucursalPorId(corpo_id);
   if (sucursal) {
     sucursalNombre = sucursal.nombre;
   }

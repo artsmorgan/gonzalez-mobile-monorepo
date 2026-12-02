@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../../../utils/verifyAccessTokenByApi";
-import { toZonedTime } from "date-fns-tz";
 import { callDynamicPrisma } from "../../../../../utils/callDynamicPrisma";
 import { prisma } from "../../../../../utils/prismaClient";
+import { empresaPorId } from "../../../../../utils/proveedorDatos/estructura";
 
 
 export async function GET(request: NextRequest, context: { params: Promise<{ id: string }> }) {
@@ -35,7 +35,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
             return NextResponse.json({ status: false, message: "Empresa no encontrada" }, { status: 200 });
         }
 
-        const empresa = await prisma.e_estructura_empresa.findUnique({ where: { id: marcaDia.empresa_id } });
+        const empresa = await empresaPorId(marcaDia.empresa_id);
         if (!empresa) {
             return NextResponse.json({ status: false, message: "Empresa no encontrada" }, { status: 200 });
         }

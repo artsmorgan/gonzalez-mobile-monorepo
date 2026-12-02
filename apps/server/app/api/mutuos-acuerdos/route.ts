@@ -3,7 +3,6 @@ import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../utils/callDynamicPrisma";
 import { prisma } from "../../../utils/prismaClient";
 import { uploadDynamicFiles } from "../../../utils/callDynamicFilesApi";
-import { toZonedTime } from "date-fns-tz";
 import { sendNotificationByEmployee } from "../../../utils/sendNotification";
 import { hydratePreexistentRelations, splitIncludeByTableGroup } from "../../../utils/hydratePreexistentIncludes";
 import { reportError } from "../../../utils/reportError"; import { horaDePared } from "../../../utils/horaAccion";
@@ -14,6 +13,7 @@ import {
   stringifyMarcaIds,
   ymdFromFecha,
 } from "../../../utils/mutuosAcuerdosMarcas";
+import { empleadoPorId } from "../../../utils/proveedorDatos/personas";
 
 const MUTUOS_ACUERDOS_LIST_INCLUDE = {
   e_estructura_cliente: { select: { nombre: true } },
@@ -262,7 +262,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ status: false, message: "Empleado inválido", data: [] }, { status: 400 });
     }
 
-    const empleado = await prisma.c_empleado.findUnique({ where: { id: currentEmployeeId } });
+    const empleado = await empleadoPorId(currentEmployeeId);
     const myEjecutivoCuentaId = empleado?.supervisor_id ?? null;
 
     const where: any = {

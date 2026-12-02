@@ -2,11 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { loadTiposTurnoByActividad, normalizeTiposTurno, replaceTiposTurno } from "../../../../../../utils/actividadTipoTurno";
 import { verifyAccessTokenByApi } from "../../../../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../../../../utils/callDynamicPrisma";
-import { toZonedTime } from "date-fns-tz";
+
 import { reportError } from "../../../../../../utils/reportError";
 
 import { auditCreateFields } from "../../../../../../utils/auditFields";
 import { syncActividadHierarchy } from "../../../../../../utils/syncActividadHierarchy";
+import { aPared } from "../../../../../../utils/zonaHoraria";
 export async function POST(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
     const { valid, expired, payload, message } = await verifyAccessTokenByApi(req);
@@ -126,7 +127,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
               },
             },
           ]),
-          created_at: toZonedTime(new Date(), "America/Costa_Rica").toISOString(),
+          created_at: aPared(new Date()).toISOString(),
           created_by: createdBy,
         },
       },

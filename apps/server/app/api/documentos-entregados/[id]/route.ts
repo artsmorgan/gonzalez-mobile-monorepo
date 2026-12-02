@@ -2,14 +2,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../../utils/callDynamicPrisma";
-import { toZonedTime } from "date-fns-tz";
+
 import { reportError } from "../../../../utils/reportError";
 
 import { auditUpdateFields } from "../../../../utils/auditFields";
+import { aPared } from "../../../../utils/zonaHoraria";
 function parseDateOnly(value: any): Date | null {
   if (!value) return null;
   const s = String(value);
-  const d = s.includes("T") ? new Date(s) : new Date(`${s}T00:00:00`);
+  const d = s.includes("T") ? new Date(s) : new Date(`${s}T00:00:00Z`);
   if (isNaN(d.getTime())) return null;
   return d;
 }
@@ -157,7 +158,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
             nombre_tabla: "e_control_documento_entregado_cliente",
             registro_id: id,
             cambios: JSON.stringify(cambiosArr),
-            created_at: toZonedTime(new Date(), "America/Costa_Rica").toISOString(),
+            created_at: aPared(new Date()).toISOString(),
             created_by: createdBy,
           },
         },
@@ -237,7 +238,7 @@ export async function DELETE(req: NextRequest, context: { params: Promise<{ id: 
 
     // Registrar cambio de eliminación antes de eliminar
     const createdBy = payload?.id !== undefined && payload?.id !== null ? Number(payload.id) : 0;
-    const createdAt = toZonedTime(new Date(), "America/Costa_Rica");
+    const createdAt = aPared(new Date());
     const existingFecha = existing.fecha instanceof Date ? existing.fecha : new Date(existing.fecha);
     await callDynamicPrisma({
       req,

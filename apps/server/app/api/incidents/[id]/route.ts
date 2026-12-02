@@ -10,6 +10,7 @@ import { sendNotificationByRole } from "../../../../utils/sendNotification";
 import { reportError } from "../../../../utils/reportError";
 
 import { auditUpdateFields } from "../../../../utils/auditFields";
+import { clientePorId, sucursalPorId } from "../../../../utils/proveedorDatos/estructura";
 type IncidentFileInput = {
     type: string;
     extension: string;
@@ -170,8 +171,8 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
                 req,
                 data: { action: "GET", table: "n_clasificacion_incidente", operation: "findUnique", where: { id: incident.clasificacion } }
             });
-            const sucursal = await prisma.e_estructura_sucursal.findUnique({ where: { id: incident.corpo_id } });
-            const cliente = await prisma.e_estructura_cliente.findUnique({ where: { id: incident.cliente_id } });
+            const sucursal = await sucursalPorId(incident.corpo_id);
+            const cliente = await clientePorId(incident.cliente_id);
             if (clasificacion && sucursal && cliente) {
                 const fechaSolucion = incident.fecha_solucion instanceof Date ? incident.fecha_solucion.toISOString() : incident.fecha_solucion;
                 const fecha_string = fechaSolucion.split("T")[0];

@@ -9,6 +9,7 @@ import { uploadDynamicFiles } from "../../../utils/callDynamicFilesApi";
 import { getPermitTurnosFromPlanillasRange } from "../../../utils/getPermitTurnosFromPlanillasRange";
 import { parseMarcaIdsArray, ymdFromFecha } from "../../../utils/mutuosAcuerdosMarcas";
 import { reportError } from "../../../utils/reportError";
+import { empleadoPorId } from "../../../utils/proveedorDatos/personas";
 
 const parseIntStrict = (value: unknown): number | null => {
   const n = parseInt(String(value), 10);
@@ -84,7 +85,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ status: false, message: "Empleado inválido", data: [] }, { status: 400 });
     }
 
-    const empleado = await prisma.c_empleado.findUnique({ where: { id: currentEmployeeId } });
+    const empleado = await empleadoPorId(currentEmployeeId);
     const mySupervisorId = parseIntStrict(empleado?.supervisor_id);
 
     // Propias + las que esta persona debe aprobar o rechazar (es su ejecutivo de cuenta). Lo decide el dato, no un parámetro de la app ni el puesto
@@ -219,7 +220,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const empleadoForTurnos = await prisma.c_empleado.findUnique({ where: { id: currentEmployeeId } });
+    const empleadoForTurnos = await empleadoPorId(currentEmployeeId);
     if (!empleadoForTurnos) {
       await reportError(req, "api/permit-request", "POST", 404, "Empleado no encontrado");
       return NextResponse.json({ status: false, message: "Empleado no encontrado" }, { status: 404 });
@@ -657,7 +658,7 @@ export async function POST(req: NextRequest) {
     if (recipients.size > 0) {
       // No bloquear la respuesta por notificaciones; si falla, el registro ya fue creado.
 
-      const empleadoNotify = await prisma.c_empleado.findUnique({ where: { id: currentEmployeeId } });
+      const empleadoNotify = await empleadoPorId(currentEmployeeId);
 
       if (empleadoNotify) {
         const empleados_ejecutivos = await prisma.c_empleado.findMany({ where: { supervisor_id: ejecutivoCuenta } });

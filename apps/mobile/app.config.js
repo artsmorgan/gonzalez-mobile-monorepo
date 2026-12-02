@@ -41,7 +41,7 @@ const APP_VERSION_INFO_LITE = {
   "name": "MonitoreApp",
   "created_at": "2026-12-01T00:00:00Z",
   "title": "Permisos sin cerrar sesión, menú según Guardify, actividades de formulario y cambio de servidor sin perder pendientes",
-  "description": "Un permiso faltante ya no te saca de la sesión, el menú respeta tu rol de Guardify, las actividades pueden ser de un formulario o «Cuando aplica» (con contador por turno), el estado de permisos y mutuos se ve por color, la edición de actividades muestra el día correcto y el cambio de servidor espera a lo que tienes pendiente sin conexión.",
+  "description": "Un permiso faltante ya no te saca de la sesión, el menú respeta tu rol de Guardify, las actividades pueden ser de un formulario o «Cuando aplica» (con contador por turno), el estado de permisos y mutuos se ve por color, la edición de actividades muestra el día correcto, las acciones sin conexión se guardan con la hora correcta y el cambio de servidor espera a lo que tienes pendiente sin conexión.",
   "notas": [
     {
       "title": "Permisos sin cerrar la sesión",
@@ -82,6 +82,14 @@ const APP_VERSION_INFO_LITE = {
     {
       "title": "Edición de actividades",
       "description": "Al editar una actividad, las fechas de inicio y de fin ya se muestran con el día correcto (antes aparecían un día antes). También puedes cambiar el tipo de formulario de la actividad."
+    },
+    {
+      "title": "Hora correcta en acciones sin conexión",
+      "description": "Las acciones que haces antes de que la app haya obtenido la hora del servidor (por ejemplo, un equipo que arranca sin conexión) ahora se guardan con la hora de Costa Rica. Antes podían llegar con 6 horas de adelanto."
+    },
+    {
+      "title": "Rutas y Giras retirado",
+      "description": "Se quitó el botón «Rutas y Giras» de Evaluaciones: esa pantalla no estaba conectada a ninguna función del servidor y no guardaba datos."
     }
   ]
 };
@@ -92,7 +100,7 @@ const APP_VERSION_INFO_PROD = {
   "name": "MonitoreApp",
   "created_at": "2026-12-01T00:00:00Z",
   "title": "Permisos sin cerrar sesión, menú según Guardify, actividades de formulario y cambio de servidor sin perder pendientes",
-  "description": "Un permiso faltante ya no te saca de la sesión, el menú respeta tu rol de Guardify, las actividades pueden ser de un formulario o «Cuando aplica» (con contador por turno), el estado de permisos y mutuos se ve por color, la edición de actividades muestra el día correcto y el cambio de servidor espera a lo que tienes pendiente sin conexión.",
+  "description": "Un permiso faltante ya no te saca de la sesión, el menú respeta tu rol de Guardify, las actividades pueden ser de un formulario o «Cuando aplica» (con contador por turno), el estado de permisos y mutuos se ve por color, la edición de actividades muestra el día correcto, las acciones sin conexión se guardan con la hora correcta y el cambio de servidor espera a lo que tienes pendiente sin conexión.",
   "notas": [
     {
       "title": "Permisos sin cerrar la sesión",
@@ -133,6 +141,14 @@ const APP_VERSION_INFO_PROD = {
     {
       "title": "Edición de actividades",
       "description": "Al editar una actividad, las fechas de inicio y de fin ya se muestran con el día correcto (antes aparecían un día antes). También puedes cambiar el tipo de formulario de la actividad."
+    },
+    {
+      "title": "Hora correcta en acciones sin conexión",
+      "description": "Las acciones que haces antes de que la app haya obtenido la hora del servidor (por ejemplo, un equipo que arranca sin conexión) ahora se guardan con la hora de Costa Rica. Antes podían llegar con 6 horas de adelanto."
+    },
+    {
+      "title": "Rutas y Giras retirado",
+      "description": "Se quitó el botón «Rutas y Giras» de Evaluaciones: esa pantalla no estaba conectada a ninguna función del servidor y no guardaba datos."
     }
   ]
 };

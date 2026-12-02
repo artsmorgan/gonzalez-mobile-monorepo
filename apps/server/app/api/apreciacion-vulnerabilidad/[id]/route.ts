@@ -2,12 +2,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../../utils/callDynamicPrisma";
-import { toZonedTime } from "date-fns-tz";
+
 import { uploadDynamicFiles } from "../../../../utils/callDynamicFilesApi";
 import { prisma } from "../../../../utils/prismaClient";
 import { reportError } from "../../../../utils/reportError";
 
 import { auditUpdateFields } from "../../../../utils/auditFields";
+import { aPared } from "../../../../utils/zonaHoraria";
+import { clientePorId, puestoPorId, sucursalPorId } from "../../../../utils/proveedorDatos/estructura";
 function parseDateTime(value: any): Date | null {
   if (!value) return null;
   const d = new Date(String(value));
@@ -68,21 +70,21 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
 
     // Validar IDs si vienen
     if (cliente_id) {
-      const cliente = await prisma.e_estructura_cliente.findUnique({ where: { id: parseInt(String(cliente_id)) } });
+      const cliente = await clientePorId(parseInt(String(cliente_id)));
       if (!cliente) {
         await reportError(req, "api/apreciacion-vulnerabilidad/[id]", "PUT", 400, "Cliente inválido");
         return NextResponse.json({ status: false, message: "Cliente inválido" }, { status: 400 });
       }
     }
     if (corpo_id) {
-      const corpo = await prisma.e_estructura_sucursal.findUnique({ where: { id: parseInt(String(corpo_id)) } });
+      const corpo = await sucursalPorId(parseInt(String(corpo_id)));
       if (!corpo) {
         await reportError(req, "api/apreciacion-vulnerabilidad/[id]", "PUT", 400, "Corpo inválido");
         return NextResponse.json({ status: false, message: "Corpo inválido" }, { status: 400 });
       }
     }
     if (puesto_id) {
-      const puesto = await prisma.e_estructura_puesto.findUnique({ where: { id: parseInt(String(puesto_id)) } });
+      const puesto = await puestoPorId(parseInt(String(puesto_id)));
       if (!puesto) {
         await reportError(req, "api/apreciacion-vulnerabilidad/[id]", "PUT", 400, "Puesto inválido");
         return NextResponse.json({ status: false, message: "Puesto inválido" }, { status: 400 });
@@ -194,7 +196,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
             nombre_tabla: "c_boleta_apreciacion_vulnerabilidad",
             registro_id: id,
             cambios: JSON.stringify(cambiosArr),
-            created_at: toZonedTime(new Date(), "America/Costa_Rica").toISOString(),
+            created_at: aPared(new Date()).toISOString(),
             created_by: createdBy,
           },
         },
@@ -239,7 +241,7 @@ export async function DELETE(req: NextRequest, context: { params: Promise<{ id: 
     // Registrar cambio de eliminación antes de eliminar
     const existingObj = existing as any;
     const createdBy = payload?.id !== undefined && payload?.id !== null ? Number(payload.id) : 0;
-    const createdAt = toZonedTime(new Date(), "America/Costa_Rica");
+    const createdAt = aPared(new Date());
     await callDynamicPrisma({
       req,
       data: {

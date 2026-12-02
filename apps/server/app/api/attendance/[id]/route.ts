@@ -4,7 +4,7 @@ import { conIdempotencia, readIdempotencyKey } from "../../../../utils/idempoten
 import { dynamicIdempotencyStore } from "../../../../utils/idempotencyDynamicStore";
 import { isAdminFor } from "../../../../utils/isSuperAdminEmpleado";
 import { PERM_REGISTROS_DE_OTROS } from "../../../../utils/guardifyPermissions";
-import { toZonedTime } from "date-fns-tz";
+import { aPared, fechaHoraPared } from "../../../../utils/zonaHoraria"; import { puestoPorId, sucursalPorId } from "../../../../utils/proveedorDatos/estructura"; import { empleadoPorId } from "../../../../utils/proveedorDatos/personas";
 import { callDynamicPrisma } from "../../../../utils/callDynamicPrisma";
 import { prisma } from "../../../../utils/prismaClient";
 import { sendNotificationByRole } from "../../../../utils/sendNotification";
@@ -37,7 +37,7 @@ function buildMarcaDateTime(marca: { fecha: Date; hora_inicio: Date | null }): D
     const horaInicio = marca.hora_inicio ?? new Date("1970-01-01T00:00:00.000Z");
     const fechaIso = new Date(marca.fecha).toISOString().split("T")[0];
     const horaIso = new Date(horaInicio).toISOString().split("T")[1];
-    const dt = new Date(`${fechaIso}T${horaIso}`);
+    const dt = fechaHoraPared(fechaIso, horaIso);
     return Number.isNaN(dt.getTime()) ? null : dt;
 }
 
@@ -61,7 +61,7 @@ async function findPreviousOpenMarcaViaPlanillas(params: {
         buildMarcaCandidata({ id: m.id, fecha: m.fecha, horaInicio: m.hora_inicio, horaFin: m.hora_fin, empleadoReemplazaId: null });
     const candidataActual = candidata(params.currentMarca);
 
-    const refCr = toZonedTime(params.referenceDate, "America/Costa_Rica");
+    const refCr = aPared(params.referenceDate);
     let dateCursor = new Date(`${refCr.toISOString().split("T")[0]}T12:00:00.000Z`);
 
     for (let day = 0; day < 5; day++) {
@@ -171,7 +171,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
                     return NextResponse.json({ status: false, message: "Ya has marcado la entrada" }, { status: 400 });
                 }
 
-                empleado = await prisma.c_empleado.findUnique({ where: { id: payload.id } });
+                empleado = await empleadoPorId(payload.id);
                 if (!empleado) {
                     await reportError(req, "api/attendance/[id]", "PUT", 404, "Empleado no encontrado");
                     return NextResponse.json({ status: false, message: "Empleado no encontrado" }, { status: 404 });
@@ -231,7 +231,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
                 if (marcaDia.hora_inicio) {
                     const fechaIso = new Date(marcaDia.fecha).toISOString().split("T")[0];
                     const horaIso = new Date(marcaDia.hora_inicio).toISOString().split("T")[1];
-                    const momentoEntrada = new Date(`${fechaIso}T${horaIso}`).getTime();
+                    const momentoEntrada = fechaHoraPared(fechaIso, horaIso).getTime();
                     const lateThreshold = momentoEntrada + monitoringPostMinutes * 60 * 1000;
                     if (new Date(horaAccion).getTime() > lateThreshold) {
                         is_late = true;
@@ -279,7 +279,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
                 const marca_hora_entrada = updated.hora_inicio ? new Date(updated.hora_inicio).toISOString().split('T')[1] : "00:00:00";
                 const marca_fecha = updated.fecha ? new Date(updated.fecha).toISOString().split('T')[0] : "1970-01-01";
 
-                const marca_hora_entrada_date = new Date(`${marca_fecha}T${marca_hora_entrada}`);
+                const marca_hora_entrada_date = fechaHoraPared(marca_fecha, marca_hora_entrada);
                 const hora_entrada_digitada = updated.hora_entrada_digitada ? new Date(updated.hora_entrada_digitada) : null;
 
                 await updateOrCreateLoginMarca(req, marcaDia.id, marcaDia.puesto_id ?? 0, payload.sessionId, payload.id, marca_hora_entrada_date, hora_entrada_digitada, cords, null, null, true);
@@ -289,8 +289,8 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
                     return NextResponse.json({ status: false, message: "No se encontró la sucursal" }, { status: 404 });
                 }
 
-                const current_corpo = await prisma.e_estructura_sucursal.findUnique({ where: { id: marcaDia.corpo_id } });
-                const current_puesto = await prisma.e_estructura_puesto.findUnique({ where: { id: marcaDia.puesto_id ?? 0 } });
+                const current_corpo = await sucursalPorId(marcaDia.corpo_id);
+                const current_puesto = await puestoPorId(marcaDia.puesto_id ?? 0);
                 let puesto_name = "Indefinido";
                 if (current_puesto) {
                     puesto_name = current_puesto.nombre;
@@ -324,7 +324,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
                 // (y los de las asignaciones vigentes de Guardify que lo alcanzan), con la fecha de entrega. Nunca bloquea el ingreso.
                 // Interruptor: GUARDIFY_DOCS_DELIVERY=off la apaga (por defecto sigue encendida, como hoy).
                 if (guardifyFeatureOn("GUARDIFY_DOCS_DELIVERY")) try {
-                    const ahoraEntrega = Number.isNaN(horaAccionDate.getTime()) ? toZonedTime(new Date(), "America/Costa_Rica") : horaAccionDate;
+                    const ahoraEntrega = Number.isNaN(horaAccionDate.getTime()) ? aPared(new Date()) : horaAccionDate;
                     // La marca no guarda la división: sale del contrato.
                     const contratoMarca = marcaDia.contrato_id ? await prisma.e_estructura_contrato.findUnique({ where: { id: marcaDia.contrato_id }, select: { division_id: true } }) : null;
                     await entregarDocumentosPendientes(dynDesdeRequest(req), {
@@ -394,7 +394,7 @@ try {
         }
     }
 
-    const empleado = await prisma.c_empleado.findUnique({ where: { id: payload.id } });
+    const empleado = await empleadoPorId(payload.id);
 
     if (empleado && is_early) {
         if (empleado) {
@@ -456,7 +456,7 @@ try {
     const marca_hora_entrada = updated.hora_inicio ? new Date(updated.hora_inicio).toISOString().split('T')[1] : "00:00:00";
     const marca_fecha = updated.fecha ? new Date(updated.fecha).toISOString().split('T')[0] : "1970-01-01";
 
-    const marca_hora_entrada_date = new Date(`${marca_fecha}T${marca_hora_entrada}`);
+    const marca_hora_entrada_date = fechaHoraPared(marca_fecha, marca_hora_entrada);
 
     // Hora de salida teórica del turno. Una marca sin hora de inicio o de fin ya no se rechaza: la salida se registra igual, sin hora teórica.
     let hora_salida_real = null;
@@ -467,15 +467,15 @@ try {
         const marca_hora_salida = marcaDia.hora_fin ? new Date(marcaDia.hora_fin).toISOString().split('T')[1] : "00:00:00";
         const marca_fecha_salida = marcaDia.fecha ? new Date(marcaDia.fecha).toISOString().split('T')[0] : "1970-01-01";
 
-        hora_salida_real = new Date(`${marca_fecha_salida}T${marca_hora_salida}`);
+        hora_salida_real = fechaHoraPared(marca_fecha_salida, marca_hora_salida);
     }
     else {
         let fecha_mas_uno = new Date(marcaDia.fecha);
-        fecha_mas_uno.setDate(fecha_mas_uno.getDate() + 1);
+        fecha_mas_uno.setUTCDate(fecha_mas_uno.getUTCDate() + 1);
 
         const marca_hora_salida = marcaDia.hora_fin ? new Date(marcaDia.hora_fin).toISOString().split('T')[1] : "00:00:00";
         const marca_fecha_salida = fecha_mas_uno ? new Date(fecha_mas_uno).toISOString().split('T')[0] : "1970-01-01";
-        hora_salida_real = new Date(`${marca_fecha_salida}T${marca_hora_salida}`);
+        hora_salida_real = fechaHoraPared(marca_fecha_salida, marca_hora_salida);
     }
     
     await updateOrCreateLoginMarca(req, marcaDia.id, marcaDia.puesto_id ?? 0, payload.sessionId, payload.id, marca_hora_entrada_date, null, cords, hora_salida_real, now, false);

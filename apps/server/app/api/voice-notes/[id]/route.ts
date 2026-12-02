@@ -5,6 +5,7 @@ import { prisma } from "../../../../utils/prismaClient";
 import { reportError } from "../../../../utils/reportError";
 
 import { auditUpdateFields } from "../../../../utils/auditFields";
+import { clientePorId, empresaPorId, puestoPorId, sucursalPorId } from "../../../../utils/proveedorDatos/estructura";
 export async function PATCH(req: NextRequest, context: { params: Promise<{ id: string }> }) {
     try {
         const { valid, expired, payload, message } = await verifyAccessTokenByApi(req);
@@ -79,7 +80,7 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
                         await reportError(req, "api/voice-notes/[id]", "PATCH", 400, "puesto_id inválido en la jerarquía");
                         return NextResponse.json({ status: false, message: "puesto_id inválido en la jerarquía" }, { status: 400 });
                     }
-                    const puestoSel = await prisma.e_estructura_puesto.findUnique({ where: { id: sp } });
+                    const puestoSel = await puestoPorId(sp);
                     if (!puestoSel) {
                         await reportError(req, "api/voice-notes/[id]", "PATCH", 404, "Puesto no encontrado");
                         return NextResponse.json({ status: false, message: "Puesto no encontrado" }, { status: 404 });
@@ -97,7 +98,7 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
                         await reportError(req, "api/voice-notes/[id]", "PATCH", 400, "La marca no tiene puesto asignado");
                         return NextResponse.json({ status: false, message: "La marca no tiene puesto asignado" }, { status: 400 });
                     }
-                    const puesto = await prisma.e_estructura_puesto.findUnique({ where: { id: puestoIdFinal } });
+                    const puesto = await puestoPorId(puestoIdFinal);
                     if (!puesto) {
                         await reportError(req, "api/voice-notes/[id]", "PATCH", 404, "Puesto no encontrado");
                         return NextResponse.json({ status: false, message: "Puesto no encontrado" }, { status: 404 });
@@ -110,17 +111,17 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
                 return NextResponse.json({ status: false, message: "Empresa, cliente o corpo no identificable" }, { status: 500 });
             }
 
-            const empresa = await prisma.e_estructura_empresa.findUnique({ where: { id: empresaId } });
+            const empresa = await empresaPorId(empresaId);
             if (!empresa) {
                 await reportError(req, "api/voice-notes/[id]", "PATCH", 404, "Empresa no encontrada");
                 return NextResponse.json({ status: false, message: "Empresa no encontrada" }, { status: 404 });
             }
-            const cliente = await prisma.e_estructura_cliente.findUnique({ where: { id: clienteId } });
+            const cliente = await clientePorId(clienteId);
             if (!cliente) {
                 await reportError(req, "api/voice-notes/[id]", "PATCH", 404, "Cliente no encontrada");
                 return NextResponse.json({ status: false, message: "Cliente no encontrada" }, { status: 404 });
             }
-            const corpo = await prisma.e_estructura_sucursal.findUnique({ where: { id: corpoId } });
+            const corpo = await sucursalPorId(corpoId);
             if (!corpo) {
                 await reportError(req, "api/voice-notes/[id]", "PATCH", 404, "Corpo no encontrada");
                 return NextResponse.json({ status: false, message: "Corpo no encontrada" }, { status: 404 });

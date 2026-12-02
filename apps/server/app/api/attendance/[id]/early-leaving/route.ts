@@ -3,10 +3,11 @@ import { authorizeSelfOrAdmin, denialBody } from "../../../../../utils/objectAcc
 import { isAdminFor } from "../../../../../utils/isSuperAdminEmpleado";
 import { PERM_REGISTROS_DE_OTROS } from "../../../../../utils/guardifyPermissions";
 import { verifyAccessTokenByApi } from "../../../../../utils/verifyAccessTokenByApi";
-import { toZonedTime } from "date-fns-tz";
+
 import { callDynamicPrisma } from "../../../../../utils/callDynamicPrisma";
 import { prisma } from "../../../../../utils/prismaClient";
 import { reportError } from "../../../../../utils/reportError";
+import { aPared } from "../../../../../utils/zonaHoraria";
 
 export async function GET(req: NextRequest, context: { params: Promise<{ id: string }> }) {
     try {
@@ -43,15 +44,15 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
         }
 
         const endDate = new Date(marcaDia.hora_fin);
-        endDate.setFullYear(marcaDia.fecha.getFullYear(), marcaDia.fecha.getMonth(), marcaDia.hora_inicio > marcaDia.hora_fin ? marcaDia.fecha.getDate() + 1 : marcaDia.fecha.getDate());
+        endDate.setUTCFullYear(marcaDia.fecha.getUTCFullYear(), marcaDia.fecha.getUTCMonth(), marcaDia.hora_inicio > marcaDia.hora_fin ? marcaDia.fecha.getUTCDate() + 1 : marcaDia.fecha.getUTCDate());
 
-        const endingTime_converted = toZonedTime(new Date(parseInt(endTime)), "America/Costa_Rica");
+        const endingTime_converted = aPared(new Date(parseInt(endTime)));
 
         console.log("endDate", endDate);
         console.log("endingTime_converted", endingTime_converted);
 
         //  endingTime_converted no puede ser menor a endDate con 15 minutos menos
-        endDate.setMinutes(endDate.getMinutes() - 15);
+        endDate.setUTCMinutes(endDate.getUTCMinutes() - 15);
         if (endingTime_converted.getTime() < endDate.getTime()) {
             await reportError(req, "api/attendance/[id]/early-leaving", "GET", 500, "Tiempo de finalización es menor a la hora de finalización con 15 minutos menos");
             return NextResponse.json({ status: false, message: "Tiempo de finalización es menor a la hora de finalización con 15 minutos menos" }, { status: 500 });

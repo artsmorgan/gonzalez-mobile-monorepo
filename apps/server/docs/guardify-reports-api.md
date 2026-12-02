@@ -180,6 +180,59 @@ Una fila por **puesto y día** (`fecha`) con las actividades **esperadas** segú
 - **Historial anterior al cambio**: las ejecuciones marcadas antes no traen turno y **no cuentan**; el % de periodos anteriores a la puesta en marcha sale bajo y no es confiable.
 - Requiere la migración `20261201120001_actividad_marca` de dynamic-api **antes** de desplegar el servidor.
 
+### PNC «Ronda omitida o incompleta» (Vigicontrol) — #241
+
+Las rondas **no viven en MonitoreApp**: son de Vigicontrol (la app de rondas de Guardify). MonitoreApp solo registra el PNC cuando Vigicontrol le dice que una ronda no se cumplió; no calcula nada de la programación.
+
+`POST /api/pnc-automatico/rondas` con la llave `x-pnc-key` (`PNC_REVISION_KEY`, la misma de la revisión programada; sin la variable responde 503). Hasta 500 rondas por envío:
+
+```json
+{ "rondas": [ { "ronda_id": 1234, "puesto_id": 40, "estado": "omitida", "programada_para": "2026-12-01T22:00:00", "nombre": "Ronda perimetral", "detalle": "Faltaron 2 de 6 puntos" } ] }
+```
+
+- `estado`: `omitida`, `incompleta` o `fuera_de_frecuencia`. `ronda_id` y `puesto_id` son obligatorios; `programada_para` es la hora de pared de Costa Rica.
+- Crea **un PNC por ronda** (regla `RONDA_OMITIDA`, `origen = Automático`, registro `vigicontrol_ronda` + `ronda_id`). Un segundo envío de la misma ronda no duplica el PNC.
+- Responde `{ status, recibidas, creados, duplicados, invalidos: [{ indice, motivo }], errores }`; una ronda inválida no impide las demás.
+- Es una **propuesta de contrato**: se ajusta cuando Vigicontrol defina cómo entrega las rondas incumplidas. Mostrar las rondas en la bitácora del puesto (#236) también depende de eso: la línea de tiempo `bitacora_puesto` no las trae porque no se guardan en MonitoreApp.
+
+### `frecuencias_supervision` y `puestos_sin_frecuencia` — #235 y #237
+
+- **`frecuencias_supervision`**: una fila por regla de `n_frecuencia_supervision` (contrato, sucursal o puesto). Columnas: `nivel`, `referencia` («código - nombre»), `periodo`, `cantidad`, `tolerancia`, `activo`, `valida` (`No` si el nivel, el periodo o la cantidad están mal cargados: esa regla no se aplica), `puestos_alcanzados` (cuántos puestos activos cubre), `creado` y `modificado`. Es la configuración completa: no filtra por periodo y **no admite alcance** (con un alcance responde `scope_unsupported`).
+- **`puestos_sin_frecuencia`**: los puestos **activos** a los que no les aplica ninguna regla; no salen en el tablero de cumplimiento de supervisiones ni se acusan en el PNC. Columnas: la estructura (`empresa` … `puesto`), `supervisiones_periodo` (checklists del periodo pedido, para detectar puestos supervisados sin regla) y `motivo` («No hay reglas cargadas» o «Ninguna regla le aplica»). Admite alcance.
+- Las reglas se cargan con la carga masiva `frecuencias-supervision` (ver `guardify-actions-api.md`).
+
+### `ejecuciones_sin_turno` — #238
+
+Por actividad y puesto, cuántas ejecuciones **marcadas** en el periodo (por la hora en que se marcaron) traen el turno (`marca_id`) y cuántas no. El % de `cumplimiento_actividades` solo cuenta las que traen turno; este reporte dice cuánto del historial queda fuera. Columnas: `actividad`, `tipo_formulario`, `marcadas`, `con_turno`, `sin_turno`, `porcentaje_con_turno`, `ultima_marcada` y la estructura. Ordenado por `sin_turno`. Admite alcance.
+
+### Simulación del PNC «Supervisión fuera de frecuencia» — #237
+
+`POST /api/pnc-automatico/simulacion-supervision` con la llave `x-pnc-key` (`PNC_REVISION_KEY`; sin la variable responde 503). Cuerpo opcional: `{ "exceso": true | false, "hoy": "AAAA-MM-DD" }`.
+
+Hace la misma revisión del último periodo cerrado que la regla real, **como si estuviera encendida y sin crear nada ni avisar a nadie**, para ver cuántos PNC se registrarían antes de poner `supervision_pnc_activo` en «sí». Responde `{ status, simulacion: true, activoEnConfiguracion, exceso, revisados, creados, duplicados, cumplidos, errores, detalle: [{ puestoId, puesto, motivo, resultado }] }`: `creados` son los PNC **nuevos** que se registrarían y `duplicados` los que ya están abiertos.
+
+### `bitacora_puesto` (línea de tiempo del puesto) — #236
+
+Una fila por **evento** de un puesto en el periodo, unida desde los módulos, en orden cronológico. Base del «Libro del puesto» de Guardify (vista por día y turno y PDF con el formato del libro físico).
+
+Columnas: `fecha` (hora del evento), `tipo_evento`, `persona`, `resumen`, `tabla` y `registro_id` (el enlace al registro: nombre de la tabla del módulo y su id), más la estructura (`empresa` … `puesto`). Filtra por `tipo_evento` para armar la vista por módulo; para «por día y turno» usa `fecha` junto con los eventos «Turno planificado», «Ingreso» y «Salida».
+
+| `tipo_evento` | Fuente |
+|---|---|
+| Turno planificado, Ingreso, Salida, Ausencia, Puesto no cubierto | `c_marca_dia` (los ingresos y salidas salen de la marca, no de `c_login_marca_almuerzo`, para no contar dos veces el mismo hecho) |
+| Novedad | `c_puesto_notas` |
+| Entrega de puesto | `e_registro_entrega_puesto` |
+| Apertura de puesto, Cierre de puesto | `c_apertura_cierre_puesto` |
+| Visitante / Visita de vehículo / Vehículo detenido | `e_registro_personas` / `e_registro_vehiculos` / `c_bitacora_vehiculo_detenido` |
+| Movimiento de llave / Uso de llavero | `e_movimiento_llave` / `e_movimiento_llavero` (el puesto sale de la llave o del llavero) |
+| Incidente | `c_incidente` |
+| Tiempo de alimentación | `c_empleado_almuerzo` |
+| Actividad cumplida | `e_actividades_puesto_plaza` marcadas; si la cumplió un formulario, el resumen trae el formulario y su número |
+
+- Solo el **resumen** de cada módulo: no se exponen firmas, adjuntos ni el contenido completo (se abren con el enlace).
+- **Rondas** (Vigicontrol) no existe todavía. El **folio** y las **firmas de apertura y cierre** del libro físico dependen de la muestra del libro de González y no se calculan aquí.
+- Una fuente que no se pueda leer sale vacía y no tumba el reporte. Hasta 20 000 eventos por fuente en el periodo.
+
 ### `marcas_dia` (`c_marca_dia`, Planillas) — #228
 
 Solo lectura. Una fila por **turno planificado** (no salen los días libres, los de excepción ni las plazas sin titular). El periodo filtra por la fecha del

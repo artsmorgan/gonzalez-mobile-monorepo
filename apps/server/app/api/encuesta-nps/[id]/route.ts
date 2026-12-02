@@ -2,10 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../../utils/callDynamicPrisma";
 import { prisma } from "../../../../utils/prismaClient";
-import { toZonedTime } from "date-fns-tz";
+
 import { reportError } from "../../../../utils/reportError";
 
 import { auditUpdateFields } from "../../../../utils/auditFields";
+import { aPared } from "../../../../utils/zonaHoraria";
+import { clientePorId, empresaPorId, puestoPorId, sucursalPorId } from "../../../../utils/proveedorDatos/estructura";
 function encuestaCambiosEq(a: any, b: any): boolean {
   if (a === b) return true;
   if (a == null && b == null) return true;
@@ -59,7 +61,7 @@ export async function DELETE(
 
     const existingObj = existing as any;
     const createdBy = payload?.id !== undefined && payload?.id !== null ? Number(payload.id) : 0;
-    const createdAt = toZonedTime(new Date(), "America/Costa_Rica");
+    const createdAt = aPared(new Date());
     const fechaVal =
       existingObj.fecha instanceof Date
         ? existingObj.fecha.toISOString()
@@ -227,25 +229,25 @@ export async function PUT(
       contrato_id != null && String(contrato_id).trim() !== "" ? parseInt(String(contrato_id), 10) : 0;
     const contratoIdFinal = Number.isFinite(contratoIdNum) && contratoIdNum > 0 ? contratoIdNum : 0;
 
-    const empresa = await prisma.e_estructura_empresa.findUnique({ where: { id: parseInt(String(empresa_id)) } });
+    const empresa = await empresaPorId(parseInt(String(empresa_id)));
     if (!empresa) {
       await reportError(req, "api/encuesta-nps/[id]", "PUT", 404, "Empresa no encontrada");
       return NextResponse.json({ status: false, message: "Empresa no encontrada" }, { status: 404 });
     }
 
-    const cliente = await prisma.e_estructura_cliente.findUnique({ where: { id: parseInt(String(cliente_id)) } });
+    const cliente = await clientePorId(parseInt(String(cliente_id)));
     if (!cliente) {
       await reportError(req, "api/encuesta-nps/[id]", "PUT", 404, "Cliente no encontrado");
       return NextResponse.json({ status: false, message: "Cliente no encontrado" }, { status: 404 });
     }
 
-    const corpo = await prisma.e_estructura_sucursal.findUnique({ where: { id: parseInt(String(corpo_id)) } });
+    const corpo = await sucursalPorId(parseInt(String(corpo_id)));
     if (!corpo) {
       await reportError(req, "api/encuesta-nps/[id]", "PUT", 404, "Corpo no encontrado");
       return NextResponse.json({ status: false, message: "Corpo no encontrado" }, { status: 404 });
     }
 
-    const puesto_db = await prisma.e_estructura_puesto.findUnique({ where: { id: parseInt(String(puesto_id)) } });
+    const puesto_db = await puestoPorId(parseInt(String(puesto_id)));
     if (!puesto_db) {
       await reportError(req, "api/encuesta-nps/[id]", "PUT", 404, "Puesto no encontrado");
       return NextResponse.json({ status: false, message: "Puesto no encontrado" }, { status: 404 });
@@ -341,7 +343,7 @@ export async function PUT(
             nombre_tabla: "c_encuesta_cliente",
             registro_id: id,
             cambios: JSON.stringify(cambiosArr),
-            created_at: toZonedTime(new Date(), "America/Costa_Rica").toISOString(),
+            created_at: aPared(new Date()).toISOString(),
             created_by: createdBy,
           },
         },
@@ -454,7 +456,7 @@ export async function PATCH(
                 after: valueToStore,
               },
             ]),
-            created_at: toZonedTime(new Date(), "America/Costa_Rica").toISOString(),
+            created_at: aPared(new Date()).toISOString(),
             created_by: createdBy,
           },
         },

@@ -1,3 +1,4 @@
+import { ZONA_HORARIA } from '../utils/zonaHoraria';
 import { apiServer } from '../utils/apiServer';
 import AppHeader from '../components/AppHeader';
 import AppFooter from '../components/AppFooter';
@@ -1433,7 +1434,7 @@ export default function MarcarIngresoSalidaScreen() {
       is_salida_anticipada,
       change_available: change_available,
       next_time: next_time.toISOString(),
-      current_time: toZonedTime(new Date(currentTimeSafe), "America/Costa_Rica").toISOString(),
+      current_time: toZonedTime(new Date(currentTimeSafe), ZONA_HORARIA).toISOString(),
       monitoring_post_minutes: postMinutes,
       marca: marcaWithFlags as AttendanceSuccessResponse['marca'],
     } as AttendanceSuccessResponse;
@@ -2332,7 +2333,7 @@ const getActivities = async (marcaId: number) => {
       return formatDateTimeLine(Number(horaAccion));
     }
     try {
-      return format(toZonedTime(new Date(), 'America/Costa_Rica'), 'dd-MM-yyyy HH:mm');
+      return format(toZonedTime(new Date(), ZONA_HORARIA), 'dd-MM-yyyy HH:mm');
     } catch {
       return '—';
     }

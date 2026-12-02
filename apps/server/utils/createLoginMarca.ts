@@ -1,14 +1,16 @@
 import { callDynamicPrisma } from "./callDynamicPrisma";
 import { NextRequest } from "next/server";
-import { toZonedTime } from "date-fns-tz";
+
 import { prisma } from "./prismaClient";
 import { auditCreateFields } from "./auditFields";
+import { aPared } from "./zonaHoraria";
+import { empleadoPorId } from "./proveedorDatos/personas";
 
 export async function createLoginMarca(req: NextRequest, id: number, now: Date, deviceName: string, sessionId: string, cords: { lat: string | null, lng: string | null }) {
     try {
-        const now = toZonedTime(new Date(), "America/Costa_Rica");
+        const now = aPared(new Date());
 
-        const empleado = await prisma.c_empleado.findUnique({ where: { id: id } });
+        const empleado = await empleadoPorId(id);
         if (!empleado) {
             return { status: false, message: "Empleado no encontrado" };
         }

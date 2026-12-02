@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../utils/callDynamicPrisma";
 import { prisma } from "../../../utils/prismaClient";
-import { toZonedTime } from "date-fns-tz";
+
 import { sendNotificationByRole } from "../../../utils/sendNotification";
 import {
   buildCorporateVehicleCreateFromBitacora,
@@ -14,6 +14,9 @@ import {
 } from "../../../utils/corporateVehiclePayload";
 import { hydrateBitacoraRevisionImagesFromMultipart } from "../../../utils/bitacoraRevisionImages";
 import { reportError } from "../../../utils/reportError";
+import { aPared } from "../../../utils/zonaHoraria";
+import { contratoPorId, puestoPorId, sucursalPorId } from "../../../utils/proveedorDatos/estructura";
+import { empleadoPorId } from "../../../utils/proveedorDatos/personas";
 
 type MultipartBody = { get(name: string): string | { arrayBuffer(): Promise<ArrayBuffer> } | null };
 
@@ -253,7 +256,7 @@ export async function POST(req: NextRequest) {
       }
     }
     if (puestoIdFinal) {
-      const puestoRow = await prisma.e_estructura_puesto.findUnique({ where: { id: puestoIdFinal } });
+      const puestoRow = await puestoPorId(puestoIdFinal);
       const sidP = puestoRow ? Number(puestoRow.sucursal_id ?? 0) : 0;
       if (sidP > 0 && sidP !== Number(sucursalId)) {
         await reportError(req, "api/bitacora-vehiculo-detenido", "POST", 400, "El puesto no pertenece a la sucursal indicada");
@@ -263,13 +266,13 @@ export async function POST(req: NextRequest) {
         );
       }
     }
-    const sucRow = await prisma.e_estructura_sucursal.findUnique({ where: { id: Number(sucursalId) } });
+    const sucRow = await sucursalPorId(Number(sucursalId));
     const contratoFromSucursal = sucRow ? Number(sucRow.contrato_id ?? 0) : 0;
     if (!contratoIdFinal && contratoFromSucursal) {
       contratoIdFinal = contratoFromSucursal;
     }
     if (contratoIdFinal && !divisionIdFinal) {
-      const ctRow = await prisma.e_estructura_contrato.findUnique({ where: { id: contratoIdFinal } });
+      const ctRow = await contratoPorId(contratoIdFinal);
       if (ctRow && ctRow.division_id != null) {
         divisionIdFinal = Number(ctRow.division_id);
       }
@@ -284,7 +287,7 @@ export async function POST(req: NextRequest) {
 
     const activeFlag = isActive === false ? false : true;
 
-    const createdAt = toZonedTime(new Date(), "America/Costa_Rica") as Date;
+    const createdAt = aPared(new Date()) as Date;
     const createdBy = parseInt(String((payload as any)?.id ?? 0)) || 0;
 
     // Si no hay vehiculo_id pero sí se solicitó registrar vehículo: validar placa/tipo del vehículo,
@@ -441,13 +444,13 @@ export async function POST(req: NextRequest) {
     const fechaEntrada = createdAt.toISOString().split("T")[0];
     const horaEntrada = createdAt.toISOString().split("T")[1].split(".")[0];
     if (created.created_by) {
-      const empleado = await prisma.c_empleado.findUnique({ where: { id: created.created_by } });
+      const empleado = await empleadoPorId(created.created_by);
       if (empleado) {
         empNombre = empleado.nombre + " " + empleado.primer_apellido + " " + empleado.segundo_apellido;
       }
     }
     if (sucursalId) {
-      const sucursal = await prisma.e_estructura_sucursal.findUnique({ where: { id: sucursalId } });
+      const sucursal = await sucursalPorId(sucursalId);
       if (sucursal) {
         sucursalNombre = sucursal.nombre;
       }

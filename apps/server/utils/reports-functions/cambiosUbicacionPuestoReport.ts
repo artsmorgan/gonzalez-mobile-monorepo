@@ -14,6 +14,7 @@ import {
     type ConsolidadoBannerMeta,
 } from "./reportConsolidadoBanner";
 import { attachAuditoriaPropia } from "./auditoriaPropia";
+import { fechaDeTextoPared } from "../zonaHoraria";
 
 export type CambiosUbicacionPuestoModuleFilters = ActaEntregaModuleFilters & {
     responsableIds?: number[] | null;
@@ -41,7 +42,7 @@ function parseNaiveDateTime(s: string | undefined | null): Date | null {
         const sec = m[6] != null ? Number(m[6]) : 0;
         return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), sec, 0);
     }
-    const d = new Date(t.includes("T") ? t : t.replace(" ", "T"));
+    const d = fechaDeTextoPared(t);
     return Number.isNaN(d.getTime()) ? null : d;
 }
 

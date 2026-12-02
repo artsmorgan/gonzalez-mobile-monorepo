@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { toZonedTime } from "date-fns-tz";
+
 import { verifyAccessTokenByApi } from "../../../../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../../../../utils/callDynamicPrisma";
 import { reportError } from "../../../../../../utils/reportError";
+import { aPared } from "../../../../../../utils/zonaHoraria";
 
 export async function DELETE(req: NextRequest, context: { params: Promise<{ id: string, "id-nota": string }> }) {
     try {
@@ -67,7 +68,7 @@ export async function DELETE(req: NextRequest, context: { params: Promise<{ id: 
                     nombre_tabla: "c_puesto_notas",
                     registro_id: notaId,
                     cambios: JSON.stringify([{ prop: "__deleted__", before: beforeLimited, after: null }]),
-                    created_at: toZonedTime(new Date(), "America/Costa_Rica").toISOString(),
+                    created_at: aPared(new Date()).toISOString(),
                     created_by: createdBy,
                 },
                 returning: false

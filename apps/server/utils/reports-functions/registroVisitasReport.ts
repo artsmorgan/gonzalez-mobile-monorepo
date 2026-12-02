@@ -18,6 +18,7 @@ import {
     type ConsolidadoBannerMeta,
 } from "./reportConsolidadoBanner";
 import { attachAuditoriaPropia } from "./auditoriaPropia";
+import { fechaDeTextoPared } from "../zonaHoraria";
 
 const REGISTRO_VISITAS_INCLUDE = {
     e_activo_visitante: { include: { n_tipo_activo_visitas: { select: { nombre: true } } } },
@@ -109,7 +110,7 @@ export function parseNaiveDateTime(s: string | undefined | null): Date | null {
         const sec = m[6] != null ? Number(m[6]) : 0;
         return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), sec, 0);
     }
-    const d = new Date(t.includes("T") ? t : t.replace(" ", "T"));
+    const d = fechaDeTextoPared(t);
     return Number.isNaN(d.getTime()) ? null : d;
 }
 
@@ -125,7 +126,7 @@ function toDateValue(v: unknown): Date | null {
         if (naive) return naive;
         const t = v.trim();
         if (!t) return null;
-        const d = new Date(t.includes("T") ? t : t.replace(" ", "T"));
+        const d = fechaDeTextoPared(t);
         return Number.isNaN(d.getTime()) ? null : d;
     }
     if (typeof v === "object") {
@@ -157,7 +158,7 @@ function formatDt(v: unknown): string {
     const d = toDateValue(v);
     if (!d) return "";
     const pad = (n: number) => String(n).padStart(2, "0");
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
 }
 
 /** Parte horaria `HH:mm:ss` desde el mismo origen que `formatDt`. */

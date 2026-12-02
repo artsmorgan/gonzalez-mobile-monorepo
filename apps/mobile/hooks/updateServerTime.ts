@@ -1,3 +1,4 @@
+import { ahoraParedMs } from '../utils/zonaHoraria';
 import { apiServer } from '../utils/apiServer';
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Network from 'expo-network';
@@ -9,17 +10,17 @@ export const SERVER_TIME_UPDATED_EVENT = 'serverTimeUpdated';
 export async function readExtrapolatedServerTimeMs(): Promise<number> {
   try {
     const server_time = await AsyncStorage.getItem('server_time');
-    if (!server_time) return Date.now();
+    if (!server_time) return ahoraParedMs();
     const server_time_obj = JSON.parse(server_time);
     const serverMs = parseInt(String(server_time_obj.server_time), 10);
     const localMs = parseInt(String(server_time_obj.local_time), 10);
-    if (!Number.isFinite(serverMs)) return Date.now();
+    if (!Number.isFinite(serverMs)) return ahoraParedMs();
     if (!Number.isFinite(localMs)) return serverMs;
     const now = Date.now();
     const diff = Math.abs(now - localMs);
     return now >= localMs ? serverMs + diff : serverMs - diff;
   } catch {
-    return Date.now();
+    return ahoraParedMs();
   }
 }
 
@@ -58,7 +59,8 @@ function emitServerTimeUpdated(): void {
       const data = await response.json();
 
       if (data.status) {
-        const time_to_store = { server_time: String(data.current_time), local_time: String(new Date().getTime()) };
+        // `current_time` es la hora de pared del servidor; `epoch` y `desfase_ms` (servidores nuevos) se guardan para quien necesite el instante real.
+        const time_to_store = { server_time: String(data.current_time), local_time: String(new Date().getTime()), ...(data.epoch != null ? { epoch: String(data.epoch), desfase_ms: String(data.desfase_ms ?? '') } : {}) };
         await AsyncStorage.setItem('server_time', JSON.stringify(time_to_store));
         emitServerTimeUpdated();
       } else {
@@ -71,7 +73,8 @@ function emitServerTimeUpdated(): void {
   };
 
   export async function setDisconnectedTime() {
-    let default_server_time = JSON.stringify({ server_time: String(new Date().getTime()), local_time: String(new Date().getTime()) });
+    // Sin hora guardada del servidor se empieza con la hora de PARED del equipo (no el instante real, que va 6 horas adelante).
+    let default_server_time = JSON.stringify({ server_time: String(ahoraParedMs()), local_time: String(new Date().getTime()) });
     try {
       let server_time = await AsyncStorage.getItem('server_time');
       if (!server_time) {

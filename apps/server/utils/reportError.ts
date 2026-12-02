@@ -1,9 +1,10 @@
 import { callDynamicPrisma } from "./callDynamicPrisma";
 import { isInternalRequest } from "./internalRequests";
 import { NextRequest } from "next/server";
-import { toZonedTime } from "date-fns-tz";
+
 import { verifyAccessTokenByApi } from '../utils/verifyAccessTokenByApi';
 import { buildErrorLogRow, redactSecrets } from "./errorLogRow";
+import { aPared } from "./zonaHoraria";
 
 /**
  * Registra un error en `error_logs`. Nunca lanza: un fallo al registrar no debe tapar el error original ni romper la respuesta.
@@ -29,10 +30,7 @@ export async function reportError(
             }
         }
 
-        let now = toZonedTime(new Date(), "America/Costa_Rica");
-        if (process.env.NODE_ENV === "development") {
-            now = toZonedTime(new Date(now.getTime() - 6 * 60 * 60 * 1000), "America/Costa_Rica");
-        }
+        let now = aPared(new Date());
 
         await callDynamicPrisma({
             req,

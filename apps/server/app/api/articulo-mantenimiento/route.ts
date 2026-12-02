@@ -2,10 +2,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../utils/callDynamicPrisma";
-import { toZonedTime } from "date-fns-tz";
+
 import { reportError } from "../../../utils/reportError";
 
 import { auditCreateFields, auditUpdateFields } from "../../../utils/auditFields";
+import { aPared } from "../../../utils/zonaHoraria";
+import { horaDePared } from "../../../utils/horaAccion";
 export async function POST(req: NextRequest) {
   try {
     const { valid, expired, message, payload } = await verifyAccessTokenByApi(req);
@@ -69,7 +71,7 @@ export async function POST(req: NextRequest) {
         await reportError(req, "api/articulo-mantenimiento", "POST", 400, "hora_accion inválida");
         return NextResponse.json({ status: false, message: "hora_accion inválida" }, { status: 400 });
       }
-      actionTime = parsed;
+      actionTime = horaDePared(parsed); // hora de pared (ver `horaDePared`)
     }
 
     // Obtener último mantenimiento para este artículo (igual que en checklist-supervision)
@@ -96,8 +98,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const baseNow = actionTime ?? new Date();
-    const now = toZonedTime(baseNow, "America/Costa_Rica");
+    const now = actionTime ?? aPared(new Date());
 
     const buildFullUpdateData = (base: any, overrides?: { estado?: string; fecha_solucion?: any }) => {
       const data: any = {

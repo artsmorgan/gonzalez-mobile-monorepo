@@ -5,6 +5,7 @@ import fs from "fs/promises";
 import path from "path";
 import { normalizeActaEntregaFilters, type ActaEntregaModuleFilters } from "./actaEntregaProductos";
 import { fitImageExtInsideBox, getImageDimensionsFromBuffer, getImageDimensionsFromFile } from "./imageDimensions";
+import { fechaDeTextoPared } from "../zonaHoraria";
 import {
     addMainRow,
     applyConsolidadoReportBanner,
@@ -52,7 +53,7 @@ function parseParticipanteNombres(v: unknown): string[] {
 function parseBoundaryDate(s: string | undefined | null): Date | null {
     if (!s || String(s).trim() === "") return null;
     const t = String(s).trim();
-    const d = new Date(t.includes("T") ? t : t.replace(" ", "T"));
+    const d = fechaDeTextoPared(t);
     return Number.isNaN(d.getTime()) ? null : d;
 }
 

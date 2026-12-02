@@ -1,7 +1,7 @@
 import { cumplirActividadesPorFormulario } from "../../../utils/actividades/cumplirPorFormulario";
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
-import { toZonedTime, format } from "date-fns-tz";
+import { format } from "date-fns-tz";
 import { callDynamicPrisma } from "../../../utils/callDynamicPrisma";
 import { prisma } from "../../../utils/prismaClient";
 import { sendNotificationByRole } from "../../../utils/sendNotification";
@@ -13,6 +13,7 @@ import { v4 as uuidv4 } from "uuid";
 import axios from "axios";
 import dotenv from "dotenv";
 import { resolvePuestoHierarchy } from "../../../utils/resolvePuestoHierarchy";
+import { aPared, fechaHoraPared } from "../../../utils/zonaHoraria";
 dotenv.config();
 
 export const runtime = "nodejs";
@@ -55,12 +56,12 @@ function parseTimeValue(timeValue: any): Date | null {
     if (timeStr.includes("T")) {
         const timePart = timeStr.split("T")[1]?.split(".")[0] || timeStr.split("T")[1]?.split("Z")[0];
         if (timePart) {
-            return new Date(`1970-01-01T${timePart}`);
+            return new Date(`1970-01-01T${timePart.replace(/Z$/, "")}Z`);
         }
     }
     // Si es solo tiempo (HH:MM:SS o HH:MM)
     if (timeStr.match(/^\d{1,2}:\d{2}(:\d{2})?$/)) {
-        return new Date(`1970-01-01T${timeStr}`);
+        return new Date(`1970-01-01T${timeStr}Z`);
     }
     // Intentar parsear como fecha completa
     const parsed = new Date(timeStr);
@@ -352,17 +353,17 @@ export async function GET(req: NextRequest) {
         const marcaAnteriorHoraFin = parseTimeValue(marcaAnterior.hora_fin);
 
         const dateInicioString = marcaAnteriorFecha.toISOString().split("T")[0];
-        const timeInicioString = marcaAnteriorHoraInicio ? marcaAnteriorHoraInicio.toTimeString().slice(0, 8) : "00:00:00";
+        const timeInicioString = marcaAnteriorHoraInicio ? marcaAnteriorHoraInicio.toISOString().slice(11, 19) : "00:00:00";
 
         const dateFinString = marcaAnteriorFecha.toISOString().split("T")[0];
-        const timeFinString = marcaAnteriorHoraFin ? marcaAnteriorHoraFin.toTimeString().slice(0, 8) : "23:59:59";
+        const timeFinString = marcaAnteriorHoraFin ? marcaAnteriorHoraFin.toISOString().slice(11, 19) : "23:59:59";
 
-        const fechaHoraInicio = new Date(`${dateInicioString}T${timeInicioString}`);
+        const fechaHoraInicio = fechaHoraPared(dateInicioString, timeInicioString);
         if (isNaN(fechaHoraInicio.getTime())) {
             await reportError(req, "api/entrega-puestos", "GET", 400, "Fecha/hora de inicio inválida");
             return NextResponse.json({ status: false, message: "Fecha/hora de inicio inválida" }, { status: 400 });
         }
-        let fechaHoraFin = new Date(`${dateFinString}T${timeFinString}`);
+        let fechaHoraFin = fechaHoraPared(dateFinString, timeFinString);
         if (isNaN(fechaHoraFin.getTime())) {
             await reportError(req, "api/entrega-puestos", "GET", 400, "Fecha/hora de fin inválida");
             return NextResponse.json({ status: false, message: "Fecha/hora de fin inválida" }, { status: 400 });
@@ -371,7 +372,7 @@ export async function GET(req: NextRequest) {
         if (fechaHoraInicio < fechaHoraFin) { // Si hora_inicio es menor a hora_fin, entonces la fecha de fin es el día siguiente
             const newDateFinString = marcaAnteriorFecha.toISOString().split("T")[0].split("-");
             newDateFinString[2] = (Number(newDateFinString[2]) + 1).toString().padStart(2, '0');
-            fechaHoraFin = new Date(`${newDateFinString[0]}-${newDateFinString[1]}-${newDateFinString[2]}T${timeFinString}`);
+            fechaHoraFin = fechaHoraPared(`${newDateFinString[0]}-${newDateFinString[1]}-${newDateFinString[2]}`, timeFinString);
         }
 
         const notas_return: { id: number, titulo: string, description: string, categoria: string | null, empleado: string, updated_at: Date }[] = [];
@@ -821,17 +822,17 @@ export async function POST(req: NextRequest) {
                 const marcaHoraFin = parseTimeValue(marca.hora_fin);
 
                 const dateInicioString = marcaFecha.toISOString().split("T")[0];
-                const timeInicioString = marcaHoraInicio ? marcaHoraInicio.toTimeString().slice(0, 8) : "00:00:00";
+                const timeInicioString = marcaHoraInicio ? marcaHoraInicio.toISOString().slice(11, 19) : "00:00:00";
 
                 const dateFinString = marcaFecha.toISOString().split("T")[0];
-                const timeFinString = marcaHoraFin ? marcaHoraFin.toTimeString().slice(0, 8) : "23:59:59";
+                const timeFinString = marcaHoraFin ? marcaHoraFin.toISOString().slice(11, 19) : "23:59:59";
 
-                const marcaFechaHoraInicio = new Date(`${dateInicioString}T${timeInicioString}`);
+                const marcaFechaHoraInicio = fechaHoraPared(dateInicioString, timeInicioString);
                 if (isNaN(marcaFechaHoraInicio.getTime())) {
                     await reportError(req, "api/entrega-puestos", "POST", 400, "Fecha/hora de inicio inválida");
                     return NextResponse.json({ status: false, message: "Fecha/hora de inicio inválida" }, { status: 400 });
                 }
-                let marcaFechaHoraFin = new Date(`${dateFinString}T${timeFinString}`);
+                let marcaFechaHoraFin = fechaHoraPared(dateFinString, timeFinString);
                 if (isNaN(marcaFechaHoraFin.getTime())) {
                     await reportError(req, "api/entrega-puestos", "POST", 400, "Fecha/hora de fin inválida");
                     return NextResponse.json({ status: false, message: "Fecha/hora de fin inválida" }, { status: 400 });
@@ -840,7 +841,7 @@ export async function POST(req: NextRequest) {
                 if (marcaFechaHoraInicio < marcaFechaHoraFin) { // Si hora_inicio es menor a hora_fin, entonces la fecha de fin es el día siguiente
                     const newDateFinString = marcaFecha.toISOString().split("T")[0].split("-");
                     newDateFinString[2] = (Number(newDateFinString[2]) + 1).toString().padStart(2, '0');
-                    marcaFechaHoraFin = new Date(`${newDateFinString[0]}-${newDateFinString[1]}-${newDateFinString[2]}T${timeFinString}`);
+                    marcaFechaHoraFin = fechaHoraPared(`${newDateFinString[0]}-${newDateFinString[1]}-${newDateFinString[2]}`, timeFinString);
                 }
 
                 const entregaPuestos = await callDynamicPrisma({
@@ -863,10 +864,7 @@ export async function POST(req: NextRequest) {
             }
         }
 
-        let now = toZonedTime(new Date(), "America/Costa_Rica").getTime();
-        if (process.env.NODE_ENV === "development") {
-            now = toZonedTime(new Date(now - 6 * 60 * 60 * 1000), "America/Costa_Rica").getTime();
-        }
+        let now = aPared(new Date()).getTime();
 
         const fechaEntradaRecibeParsed = parseDateValue(fecha_entrada_recibe);
         const fechaSalidaRecibeParsed = parseDateValue(fecha_salida_recibe);

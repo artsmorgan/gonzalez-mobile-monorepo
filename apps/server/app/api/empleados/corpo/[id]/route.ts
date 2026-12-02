@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../../../utils/callDynamicPrisma";
-import { toZonedTime } from "date-fns-tz";
 import { prisma } from "../../../../../utils/prismaClient";
 import { reportError } from "../../../../../utils/reportError";
+import { empleadoPorId } from "../../../../../utils/proveedorDatos/personas";
 
 export async function GET(req: NextRequest, context: { params: Promise<{ id: string }> }) {
     try {
@@ -27,7 +27,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
                 const empleados_plazas = await prisma.c_empleado_plaza.findMany({ where: { plaza_id: plaza.id } });
                 for (const emp_pl of empleados_plazas) {
                     if (emp_pl.empleado_id) {
-                        const empleado = await prisma.c_empleado.findUnique({ where: { id: emp_pl.empleado_id } }); 
+                        const empleado = await empleadoPorId(emp_pl.empleado_id); 
                         if (empleado) {
                             if (empleado.fecha_contratacion == null) continue;
                             if (empleado.estado == "BA") continue;

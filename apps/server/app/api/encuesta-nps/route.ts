@@ -1,7 +1,7 @@
 import { cumplirDesdeRuta } from "../../../utils/actividades/cumplirPorFormulario";
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
-import { toZonedTime, format } from "date-fns-tz";
+import { format } from "date-fns-tz";
 import { transporter } from '../../../transporter';
 
 import { callDynamicPrisma } from "../../../utils/callDynamicPrisma";
@@ -9,6 +9,9 @@ import { prisma } from "../../../utils/prismaClient";
 import { sendNotificationByRole } from "../../../utils/sendNotification";
 import { hydratePreexistentRelations, splitIncludeByTableGroup } from "../../../utils/hydratePreexistentIncludes";
 import { reportError } from "../../../utils/reportError";
+import { aPared } from "../../../utils/zonaHoraria";
+import { clientePorId, empresaPorId, puestoPorId, sucursalPorId } from "../../../utils/proveedorDatos/estructura";
+import { empleadoPorId } from "../../../utils/proveedorDatos/personas";
 
 const ENCUESTA_NPS_ESTRUCTURA_INCLUDE = {
   e_estructura_empresa: { select: { id: true, nombre: true } },
@@ -175,7 +178,7 @@ export async function GET(req: NextRequest) {
             let nombre_firma = "No disponible";
             if (encuestaObj.firma_responsable) {
                 const id_firma = atob(encuestaObj.firma_responsable).split(":")[1];
-                const firma = await prisma.c_empleado.findUnique({ where: { id: parseInt(id_firma) } });
+                const firma = await empleadoPorId(parseInt(id_firma));
                 if (firma) {
                     const firmaObj = firma as any;
                     nombre_firma = (firmaObj.nombre || "") + " " + (firmaObj.primer_apellido || "") + " " + (firmaObj.segundo_apellido || "");
@@ -307,31 +310,31 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ status: false, message: "Empleado no encontrado" }, { status: 404 });
         }
 
-        const empleado = await prisma.c_empleado.findUnique({ where: { id: marcaObj.empleadoFijo_id } });
+        const empleado = await empleadoPorId(marcaObj.empleadoFijo_id);
         if (!empleado) {
             await reportError(req, "api/encuesta-nps", "POST", 404, "Empleado no encontrado");
             return NextResponse.json({ status: false, message: "Empleado no encontrado" }, { status: 404 });
         }
 
-        const empresa = await prisma.e_estructura_empresa.findUnique({ where: { id: parseInt(String(empresa_id)) } });
+        const empresa = await empresaPorId(parseInt(String(empresa_id)));
         if (!empresa) {
             await reportError(req, "api/encuesta-nps", "POST", 404, "Empresa no encontrada");
             return NextResponse.json({ status: false, message: "Empresa no encontrada" }, { status: 404 });
         }
 
-        const cliente = await prisma.e_estructura_cliente.findUnique({ where: { id: parseInt(String(cliente_id)) } });
+        const cliente = await clientePorId(parseInt(String(cliente_id)));
         if (!cliente) {
             await reportError(req, "api/encuesta-nps", "POST", 404, "Cliente no encontrado");
             return NextResponse.json({ status: false, message: "Cliente no encontrado" }, { status: 404 });
         }
 
-        const corpo = await prisma.e_estructura_sucursal.findUnique({ where: { id: parseInt(String(corpo_id)) } });
+        const corpo = await sucursalPorId(parseInt(String(corpo_id)));
         if (!corpo) {
             await reportError(req, "api/encuesta-nps", "POST", 404, "Corpo no encontrado");
             return NextResponse.json({ status: false, message: "Corpo no encontrado" }, { status: 404 });
         }
 
-        const puesto_db = await prisma.e_estructura_puesto.findUnique({ where: { id: parseInt(String(puesto_id)) } });
+        const puesto_db = await puestoPorId(parseInt(String(puesto_id)));
         if (!puesto_db) {
             await reportError(req, "api/encuesta-nps", "POST", 404, "Puesto no encontrado");
             return NextResponse.json({ status: false, message: "Puesto no encontrado" }, { status: 404 });
@@ -343,7 +346,7 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ status: false, message: "Division no encontrada" }, { status: 404 });
         }
 
-        const responsable = await prisma.c_empleado.findUnique({ where: { id: marcaObj.empleadoFijo_id } });
+        const responsable = await empleadoPorId(marcaObj.empleadoFijo_id);
         if (!responsable) {
             await reportError(req, "api/encuesta-nps", "POST", 404, "Responsable no encontrada");
             return NextResponse.json({ status: false, message: "Responsable no encontrada" }, { status: 404 });
@@ -357,7 +360,7 @@ export async function POST(req: NextRequest) {
         const responsableObj = responsable as any;
 
         const fechaDate = fecha instanceof Date ? fecha : new Date(fecha);
-        const createdAtStamp = toZonedTime(new Date(), "America/Costa_Rica");
+        const createdAtStamp = aPared(new Date());
         const encuesta = await callDynamicPrisma({
             req,
             data: {
