@@ -2,20 +2,25 @@ import { ocurreEnDia } from "../actividadFrecuencia";
 import { actividadAplicaAlTurno, loadTiposTurnoFromDb } from "../actividadTipoTurno";
 import { esCuandoAplica } from "../frecuenciaCuandoAplica";
 import { loadPuestoHierarchy, matchesScope, type Hierarchy, type ScopeItem } from "../guardifyReports/scope";
+import { marcaSinDatos } from "../marcasDelDia";
 import { marcasDelDia, type MarcaDia } from "../proveedorDatos/marcas";
 
 /**
- * Cumplimiento de actividades según su frecuencia (#238). Una fila por PUESTO y DÍA.
- *  - Esperadas: por cada turno (marca de `c_marca_dia`) del puesto ese día, las actividades del puesto cuya frecuencia ocurre ese día y que aplican al tipo
- *    de turno. «Cuando aplica» no tiene esperado y no cuenta. Se excluyen los turnos de día de excepción y los de ausencia con motivo (supuestos a confirmar
- *    con el cliente: no se espera nada de un turno que no se trabaja).
- *  - Realizadas: ejecuciones marcadas con `marca_id` de ese turno (una por actividad y turno). Las marcadas antes de que existiera `marca_id` no se pueden
- *    atribuir a un turno y no cuentan: el historial anterior al cambio no es confiable.
+ * Cumplimiento de actividades según su frecuencia (#238). Una fila por PLAZA y DÍA (decisión del cliente; una marca sin plaza se agrupa por puesto).
+ *  - Esperadas: por cada turno (marca de `c_marca_dia`) de la plaza ese día, las actividades del puesto cuya frecuencia ocurre ese día y que aplican al tipo
+ *    de turno. «Cuando aplica» no tiene esperado y no cuenta. Solo cuentan los turnos en los que el empleado puede marcar Ingreso y Salida (decisión del
+ *    cliente): se excluyen los días libres (tipo «L» o marca sin datos), los de día de excepción y los de ausencia con motivo.
+ *  - Realizadas: ejecuciones marcadas con `marca_id` de ese turno (una por actividad y turno), a mano o al llenar un formulario: cuentan igual (decisión del
+ *    cliente). Las marcadas antes de que existiera `marca_id` no se pueden atribuir a un turno y no cuentan.
+ *  - Desde cuándo: el % se calcula a partir de la fecha del despliegue (decisión del cliente): `desdeVigencia`, que el reporte toma de la variable de entorno
+ *    `CUMPLIMIENTO_ACTIVIDADES_DESDE` (AAAA-MM-DD) o, si no está, del día de la primera ejecución guardada con turno. Antes de esa fecha no hay filas.
  */
 
 type Db = { [table: string]: { findMany: (args?: any) => Promise<any[]> } };
 
 export type FilaActividades = {
+    /** Plaza del turno (0 si la marca no trae plaza: se agrupa por puesto). */
+    plazaId: number;
     puestoId: number;
     dia: string;
     hier: Hierarchy;
@@ -28,9 +33,16 @@ export type FilaActividades = {
 
 const ymd = (v: unknown): string => (v instanceof Date ? v.toISOString() : String(v ?? "")).slice(0, 10);
 
-/** Un turno que no se trabaja (día de excepción o ausencia con motivo) no espera actividades. */
-export function turnoSeTrabaja(m: Pick<MarcaDia, "is_dia_excepcion" | "motivo_ausente">): boolean {
-    return !m.is_dia_excepcion && !String(m.motivo_ausente ?? "").trim();
+/**
+ * Un turno espera actividades solo si el empleado puede marcar Ingreso y Salida: no es día libre (tipo «L» o marca sin tipo, hora de inicio ni de fin), ni
+ * día de excepción, ni ausencia con motivo.
+ */
+export function turnoSeTrabaja(m: Pick<MarcaDia, "is_dia_excepcion" | "motivo_ausente"> & Partial<Pick<MarcaDia, "tipo_turno" | "hora_inicio" | "hora_fin">>): boolean {
+    if (m.is_dia_excepcion || String(m.motivo_ausente ?? "").trim()) return false;
+    if (String(m.tipo_turno ?? "").trim().toUpperCase() === "L") return false;
+    // Una marca sin datos es un día libre. Si el llamador no manda ninguno de estos campos, solo se aplican las reglas de arriba.
+    const traeCampos = "tipo_turno" in m || "hora_inicio" in m || "hora_fin" in m;
+    return !(traeCampos && marcaSinDatos(m));
 }
 
 export type ActividadDePuesto = {
@@ -66,20 +78,24 @@ export function armarFilas(p: {
     tiposPorActividad: Map<number, string[]>;
     realizadasPorMarca: Map<number, Set<number>>;
     hoy: string;
+    /** Primer día que cuenta (`AAAA-MM-DD`); los anteriores no generan filas. `null`: sin tope. */
+    desdeVigencia?: string | null;
 }): FilaActividades[] {
     const porClave = new Map<string, FilaActividades>();
     for (const m of p.marcas) {
         const puestoId = Number(m.puesto_id);
         const dia = ymd(m.fecha);
         if (!puestoId || !/^\d{4}-\d{2}-\d{2}$/.test(dia) || !turnoSeTrabaja(m)) continue;
+        if (p.desdeVigencia && dia < p.desdeVigencia) continue;
+        const plazaId = Number(m.plaza_id) || 0;
         const h = p.hier.get(puestoId) ?? { puesto: puestoId };
         if (p.scope && !matchesScope(h, p.scope)) continue;
         const esperadas = esperadasDeTurno(p.actividadesPorPuesto.get(puestoId) ?? [], p.tiposPorActividad, m, dia);
         if (!esperadas.length) continue;
         const hechas = p.realizadasPorMarca.get(Number(m.id)) ?? new Set<number>();
         const realizadas = esperadas.filter((a) => hechas.has(a.actividadPuestoId)).length;
-        const clave = `${puestoId}|${dia}`;
-        const f: FilaActividades = porClave.get(clave) ?? { puestoId, dia, hier: h, turnos: 0, esperadas: 0, realizadas: 0, cumplidas: 0, estado: "Sin ejecutar" };
+        const clave = `${plazaId || `p${puestoId}`}|${dia}`;
+        const f: FilaActividades = porClave.get(clave) ?? { plazaId, puestoId, dia, hier: h, turnos: 0, esperadas: 0, realizadas: 0, cumplidas: 0, estado: "Sin ejecutar" };
         f.turnos += 1;
         f.esperadas += esperadas.length;
         f.realizadas += realizadas;
@@ -89,15 +105,29 @@ export function armarFilas(p: {
     for (const f of porClave.values()) {
         f.estado = f.dia >= p.hoy ? "En curso" : f.realizadas >= f.esperadas ? "Cumplido" : f.realizadas > 0 ? "Parcial" : "Sin ejecutar";
     }
-    return [...porClave.values()].sort((a, b) => a.dia.localeCompare(b.dia) || a.puestoId - b.puestoId);
+    return [...porClave.values()].sort((a, b) => a.dia.localeCompare(b.dia) || a.puestoId - b.puestoId || a.plazaId - b.plazaId);
+}
+
+/**
+ * Primer día que cuenta para el %: la variable de entorno `CUMPLIMIENTO_ACTIVIDADES_DESDE` (AAAA-MM-DD) si es válida; si no, el día de la primera
+ * ejecución guardada con turno (`marca_id`), que es cuando empezó a poder atribuirse. `null` si todavía no hay ninguna.
+ */
+export async function diaDesdeVigencia(db: Db, env: Record<string, string | undefined> = process.env): Promise<string | null> {
+    const manual = String(env.CUMPLIMIENTO_ACTIVIDADES_DESDE ?? "").trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(manual)) return manual;
+    const primera = await db.e_actividades_puesto_plaza!.findMany({ where: { marca_id: { not: null } }, orderBy: { created_at: "asc" }, take: 1, select: { created_at: true } });
+    return primera.length ? ymd(primera[0].created_at) : null;
 }
 
 /** Carga los datos y arma las filas del rango `[desde, hasta)`. */
 export async function calcularCumplimientoActividades(
     db: Db,
-    p: { desde: string; hasta: string; hoy: string; scope: ScopeItem[] | null },
+    p: { desde: string; hasta: string; hoy: string; scope: ScopeItem[] | null; desdeVigencia?: string | null },
 ): Promise<FilaActividades[]> {
-    const marcas = (await marcasDelDia(db as any, { desde: p.desde, hasta: p.hasta })).filter((m) => m.puesto_id && turnoSeTrabaja(m));
+    const desdeVigencia = p.desdeVigencia !== undefined ? p.desdeVigencia : await diaDesdeVigencia(db);
+    // Sin fecha de despliegue (todavía no se guardó ninguna ejecución con turno) no hay nada que medir.
+    if (!desdeVigencia) return [];
+    const marcas =(await marcasDelDia(db as any, { desde: p.desde, hasta: p.hasta })).filter((m) => m.puesto_id && turnoSeTrabaja(m));
     if (!marcas.length) return [];
     const puestoIds = [...new Set(marcas.map((m) => Number(m.puesto_id)))];
     const hier = await loadPuestoHierarchy(db as any, puestoIds);
@@ -136,5 +166,5 @@ export async function calcularCumplimientoActividades(
             realizadasPorMarca.set(marca, s);
         }
     }
-    return armarFilas({ marcas, hier, scope: p.scope, actividadesPorPuesto, tiposPorActividad, realizadasPorMarca, hoy: p.hoy });
+    return armarFilas({ marcas, hier, scope: p.scope, actividadesPorPuesto, tiposPorActividad, realizadasPorMarca, hoy: p.hoy, desdeVigencia });
 }

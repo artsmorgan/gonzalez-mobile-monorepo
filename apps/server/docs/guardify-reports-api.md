@@ -175,11 +175,11 @@ la tabla se puede llenar o corregir sin tocar el código.
 
 ### `cumplimiento_actividades` (`c_marca_dia` + `e_actividades*`) — #238
 
-Una fila por **puesto y día** (`fecha`) con las actividades **esperadas** según su frecuencia y las **realizadas**. Columnas: `turnos`, `esperadas`, `realizadas`, `cumplidas`, `faltantes`, `estado` (`Cumplido`, `Parcial`, `Sin ejecutar`, `En curso` el día de hoy), más la estructura (`empresa`… `puesto`). El % del tablero sale de `/aggregate`: `sum(cumplidas)` entre `sum(esperadas)` filtrando `estado` ≠ `En curso`.
+Una fila por **plaza y día** (`fecha`) con las actividades **esperadas** según su frecuencia y las **realizadas**. Columnas: `plaza_id`, `turnos`, `esperadas`, `realizadas`, `cumplidas`, `faltantes`, `estado` (`Cumplido`, `Parcial`, `Sin ejecutar`, `En curso` el día de hoy), más la estructura (`empresa`… `puesto`). El % del tablero sale de `/aggregate`: `sum(cumplidas)` entre `sum(esperadas)` filtrando `estado` ≠ `En curso`.
 
-- **Esperadas**: por cada turno (marca) del puesto ese día, las actividades del puesto cuya frecuencia ocurre ese día y que aplican al tipo de turno (D/M/N). «Cuando aplica» no cuenta. Los turnos de **día de excepción** o con **ausencia con motivo** no esperan nada (supuesto, a confirmar con González).
-- **Realizadas**: ejecuciones marcadas en ese turno. Al marcar, la app ahora guarda `marca_id`, `marcada_por` y `marcada_at` en `e_actividades_puesto_plaza`.
-- **Historial anterior al cambio**: las ejecuciones marcadas antes no traen turno y **no cuentan**; el % de periodos anteriores a la puesta en marcha sale bajo y no es confiable.
+- **Esperadas**: por cada turno (marca) de la plaza ese día, las actividades del puesto cuya frecuencia ocurre ese día y que aplican al tipo de turno (D/M/N). «Cuando aplica» no cuenta. Solo cuentan los turnos en los que el empleado **puede marcar Ingreso y Salida** (respuesta del cliente): no esperan nada los días **libres** (tipo `L` o marca sin datos), los de **día de excepción** ni los de **ausencia con motivo**.
+- **Realizadas**: ejecuciones marcadas en ese turno, a mano o al llenar un formulario (cuentan igual, respuesta del cliente). Al marcar, la app guarda `marca_id`, `marcada_por` y `marcada_at` en `e_actividades_puesto_plaza`.
+- **Desde cuándo** (respuesta del cliente: a partir de la fecha de despliegue): no hay filas de días anteriores. El primer día que cuenta es la variable de entorno `CUMPLIMIENTO_ACTIVIDADES_DESDE` (`AAAA-MM-DD`) o, si no existe, el día de la primera ejecución guardada con turno. Mientras no haya ninguna ejecución con turno ni la variable, el reporte sale vacío. Para fijar la fecha exacta del despliegue, define la variable.
 - Requiere la migración `20261201120001_actividad_marca` de dynamic-api **antes** de desplegar el servidor.
 
 ### PNC «Ronda omitida o incompleta» (Vigicontrol) — #241

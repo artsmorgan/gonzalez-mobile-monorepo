@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { armarFilas, esperadasDeTurno, turnoSeTrabaja, type ActividadDePuesto } from "./cumplimiento";
+import { armarFilas, diaDesdeVigencia, esperadasDeTurno, turnoSeTrabaja, type ActividadDePuesto } from "./cumplimiento";
 import type { MarcaDia } from "../proveedorDatos/marcas";
 
 const diaria = JSON.stringify({ type: "daily", interval: 1 });
@@ -41,6 +41,39 @@ test("estados: cumplido, sin ejecutar y en curso (el día de hoy)", () => {
     assert.equal(base([marca(1, "D")], [act(1, diaria)], { 1: [10] })[0]!.estado, "Cumplido");
     assert.equal(base([marca(1, "D")], [act(1, diaria)])[0]!.estado, "Sin ejecutar");
     assert.equal(base([marca(1, "D")], [act(1, diaria)], {}, "2026-11-10")[0]!.estado, "En curso");
+});
+
+test("solo esperan actividades los turnos en los que se puede marcar ingreso y salida: un día libre no cuenta", () => {
+    assert.equal(turnoSeTrabaja({ is_dia_excepcion: false, motivo_ausente: null, tipo_turno: "L", hora_inicio: null, hora_fin: null }), false);
+    assert.equal(turnoSeTrabaja({ is_dia_excepcion: false, motivo_ausente: null, tipo_turno: null, hora_inicio: null, hora_fin: null }), false);
+    assert.equal(turnoSeTrabaja({ is_dia_excepcion: false, motivo_ausente: null, tipo_turno: "D", hora_inicio: null, hora_fin: null }), true);
+    assert.deepEqual(base([marca(1, "L")], [act(1, diaria)]), []);
+    assert.deepEqual(base([marca(1, "", { tipo_turno: null })], [act(1, diaria)]), []);
+});
+
+test("se mide por plaza: dos plazas del mismo puesto dan dos filas", () => {
+    const filas = base([marca(1, "D", { plaza_id: 1 }), marca(2, "D", { plaza_id: 2 })], [act(1, diaria)], { 1: [10] });
+    assert.deepEqual(filas.map((f) => [f.plazaId, f.esperadas, f.realizadas, f.estado]), [[1, 1, 1, "Cumplido"], [2, 1, 0, "Sin ejecutar"]]);
+    // Dos turnos de una misma plaza el mismo día siguen en una sola fila.
+    assert.equal(base([marca(1, "D", { plaza_id: 1 }), marca(2, "N", { plaza_id: 1 })], [act(1, diaria)]).length, 1);
+});
+
+test("el % cuenta desde la fecha del despliegue: los días anteriores no generan filas", () => {
+    const marcas = [marca(1, "D", { fecha: "2026-11-10" }), marca(2, "D", { fecha: "2026-11-12" })];
+    const filas = armarFilas({
+        marcas, hier: new Map(), scope: null, actividadesPorPuesto: new Map([[7, [act(1, diaria)]]]), tiposPorActividad: new Map(),
+        realizadasPorMarca: new Map(), hoy: "2026-11-20", desdeVigencia: "2026-11-11",
+    });
+    assert.deepEqual(filas.map((f) => f.dia), ["2026-11-12"]);
+});
+
+test("el primer día que cuenta sale de la variable de entorno o de la primera ejecución con turno", async () => {
+    const dbCon = { e_actividades_puesto_plaza: { findMany: async () => [{ created_at: new Date("2026-12-03T15:00:00.000Z") }] } };
+    const dbSin = { e_actividades_puesto_plaza: { findMany: async () => [] } };
+    assert.equal(await diaDesdeVigencia(dbCon, { CUMPLIMIENTO_ACTIVIDADES_DESDE: "2026-12-05" }), "2026-12-05");
+    assert.equal(await diaDesdeVigencia(dbCon, {}), "2026-12-03");
+    assert.equal(await diaDesdeVigencia(dbCon, { CUMPLIMIENTO_ACTIVIDADES_DESDE: "mañana" }), "2026-12-03");
+    assert.equal(await diaDesdeVigencia(dbSin, {}), null);
 });
 
 test("la actividad aún no vigente no se espera", () => {

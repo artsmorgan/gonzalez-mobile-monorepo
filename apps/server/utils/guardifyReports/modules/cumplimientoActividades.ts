@@ -6,15 +6,17 @@ import type { GuardifyReportModule } from "../types";
 import { hoyEnZona } from "../../zonaHoraria";
 
 /**
- * Cumplimiento de actividades (`cumplimiento_actividades`, #238): una fila por PUESTO y DÍA con las actividades esperadas según su frecuencia (por cada
- * turno del puesto ese día) y las realizadas (marcadas en ese turno). El tablero suma `cumplidas` / `esperadas` con `/aggregate`. Para el % conviene filtrar
- * `estado` distinto de «En curso». «Cuando aplica» no cuenta. Las ejecuciones anteriores al cambio no traen turno y no se cuentan: el historial previo no es confiable.
+ * Cumplimiento de actividades (`cumplimiento_actividades`, #238): una fila por PLAZA y DÍA con las actividades esperadas según su frecuencia (por cada
+ * turno en el que el empleado puede marcar Ingreso y Salida) y las realizadas (marcadas en ese turno, a mano o al llenar un formulario). El tablero suma
+ * `cumplidas` / `esperadas` con `/aggregate`. Para el % conviene filtrar `estado` distinto de «En curso». «Cuando aplica» no cuenta. Solo hay filas desde la
+ * fecha del despliegue (variable `CUMPLIMIENTO_ACTIVIDADES_DESDE` o la primera ejecución con turno): el historial previo no es confiable.
  */
 export function mapCumplimientoActividadesRow(f: FilaActividades, ubicacion: Record<string, string | null>): OutRow {
     return {
-        // Estable y único por puesto + día: puesto seguido de AAAAMMDD.
-        id: Number(`${f.puestoId}${f.dia.replace(/-/g, "")}`),
+        // Estable y único por plaza + día: plaza (o el puesto si la marca no trae plaza) seguida de AAAAMMDD.
+        id: Number(`${f.plazaId || f.puestoId}${f.dia.replace(/-/g, "")}`),
         fecha: `${f.dia}T00:00:00`,
+        plaza_id: f.plazaId || null,
         turnos: f.turnos,
         esperadas: f.esperadas,
         realizadas: f.realizadas,

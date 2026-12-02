@@ -94,8 +94,10 @@ Las propuestas de cierre son mías; la decisión final es de quien revisa.
 - La app usa la hora de pared como respaldo.
 - Consultas de diagnóstico y de corrección con `ROLLBACK` por defecto.
 
-**Falta:** correr el diagnóstico, decidir el historial del mutuo 7, corregir el permiso 12 y generar una APK nueva.
-**Cierre:** cuando se corrijan los datos.
+- Diagnóstico corrido y datos corregidos en la base de **pruebas**: 1 permiso y 3 mutuos (4 registros) y 7 filas de historial, con respaldo (`bak_218_*`) y ensayo con `ROLLBACK` previo. Verificación posterior: 0 sospechosos. Script: `docs/diagnosticos/fechas-218-aplicar.sql`.
+
+**Falta:** desplegar el servidor y generar una APK nueva, crear un permiso y un mutuo nuevos para confirmar que la hora coincide, y repetir la corrección en producción (con aviso previo y respaldo completo). Los 11 registros sin evidencia (julio a septiembre) quedan sin tocar hasta decidir con el cliente.
+**Cierre:** tras el despliegue, la prueba con registros nuevos y la corrección en producción.
 
 ### #239 · Vacaciones
 No se trabajó (bloqueado).
