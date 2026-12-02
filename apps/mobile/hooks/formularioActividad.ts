@@ -15,7 +15,8 @@ export const FORMULARIOS_ACTIVIDAD: readonly TipoFormularioActividad[] = [
   { id: 'registro_vehiculos', etiqueta: 'Registro de vehículos', grupo: 'inventario', ruta: 'CorporateVehicles' },
   { id: 'tiempo_alimentacion', etiqueta: 'Tiempo de alimentación', grupo: 'inventario', ruta: 'LunchTime' },
   { id: 'visitas_vehiculos', etiqueta: 'Visitas de vehículos', grupo: 'inventario', ruta: 'Vehicles' },
-  { id: 'vehiculos_detenidos', etiqueta: 'Vehículos detenidos', grupo: 'inventario', ruta: 'BitacoraVehiculosDetenidos' },
+  // «Vehículos detenidos*» del cliente = pantalla «Revisión de vehículos», «cuando aplica» (2 de diciembre de 2026).
+  { id: 'vehiculos_detenidos', etiqueta: 'Revisión de vehículos (vehículos detenidos)', grupo: 'cuando_aplica', ruta: 'BitacoraVehiculosDetenidos' },
   { id: 'entrega_puesto', etiqueta: 'Entrega de puesto', grupo: 'inventario', ruta: 'EntregaPuestos' },
   { id: 'checklist_supervision', etiqueta: 'Checklist de supervisión', grupo: 'inventario', ruta: 'ChecklistSupervision' },
   { id: 'agenda_minuta', etiqueta: 'Agenda minuta', grupo: 'cuando_aplica', ruta: 'PhysicalMinuteAgenda' },

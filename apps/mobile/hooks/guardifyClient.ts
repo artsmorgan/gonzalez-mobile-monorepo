@@ -391,7 +391,11 @@ export async function ensureGuardifySession(cedula: string): Promise<GuardifySes
     if (e instanceof GuardifyError) {
       if (e.code === 'network') return 'offline';
       if (e.code.startsWith('device_')) return 'blocked';
-      if (e.status >= 500) return 'offline';
+      if (e.status >= 500) {
+        // #248: Guardify SÍ respondió (con error): no es falta de conexión. El trabajo sigue (no se bloquea a nadie), pero queda registrado para no pasar desapercibido.
+        console.error('[guardify] access/verify respondió con error del servidor de Guardify (no es falta de conexión):', e.status, e.code);
+        return 'offline';
+      }
     }
     console.warn('[guardify] acceso denegado:', e);
     patch({ error: friendlyError(e) });

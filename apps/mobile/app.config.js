@@ -90,6 +90,18 @@ const APP_VERSION_INFO_LITE = {
     {
       "title": "Rutas y Giras retirado",
       "description": "Se quitó el botón «Rutas y Giras» de Evaluaciones: esa pantalla no estaba conectada a ninguna función del servidor y no guardaba datos."
+    },
+    {
+      "title": "Fallo de Guardify queda registrado",
+      "description": "Si Guardify responde con un error de su servidor al abrir tu sesión de acceso, la app ya no lo trata en silencio como falta de conexión: tu trabajo sigue igual, pero el error queda registrado para poder revisarlo."
+    },
+    {
+      "title": "Hora correcta en las notificaciones",
+      "description": "La lista de notificaciones mostraba la hora con 6 horas de retraso. Ahora muestra la hora real de Costa Rica en la que se creó cada aviso."
+    },
+    {
+      "title": "Revisión de vehículos como actividad «Cuando aplica»",
+      "description": "«Vehículos detenidos» ahora se llama «Revisión de vehículos (vehículos detenidos)» y, como actividad del puesto, lleva la frecuencia «Cuando aplica»: se cumple con el primer registro y cada nuevo registro suma al contador."
     }
   ]
 };
@@ -149,6 +161,18 @@ const APP_VERSION_INFO_PROD = {
     {
       "title": "Rutas y Giras retirado",
       "description": "Se quitó el botón «Rutas y Giras» de Evaluaciones: esa pantalla no estaba conectada a ninguna función del servidor y no guardaba datos."
+    },
+    {
+      "title": "Fallo de Guardify queda registrado",
+      "description": "Si Guardify responde con un error de su servidor al abrir tu sesión de acceso, la app ya no lo trata en silencio como falta de conexión: tu trabajo sigue igual, pero el error queda registrado para poder revisarlo."
+    },
+    {
+      "title": "Hora correcta en las notificaciones",
+      "description": "La lista de notificaciones mostraba la hora con 6 horas de retraso. Ahora muestra la hora real de Costa Rica en la que se creó cada aviso."
+    },
+    {
+      "title": "Revisión de vehículos como actividad «Cuando aplica»",
+      "description": "«Vehículos detenidos» ahora se llama «Revisión de vehículos (vehículos detenidos)» y, como actividad del puesto, lleva la frecuencia «Cuando aplica»: se cumple con el primer registro y cada nuevo registro suma al contador."
     }
   ]
 };

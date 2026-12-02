@@ -9,8 +9,8 @@ const server = path.resolve(__dirname, "../..");
 const leer = (rel: string) => fs.readFileSync(path.join(server, rel), "utf8");
 
 test("el catálogo trae los formularios «como Inventario» y los 14 «cuando aplica» de la lista del cliente", () => {
-    assert.equal(TIPOS_FORMULARIO.filter((t) => t.grupo === "inventario").length, 9); // los 10 de la lista menos «Marcar ingreso / salida», descartado
-    assert.equal(TIPOS_FORMULARIO.filter((t) => t.grupo === "cuando_aplica").length, 14);
+    assert.equal(TIPOS_FORMULARIO.filter((t) => t.grupo === "inventario").length, 8); // los 10 de la lista menos «Marcar ingreso / salida» (descartado) y «Vehículos detenidos» (cuando aplica, 2 dic)
+    assert.equal(TIPOS_FORMULARIO.filter((t) => t.grupo === "cuando_aplica").length, 15);
     assert.equal(new Set(TIPOS_FORMULARIO.map((t) => t.id)).size, 23);
 });
 

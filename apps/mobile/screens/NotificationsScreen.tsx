@@ -288,12 +288,15 @@ export default function NotificationsScreen() {
 
   const formatDate = (dateString: string) => {
     try {
+      // El servidor guarda `created_at` como hora de PARED de Costa Rica dentro de un campo UTC (convención de la base): se lee con los getters UTC. Con los
+      // locales del teléfono se restaban otras 6 horas y la notificación aparecía con 6 horas de retraso.
       const date = new Date(dateString);
-      const day = String(date.getDate()).padStart(2, '0');
-      const month = String(date.getMonth() + 1).padStart(2, '0');
-      const year = date.getFullYear();
-      const hours = String(date.getHours()).padStart(2, '0');
-      const minutes = String(date.getMinutes()).padStart(2, '0');
+      if (Number.isNaN(date.getTime())) return dateString;
+      const day = String(date.getUTCDate()).padStart(2, '0');
+      const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+      const year = date.getUTCFullYear();
+      const hours = String(date.getUTCHours()).padStart(2, '0');
+      const minutes = String(date.getUTCMinutes()).padStart(2, '0');
       return `${day}/${month}/${year} ${hours}:${minutes}`;
     } catch (error) {
       return dateString;

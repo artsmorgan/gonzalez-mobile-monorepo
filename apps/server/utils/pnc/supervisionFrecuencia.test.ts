@@ -172,8 +172,8 @@ describe("#237 · la revisión programada de supervisiones fuera de frecuencia",
 describe("#237 · la ruta compartida y la base de datos", () => {
     it("la ruta de revisión corre las tres reglas y su estado es falso si cualquiera tuvo errores", () => {
         const s = leer("app/api/pnc-automatico/revision/route.ts");
-        assert.match(s, /const \{ salidaAnticipada, puestosNoCubiertos, supervisionFueraFrecuencia \} = await revisarPncProgramadosDesdeRuta\(req\);/);
-        assert.match(s, /status: salidaAnticipada\.errores === 0 && puestosNoCubiertos\.errores === 0 && supervisionFueraFrecuencia\.errores === 0/);
+        assert.match(s, /const r = await revisarPncProgramadosDesdeRuta\(req\);/);
+        assert.match(s, /r\.salidaAnticipada\.errores === 0 && r\.puestosNoCubiertos\.errores === 0 && r\.supervisionFueraFrecuencia\.errores === 0/);
         const d = leer("utils/pnc/pncAutomaticoDeps.ts");
         assert.match(d, /const supervisionFueraFrecuencia = await revisarSupervisionesFueraDeFrecuencia\(pncAutomaticoDeps\(req\), supervisionDeps\(req\)\);/);
         assert.match(d, /cargarReglasFrecuencia\(db as any\)/);

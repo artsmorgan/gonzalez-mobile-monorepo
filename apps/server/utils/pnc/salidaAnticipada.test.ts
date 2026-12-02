@@ -208,7 +208,10 @@ describe("#233 · llave de la revisión y ruta", () => {
         assert.ok(s.indexOf("markInternalRequest(req)") < s.indexOf("revisarPncProgramadosDesdeRuta(req)"));
         assert.match(s, /if \(!auth\.ok\) return NextResponse\.json\(\{ status: false, error: auth\.error, message: auth\.message \}, \{ status: auth\.status \}\);/);
         assert.match(s, /export async function POST/);
-        assert.equal(/export async function (GET|PUT|PATCH|DELETE)\b/.test(s), false, "solo POST");
+        assert.equal(/export async function (PUT|PATCH|DELETE)\b/.test(s), false, "solo POST (arranca la revisión) y GET (estado)");
+        // El GET de estado pide la misma llave antes de devolver nada.
+        const get = s.slice(s.indexOf("export async function GET"));
+        assert.match(get, /verifyPncRevisionKey\(req\.headers\)/);
     });
 
     it("la auditoría de rutas la reconoce como verificada por llave", () => {

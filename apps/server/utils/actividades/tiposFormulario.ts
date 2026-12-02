@@ -24,7 +24,8 @@ export const TIPOS_FORMULARIO: readonly TipoFormulario[] = [
     { id: "registro_vehiculos", etiqueta: "Registro de vehículos", grupo: "inventario", conectado: true },
     { id: "tiempo_alimentacion", etiqueta: "Tiempo de alimentación", grupo: "inventario", conectado: true },
     { id: "visitas_vehiculos", etiqueta: "Visitas de vehículos", grupo: "inventario", conectado: true },
-    { id: "vehiculos_detenidos", etiqueta: "Vehículos detenidos", grupo: "inventario", conectado: true },
+    // «Vehículos detenidos*» de la lista del cliente es la pantalla «Revisión de vehículos», con frecuencia «cuando aplica» (respuesta del cliente, 2 de diciembre de 2026).
+    { id: "vehiculos_detenidos", etiqueta: "Revisión de vehículos (vehículos detenidos)", grupo: "cuando_aplica", conectado: true },
     { id: "entrega_puesto", etiqueta: "Entrega de puesto", grupo: "inventario", conectado: true },
     { id: "checklist_supervision", etiqueta: "Checklist de supervisión", grupo: "inventario", conectado: true },
     { id: "agenda_minuta", etiqueta: "Agenda minuta", grupo: "cuando_aplica", conectado: true },
