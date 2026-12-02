@@ -1,26 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
-import { verifyAccessToken } from "../../../../../utils/verifyToken";
-import { toZonedTime } from "date-fns-tz";
+import { verifyAccessTokenByApi } from "../../../../../utils/verifyAccessTokenByApi";
+import { callDynamicPrisma } from "../../../../../utils/callDynamicPrisma";
+import { prisma } from "../../../../../utils/prismaClient";
+import { empresaPorId } from "../../../../../utils/proveedorDatos/estructura";
 
-const prisma = new PrismaClient();
 
 export async function GET(request: NextRequest, context: { params: Promise<{ id: string }> }) {
     try {
         const resolvedParams = await context.params;
         const id = parseInt(resolvedParams.id);
 
-        const { valid, payload, message } = verifyAccessToken(request);
-        if (!valid) {
-            return NextResponse.json({ status: false, message: message }, { status: 401 });
-        }
+        const { valid, expired, payload, message } = await verifyAccessTokenByApi(request);
+        if (!valid) { return NextResponse.json({ status: false, expired: expired, message: message }, { status: expired ? 401 : 403 }); }
 
-        const empleado = await prisma.c_empleado.findUnique({ where: { id } });
+        const empleado = await prisma.c_empleado.findUnique({ where: { id } }); 
         if (!empleado) {
             return NextResponse.json({ status: false, message: "Empleado no encontrado" }, { status: 200 });
         }
 
-        const marcaDia = await prisma.c_marca_dia.findFirst({ where: { empleadoFijo_id: id }, orderBy: { id: "desc" } });
+        const marcaDia = await prisma.c_marca_dia.findFirst({ where: { empleadoFijo_id: empleado.id }, orderBy: { id: "desc" } });
         if (!marcaDia) {
             return NextResponse.json({ status: false, message: "No se encontró la marca del dia" }, { status: 200 });
         }
@@ -37,7 +35,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
             return NextResponse.json({ status: false, message: "Empresa no encontrada" }, { status: 200 });
         }
 
-        const empresa = await prisma.e_estructura_empresa.findUnique({ where: { id: marcaDia.empresa_id } });
+        const empresa = await empresaPorId(marcaDia.empresa_id);
         if (!empresa) {
             return NextResponse.json({ status: false, message: "Empresa no encontrada" }, { status: 200 });
         }
