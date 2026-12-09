@@ -8,7 +8,7 @@ import { middleware } from "../middleware";
 const mobile = path.resolve(__dirname, "..", "..", "mobile");
 
 /** Cabeceras propias que el cliente móvil agrega a sus peticiones (la versión web las manda y el navegador pide permiso con una consulta previa CORS). */
-const CABECERAS_DE_LA_APP = ["Content-Type", "Authorization", "X-App-Version", "X-Device-Uid", "X-Guardify-Device", "Idempotency-Key", "Planillas-Token", "ngrok-skip-browser-warning", "X-Evidence-Lat", "X-Evidence-Lng", "X-Evidence-At", "X-Evidence-Perm"];
+const CABECERAS_DE_LA_APP = ["Content-Type", "Authorization", "X-App-Version", "X-Device-Uid", "X-Guardify-Device", "Idempotency-Key", "Planillas-Token", "ngrok-skip-browser-warning", "X-Evidence-Lat", "X-Evidence-Lng", "X-Evidence-At", "X-Evidence-Perm", "X-Evidence-Id"];
 
 const permitidas = (): string[] => {
     const res = middleware(new NextRequest("http://localhost:3000/api/server-time", { method: "OPTIONS" }));

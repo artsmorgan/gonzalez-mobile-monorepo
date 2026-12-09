@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { construirEvidencia, filaDeEvidencia, huellaSha256, llaveroDesdeEntorno } from "../evidencia";
 import { handleEvidenceVerification, verificarFilas } from "./evidenciaVerificacion";
+import { tablasDeEvidenciaDeModulo } from "./registry";
 
 const KEY = "una-llave-de-guardify-de-mas-de-24-caracteres";
 const SECRETO = "una-clave-de-prueba-de-mas-de-24-caracteres";
@@ -62,5 +63,45 @@ describe("verificación de la firma de la evidencia para Guardify (issue #151)",
             db: { c_evidencia_registro: { findMany: async () => { throw new Error("sin tabla"); } } }, env,
         });
         assert.equal(res.status, 500);
+    });
+});
+
+describe("evidencia por módulo: ?report=<módulo>&registro_id (issue #153)", () => {
+    const consulta = async (qs: string) => {
+        const pedidos: any[] = [];
+        const r = await handleEvidenceVerification(new Request(`http://x/api/guardify/evidence?${qs}`, { headers: { authorization: `Bearer ${KEY}` } }), {
+            db: { c_evidencia_registro: { findMany: async (a: any) => { pedidos.push(a.where); return [filaGuardada(1)]; } } },
+            env,
+            tablasDeModulo: tablasDeEvidenciaDeModulo,
+        });
+        return { status: r.status, body: await r.json(), pedidos };
+    };
+    it("traduce el módulo a su tabla", async () => {
+        const r = await consulta("report=incidentes&registro_id=5");
+        assert.equal(r.status, 200);
+        assert.deepEqual(r.pedidos, [{ tabla: "c_incidente", registro_id: 5 }]);
+        assert.equal(r.body.rows.length, 1);
+    });
+    it("el módulo con dos tablas busca en las dos, o en la indicada", async () => {
+        assert.deepEqual((await consulta("report=articulos_puesto&registro_id=5")).pedidos[0].tabla.in.sort(), ["e_estructura_articulo_corpo_puesto_entrega", "e_estructura_articulo_corpo_puesto_plan"]);
+        assert.deepEqual((await consulta("report=articulos_puesto&registro_id=5&tabla=e_estructura_articulo_corpo_puesto_plan")).pedidos, [{ tabla: "e_estructura_articulo_corpo_puesto_plan", registro_id: 5 }]);
+        assert.equal((await consulta("report=incidentes&registro_id=5&tabla=c_usuario")).status, 400, "una tabla ajena al módulo no se acepta");
+    });
+    it("un módulo sin registro propio o desconocido responde sin evidencia, sin consultar la base", async () => {
+        for (const m of ["login_marca", "ingresos_usuario", "no_existe"]) {
+            const r = await consulta(`report=${m}&registro_id=5`);
+            assert.deepEqual([r.status, r.body, r.pedidos], [200, { rows: [] }, []], m);
+        }
+    });
+    it("valida el módulo y el id; `tabla` sola sigue funcionando", async () => {
+        assert.equal((await consulta("report=Inc%20identes&registro_id=5")).status, 400);
+        assert.equal((await consulta("report=incidentes&registro_id=0")).status, 400);
+        assert.equal((await consulta("registro_id=5")).status, 400);
+        assert.deepEqual((await consulta("tabla=c_incidente&registro_id=5")).pedidos, [{ tabla: "c_incidente", registro_id: 5 }]);
+    });
+    it("las tablas del mapa son las de los reportes", () => {
+        assert.deepEqual(tablasDeEvidenciaDeModulo("producto_no_conforme"), ["c_producto_no_conforme"]);
+        assert.deepEqual(tablasDeEvidenciaDeModulo("login_marca"), []);
+        assert.deepEqual(tablasDeEvidenciaDeModulo("toString"), [], "no hereda de Object");
     });
 });

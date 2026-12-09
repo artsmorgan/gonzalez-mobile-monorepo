@@ -12,6 +12,7 @@ import {
 } from './apiFailure';
 import { createDeadline, resolveDeadlineMs, retryDelayMs, shouldRetry } from './fetchDeadline';
 import { eventBus } from './eventBus';
+import type { LogoutOptions } from './sessionGuard';
 
 /** Evento: el servidor cerró la sesión (p. ej. la revocó un administrador). Lleva `{ message, reason }` para avisar a la persona. */
 export const SESSION_REVOKED_EVENT = 'sessionEndedByServer';
@@ -35,7 +36,7 @@ type AuthedFetchArgs = {
     url: string;
     init?: RequestInit;
     refreshAccessToken: () => Promise<boolean>;
-    logout: () => Promise<any>;
+    logout: (opts?: LogoutOptions) => Promise<any>;
     shouldUpdateServerTime?: boolean;
     /** Plazo de esta petición en ms (hasta recibir la respuesta). Por defecto depende del tipo: lectura, escritura o subida (`fetchDeadline.ts`). */
     timeoutMs?: number;
@@ -149,7 +150,8 @@ export default async function authedFetch({
                     const reason = parseSessionRevokedMessage((payload as { message?: unknown } | null)?.message)?.reason ?? null;
                     eventBus.emit(SESSION_REVOKED_EVENT, { message: failureUserMessage(failure), reason });
                 }
-                await logout();
+                // Confirmado por el servidor (401, sesión revocada o token inválido): se cierra siempre.
+                await logout({ force: true, reason: `servidor_${failure}` });
                 return null;
             }
 

@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
-import { cargarActividadesPuesto, construirFrecuencia, fechaAYmd, parseBooleano, parseFilaActividad, parseFrecuencia, parseHorarios, parseTiposTurno, planificarCargaActividades } from "./actividades";
+import { MOTIVO_SIN_TIEMPO, cargarActividadesPuesto, puestoVigente, construirFrecuencia, fechaAYmd, parseBooleano, parseFilaActividad, parseFrecuencia, parseHorarios, parseTiposTurno, planificarCargaActividades } from "./actividades";
 import type { ActionEnv } from "./env";
 import { handleImport } from "./handler";
 import { makeActionEnv } from "./envFactory";
@@ -174,6 +174,55 @@ describe("#213: planificar la carga (no escribe nada)", () => {
         assert.match(p.filas[0].motivo, /Ya existe una actividad «Ronda de revisión» en el puesto P-A/);
         assert.match(p.filas[2].motivo, /Repetida en el archivo/);
         assert.deepEqual(p.actividades[0].puestoIds, [11]);
+    });
+});
+
+describe("#213: puestos borrados o inactivos, y cargas grandes", () => {
+    const ahora = new Date("2026-12-09T12:00:00Z");
+    it("un puesto vigente no está borrado y no tiene una inactivación cumplida", () => {
+        assert.equal(puestoVigente({}, ahora), true);
+        assert.equal(puestoVigente({ deleted: null, fecha_inactivacion: null }, ahora), true);
+        assert.equal(puestoVigente({ deleted: new Date("2026-01-01") }, ahora), false);
+        assert.equal(puestoVigente({ fecha_inactivacion: new Date("2026-12-01") }, ahora), false);
+        assert.equal(puestoVigente({ fecha_inactivacion: new Date("2027-01-01") }, ahora), true, "inactivación futura: aún sirve");
+    });
+    it("un puesto eliminado o inactivo es error con su propio motivo (no «no existe»); no se asigna nada", async () => {
+        const f = fakeEnv();
+        const base = (f.env.prisma as any).e_estructura_puesto.findMany;
+        (f.env.prisma as any).e_estructura_puesto.findMany = async (a: any) => [...(await base(a)), { id: 90, codigo: "P-DEL", sucursal_id: 7, deleted: new Date("2026-06-01") }, { id: 91, codigo: "P-INA", sucursal_id: 7, fecha_inactivacion: new Date("2026-05-01") }];
+        const p: any = await planificarCargaActividades(f.env.prisma, [fila({ codigo_puesto: "P-DEL" }), fila({ codigo_puesto: "P-INA" }), fila({ codigo_puesto: "XX" }), fila()], ahora);
+        assert.equal(p.kind, "invalid");
+        assert.match(p.filas[0].motivo, /«P-DEL» está eliminado o inactivo/);
+        assert.match(p.filas[1].motivo, /«P-INA» está eliminado o inactivo/);
+        assert.match(p.filas[2].motivo, /«XX» no existe/);
+        assert.equal(f.calls.length, 0);
+    });
+    it("con poco tiempo, lo que falta queda sin procesar con su motivo, y repetir la carga lo completa sin duplicar", async () => {
+        const f = fakeEnv();
+        const filas = ["A", "B", "C", "D", "E", "F"].map((n) => fila({ nombre_actividad: `Actividad ${n}` }));
+        let t = 0;
+        // Cada lectura del reloj avanza 10 ms; presupuesto de 25 ms: se alcanza al segundo lote.
+        const r: any = await cargarActividadesPuesto(f.env, { filas, modo: "aplicar", actorId: 5, firmaDigital: "f", presupuestoMs: 25, reloj: () => (t += 10) });
+        assert.equal(r.ok, true);
+        assert.ok(r.body.creadas.actividades >= 1 && r.body.creadas.actividades < 6, `creó ${r.body.creadas.actividades}`);
+        const sin = r.body.filas.filter((x: any) => x.motivo === MOTIVO_SIN_TIEMPO);
+        assert.ok(sin.length > 0 && sin.every((x: any) => x.estado === "omitida"));
+        assert.equal(r.body.creadas.actividades + sin.length, 6);
+        assert.match(r.body.mensaje, /sin procesar.*vuelva a enviar el mismo archivo/);
+        // Lo creado queda como existente: la segunda carga solo crea lo que faltaba.
+        const creadasNombres = r.body.filas.filter((x: any) => x.estado === "creada").map((x: any) => `Actividad ${"ABCDEF"[x.fila - 1]}`);
+        const g = fakeEnv({ existentes: creadasNombres.map((nombre: string) => ({ puesto_id: 10, nombre })) });
+        const r2: any = await cargarActividadesPuesto(g.env, { filas, modo: "aplicar", actorId: 5, firmaDigital: "f" });
+        assert.equal(r2.body.creadas.actividades, 6 - creadasNombres.length);
+        assert.equal(r2.body.filas.filter((x: any) => x.motivo === MOTIVO_SIN_TIEMPO).length, 0);
+    });
+    it("con tiempo de sobra crea todo, en el mismo orden del archivo", async () => {
+        const f = fakeEnv();
+        const filas = ["A", "B", "C", "D", "E", "F"].map((n) => fila({ nombre_actividad: `Actividad ${n}` }));
+        const r: any = await cargarActividadesPuesto(f.env, { filas, modo: "aplicar", actorId: 5, firmaDigital: "f" });
+        assert.equal(r.body.creadas.actividades, 6);
+        assert.deepEqual(r.body.actividadIds, [100, 101, 102, 103, 104, 105]);
+        assert.doesNotMatch(r.body.mensaje, /sin procesar/);
     });
 });
 

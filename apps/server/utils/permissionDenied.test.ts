@@ -20,7 +20,7 @@ describe("403 por falta de permiso no cierra la sesión (issues #169 y #174)", (
         const src = leer("../mobile/hooks/authedFetch.ts");
         assert.match(src, /classifyHttpFailure\(/);
         // la excepción va antes del logout genérico
-        assert.ok(src.indexOf("failure === 'permission_denied'") < src.indexOf("await logout();"));
+        assert.ok(src.indexOf("failure === 'permission_denied'") < src.indexOf("await logout({ force: true"));
         assert.match(src, /shouldCloseSession\(failure\)/);
         for (const payload of [{ code: "permission_denied" }, { code: "otro" }, { message: "permission_denied" }, null, [], "x"]) {
             assert.equal(classifyHttpFailure(403, payload) === "permission_denied", isPermissionDeniedPayload(payload), JSON.stringify(payload));

@@ -14,17 +14,17 @@ import { getEmbeddedAppVersionInfo } from './appVariant';
 import { notifyIfUpdateRequired } from './updateRequired';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { deniedResponse, denialKey, friendlyPermissionResponse, notifyIfPermissionDenied, recentDenial } from './permissionDeniedNotice';
-import { headersFromStamp, takeStampFromBody } from './evidenceQueue';
+import { headersFromStamp, isStampId, takeStampFromBody } from './evidenceQueue';
 import { DENIED_STAMPS_KEY, addDeniedStamp } from './permissionRejectedQueue';
 
-/** Anota la hora de sello de una acción denegada (uno a la vez: leer-modificar-escribir). Nunca lanza. */
+/** Anota el identificador de sello de una acción denegada (uno a la vez: leer-modificar-escribir). Nunca lanza. */
 let denialWrites: Promise<void> = Promise.resolve();
-function rememberDeniedQueueAction(stampAt: string | null, permission: string | null): Promise<void> {
-  if (!stampAt || !/^\d+$/.test(stampAt)) return Promise.resolve();
+function rememberDeniedQueueAction(stampId: string | null, permission: string | null): Promise<void> {
+  if (!isStampId(stampId)) return Promise.resolve();
   denialWrites = denialWrites
     .then(async () => {
       const raw = await AsyncStorage.getItem(DENIED_STAMPS_KEY);
-      await AsyncStorage.setItem(DENIED_STAMPS_KEY, addDeniedStamp(raw, stampAt, permission, Date.now()));
+      await AsyncStorage.setItem(DENIED_STAMPS_KEY, addDeniedStamp(raw, stampId, permission, Date.now()));
     })
     .catch(() => undefined);
   return denialWrites;
@@ -75,7 +75,7 @@ export async function withEvidenceHeaders(input: unknown, init: RequestInit | un
   }
   if (stampHeaders) {
     // El sello manda sobre las cabeceras del momento que `authedFetch` pudo haber puesto (no se mezclan valores de dos momentos).
-    for (const k of ['X-Evidence-Lat', 'X-Evidence-Lng', 'X-Evidence-At', 'X-Evidence-Perm']) headers.delete(k);
+    for (const k of ['X-Evidence-Lat', 'X-Evidence-Lng', 'X-Evidence-At', 'X-Evidence-Perm', 'X-Evidence-Id']) headers.delete(k);
     for (const [k, v] of Object.entries(stampHeaders)) headers.set(k, v);
   } else if (isMutatingMethod(requestMethod(input, init))) {
     const evidence = await getEvidenceHeaders();
@@ -126,11 +126,13 @@ export function installEvidenceFetch(): void {
     // El servidor exige otra versión de la app (HTTP 426): se avisa a la app para que lo muestre. La respuesta sigue su camino.
     if (response.status === 426) void notifyIfUpdateRequired(response);
     // El servidor niega el permiso (403 `permission_denied|<permiso>`): se avisa una vez, se recuerda la acción y la respuesta lleva el texto para
-    // la persona (las pantallas muestran `message`). Si venía de una cola sin conexión, se anota su hora para quitarla de la cola (issue #211).
+    // la persona (las pantallas muestran `message`). Si venía de una cola sin conexión y el mensaje es `permission_denied|…`, se anota el identificador de su sello para quitarla de la cola (issue #211).
     if (response.status === 403) {
-      const denial = await notifyIfPermissionDenied(response, { method, url, body: nextInit?.body, idempotencyKey });
+      // La acción viene de una cola sin conexión si lleva el identificador de su sello (`X-Evidence-Id`).
+      const queueActionId = headerValue(nextInit?.headers, 'X-Evidence-Id');
+      const denial = await notifyIfPermissionDenied(response, { method, url, body: nextInit?.body, idempotencyKey, fromQueue: isStampId(queueActionId) });
       if (denial) {
-        void rememberDeniedQueueAction(headerValue(nextInit?.headers, 'X-Evidence-At'), denial.permission);
+        if (denial.removable) void rememberDeniedQueueAction(queueActionId, denial.permission);
         return friendlyPermissionResponse(response, denial.permission);
       }
     }

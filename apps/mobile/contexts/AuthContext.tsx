@@ -14,6 +14,17 @@ import {
 } from '@/hooks/planillasTokenStorage';
 import { clearAuthStorage, persistLegacySession } from '@/hooks/authTokenStorage';
 import { isSecureStorageError } from '@/hooks/secureStorageRouter';
+import {
+  classifyRefreshResponse,
+  clearRefreshTransient,
+  credentialReadFailedRecently,
+  markRefreshTransient,
+  recordSessionClose,
+  runRefreshWithRetry,
+  shouldSkipLogout,
+  type LogoutOptions,
+  type RefreshAttempt,
+} from '@/hooks/sessionGuard';
 import { isPendingWorkKey } from '@/hooks/cleanupGuard';
 import { getGuardifyIdentityReady, guardifyInBuild } from '@/hooks/guardifyClient';
 import { handleDeviceNotApprovedResponse, parseDeviceNotApprovedMessage, reportDeviceNotApproved, describeDeviceStatus } from '@/hooks/deviceNotApproved';
@@ -77,7 +88,7 @@ interface AuthContextType {
   isLoading: boolean;
   isAuthenticated: boolean;
   login: (cedula: string, password: string) => Promise<{ success: boolean; passwordExpired?: boolean; error?: string }>;
-  logout: () => Promise<{ status: boolean; message: string }>;
+  logout: (opts?: LogoutOptions) => Promise<{ status: boolean; message: string }>;
   refreshAccessToken: () => Promise<boolean>;
 }
 
@@ -318,6 +329,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             'monitoring_post_minutes',
             'tiempo_gracia_marcar_salida',
             'validate_gps_salida',
+            'session_close_log_v1',
             PLANILLAS_TOKEN_TOKEN_KEY,
             PLANILLAS_TOKEN_EXPIRES_AT_TOKEN_KEY,
           ];
@@ -354,7 +366,22 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
-  const logout = async (): Promise<{ status: boolean; message: string }> => {
+  /**
+   * Cierre de sesión. Con `force` (la persona lo pidió, o el servidor revocó / invalidó la sesión) se hace siempre. Sin `force` (los cierres que nacen de
+   * «no pude renovar el token»), si la renovación acaba de fallar por motivos PASAJEROS (red, tiempo agotado, 5xx) se omite: la sesión sigue siendo
+   * válida. Cada cierre u omisión queda en la bitácora local `session_close_log_v1` con su motivo. Una falta de permiso de Guardify nunca llega aquí.
+   */
+  const logout = async (opts?: LogoutOptions): Promise<{ status: boolean; message: string }> => {
+    if (shouldSkipLogout(opts)) {
+      console.warn('[sesión] cierre omitido: la renovación del token falló por red o servidor, la sesión se conserva', opts?.reason ?? '');
+      await recordSessionClose(AsyncStorage, { action: 'skipped', reason: opts?.reason ?? 'sin_motivo', detail: 'renovación fallida por red o servidor' });
+      return { status: false, message: 'Sin conexión con el servidor: la sesión se conserva.' };
+    }
+    await recordSessionClose(AsyncStorage, { action: 'closed', reason: opts?.reason ?? (opts?.force ? 'forzado' : 'renovación rechazada o sin motivo') });
+    return performLogout();
+  };
+
+  const performLogout = async (): Promise<{ status: boolean; message: string }> => {
     try {
       const apiUrl = apiServer();
       let serverResponse = { status: true, message: 'Sesión cerrada correctamente' };
@@ -462,24 +489,38 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     return promise;
   }
 
+  /** Renueva el token con reintentos ante fallos pasajeros; deja anotado si el fallo fue pasajero (ver `sessionGuard.ts`). */
   const refreshAccessTokenSafe = async (): Promise<boolean> => {
+    const outcome = await runRefreshWithRetry(attemptRefresh);
+    if (outcome === 'transient') markRefreshTransient();
+    else clearRefreshTransient();
+    return outcome === 'ok';
+  };
+
+  const attemptRefresh = async (): Promise<RefreshAttempt> => {
     try {
       // Preferir estado, pero hacer fallback a AsyncStorage para evitar false negativos
       // (p.ej. si el estado aún no se cargó en arranque pero AsyncStorage sí tiene el token).
       const tokenToUse = refreshToken || (await AsyncStorage.getItem(REFRESH_TOKEN_KEY));
-      if (!tokenToUse) return false;
+      // Sin token: si el almacén seguro dio error al leer no es una sesión perdida, es un fallo pasajero.
+      if (!tokenToUse) return { outcome: credentialReadFailedRecently() ? 'transient' : 'rejected' };
 
       const apiUrl = apiServer();
       if (!apiUrl) {
-        return false;
+        return { outcome: 'transient' }; // configuración, no un problema de la sesión
       }
       
       console.log(Device.brand);
       console.log(Device.modelName);
 
-      // Make API call to refresh the token
-      const response = await fetch(`${apiUrl}/api/auth/refresh-token`, {
+      // Make API call to refresh the token (con plazo: una petición colgada cuenta como fallo pasajero, no bloquea la sesión)
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15000);
+      let response: Response;
+      try {
+      response = await fetch(`${apiUrl}/api/auth/refresh-token`, {
         method: 'POST',
+        signal: controller.signal,
         headers: {
           'Content-Type': 'application/json',
         },
@@ -492,33 +533,46 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           })()),
         }),
       });
+      } catch (netError) {
+        console.warn('Token refresh sin respuesta:', netError);
+        return { outcome: 'transient' };
+      } finally {
+        clearTimeout(timer);
+      }
 
       if (!response.ok) {
         // Equipo no aprobado: se avisa con la pantalla de estado (quien llama decide si cierra la sesión).
         await handleDeviceNotApprovedResponse(response);
-        return false;
+        // 5xx / 408 / 429: pasajero (no se cierra la sesión). Cualquier otro (401, 403, 400, 404): el servidor rechazó el token.
+        return { outcome: classifyRefreshResponse(response.status) ?? 'rejected' };
       }
 
       const { data: responseData, raw } = await parseJsonResponseSafe(response);
       if (!responseData || typeof responseData !== 'object') {
+        // 200 con algo que no es JSON (p. ej. la página de un proxy): no es un rechazo del servidor, es un fallo pasajero.
         console.error('Refresh token invalid JSON response:', raw?.slice(0, 300));
-        return false;
+        return { outcome: 'transient' };
       }
 
       if (!responseData.status || !responseData.newAccessToken) {
-        // logout
-        return false;
+        return { outcome: 'rejected' };
       }
 
       const newAccessToken = responseData.newAccessToken;
       const newRefreshToken = responseData.newRefreshToken;
       const newTokenCreatedAt = responseData.createdAt;
 
-      await persistLegacySession({
-        accessToken: newAccessToken,
-        refreshToken: newRefreshToken,
-        createdAt: newTokenCreatedAt,
-      });
+      try {
+        await persistLegacySession({
+          accessToken: newAccessToken,
+          refreshToken: newRefreshToken,
+          createdAt: newTokenCreatedAt,
+        });
+      } catch (storeError) {
+        // El servidor ya entregó el token nuevo pero no se pudo guardar: no se cierra la sesión ahora ni se repite (repetir gastaría otro token).
+        console.error('Token refresh: no se pudo guardar el token nuevo', storeError);
+        return { outcome: 'transient', retryable: false };
+      }
 
       setAccessToken(newAccessToken);
       if (newRefreshToken && newRefreshToken !== refreshToken) {
@@ -527,10 +581,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
       setTokenCreatedAt(newTokenCreatedAt);
 
-      return true;
+      return { outcome: 'ok' };
     } catch (error) {
       console.error('Token refresh error:', error);
-      return false;
+      return { outcome: 'transient' };
     }
   };
 

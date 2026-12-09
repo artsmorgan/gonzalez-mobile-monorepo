@@ -16,6 +16,8 @@
  *   se vuelve a leer su valor viejo y se reintenta al abrir la app, al leerla y con `retryPendingDeletes()`.
  */
 
+import { noteCredentialReadFailure } from './sessionGuard';
+
 /** Llaves de la sesión que no deben quedar en `AsyncStorage` (el rol del empleado va dentro de `employee_data`). */
 export const SENSITIVE_STORAGE_KEYS = [
   'access_token',
@@ -265,6 +267,8 @@ export function createSecureRouter(opts: {
         if (v != null) return v;
       } catch (e) {
         report(`lectura de ${key}`, e);
+        // Error (no «sin valor»): quien lee la sesión lo consulta para no cerrarla por un fallo pasajero del almacén seguro.
+        noteCredentialReadFailure();
       }
       return plain.getItem(key); // por si quedó solo en AsyncStorage (falló una escritura segura)
     }

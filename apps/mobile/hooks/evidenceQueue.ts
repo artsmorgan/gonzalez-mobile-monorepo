@@ -19,7 +19,21 @@ export const EVIDENCE_STAMP_KEY = '__evidencia';
 const BODY_CONTAINERS = ['payload', 'requestData', 'data', 'body'] as const;
 
 /** Sello compacto: coordenadas como texto (como viajan en las cabeceras), hora en ms (`getHoraAccion`) y permiso negado. */
-export type EvidenceStamp = { lat?: string; lng?: string; at: string; perm?: 'denied' };
+export type EvidenceStamp = { lat?: string; lng?: string; at: string; perm?: 'denied'; /** Identificador único de la acción encolada (issue #211). */ id?: string };
+
+/** Formato válido de un identificador de sello: UUID u otro texto corto sin caracteres raros (viene de un almacenamiento editable). */
+// Debe llevar al menos una letra o un guion: un número largo es una HORA, nunca un identificador.
+const STAMP_ID_RE = /^(?=.*[A-Za-z-])[A-Za-z0-9-]{8,64}$/;
+export const isStampId = (v: unknown): v is string => typeof v === 'string' && STAMP_ID_RE.test(v);
+
+/**
+ * UUID v4 para una acción encolada. La app usa el de `expo-crypto` (ver `installEvidenceQueue.ts`); este es el de reserva y el de las pruebas.
+ * `random` se puede inyectar para probar.
+ */
+export function newStampId(random: () => number = Math.random): string {
+  const hex = (n: number) => Array.from({ length: n }, () => Math.floor(random() * 16).toString(16)).join('');
+  return `${hex(8)}-${hex(4)}-4${hex(3)}-${'89ab'[Math.floor(random() * 4)]}${hex(3)}-${hex(12)}`;
+}
 
 export function isQueueKey(key: string): boolean {
   return /_actions$/.test(key);
@@ -36,6 +50,7 @@ export function stampFromHeaders(headers: Record<string, string> | null | undefi
     stamp.lng = headers['X-Evidence-Lng'];
   }
   if (String(headers['X-Evidence-Perm'] ?? '').toLowerCase() === 'denied') stamp.perm = 'denied';
+  if (isStampId(headers['X-Evidence-Id'])) stamp.id = headers['X-Evidence-Id'];
   return stamp;
 }
 
@@ -54,6 +69,7 @@ export function headersFromStamp(raw: unknown): Record<string, string> | null {
   } else if (s.perm === 'denied') {
     out['X-Evidence-Perm'] = 'denied';
   }
+  if (isStampId(s.id)) out['X-Evidence-Id'] = s.id;
   return out;
 }
 
@@ -78,6 +94,16 @@ export function stampAtOf(el: unknown): string | null {
   return Number.isFinite(at) && at > 0 ? String(Math.round(at)) : null;
 }
 
+/** Identificador único (`id`) del sello de una acción encolada; null si no lo tiene (acciones sin sello o selladas antes de #211: no se pueden reconocer una a una). */
+export function stampIdOf(el: unknown): string | null {
+  const c = bodyContainer(el);
+  if (!c) return null;
+  const stamp = (el as QueueElement)[c][EVIDENCE_STAMP_KEY];
+  if (!stamp || typeof stamp !== 'object' || Array.isArray(stamp)) return null;
+  const id = (stamp as { id?: unknown }).id;
+  return isStampId(id) ? id : null;
+}
+
 /** Huella de una acción sin su sello: sirve para reconocer, entre dos versiones de la cola, la misma acción. */
 function fingerprint(el: QueueElement, container: string): string {
   const { [EVIDENCE_STAMP_KEY]: _omit, ...body } = el[container] as QueueElement;
@@ -89,7 +115,7 @@ function fingerprint(el: QueueElement, container: string): string {
  * acciones sin sello); devuelve `next` tal cual si no hay nada que sellar. Una acción que ya estaba en `prev` (misma huella) conserva su sello, o su ausencia si era anterior a esta versión.
  * `makeStamp` se llama una sola vez por guardado, solo si hay acciones nuevas.
  */
-export async function stampQueueJson(next: string, loadPrev: () => Promise<string | null>, makeStamp: () => Promise<EvidenceStamp | null>): Promise<string> {
+export async function stampQueueJson(next: string, loadPrev: () => Promise<string | null>, makeStamp: () => Promise<EvidenceStamp | null>, newId: () => string = newStampId): Promise<string> {
   let arr: unknown;
   try {
     arr = JSON.parse(next);
@@ -103,7 +129,8 @@ export async function stampQueueJson(next: string, loadPrev: () => Promise<strin
   }) as QueueElement[];
   if (!pending.length) return next;
 
-  const before = new Map<string, unknown>();
+  // Varias acciones idénticas comparten huella: cada una conserva SU sello (se reparten en orden), no el mismo.
+  const before = new Map<string, unknown[]>();
   const prev = await loadPrev().catch(() => null);
   if (prev) {
     try {
@@ -111,7 +138,10 @@ export async function stampQueueJson(next: string, loadPrev: () => Promise<strin
       if (Array.isArray(old)) {
         for (const el of old) {
           const c = bodyContainer(el);
-          if (c) before.set(fingerprint(el, c), (el as QueueElement)[c][EVIDENCE_STAMP_KEY] ?? null);
+          if (c) {
+            const fp = fingerprint(el, c);
+            before.set(fp, [...(before.get(fp) ?? []), (el as QueueElement)[c][EVIDENCE_STAMP_KEY] ?? null]);
+          }
         }
       }
     } catch {
@@ -124,8 +154,9 @@ export async function stampQueueJson(next: string, loadPrev: () => Promise<strin
   for (const el of pending) {
     const c = bodyContainer(el)!;
     const fp = fingerprint(el, c);
-    if (before.has(fp)) {
-      const kept = before.get(fp);
+    const previos = before.get(fp);
+    if (previos && previos.length > 0) {
+      const kept = previos.shift();
       if (kept != null) {
         el[c][EVIDENCE_STAMP_KEY] = kept;
         changed = true;
@@ -134,7 +165,8 @@ export async function stampQueueJson(next: string, loadPrev: () => Promise<strin
     }
     if (fresh === undefined) fresh = await makeStamp();
     if (fresh) {
-      el[c][EVIDENCE_STAMP_KEY] = fresh;
+      // Mismo momento (hora y ubicación) para las acciones de un guardado, pero cada una con su propio identificador.
+      el[c][EVIDENCE_STAMP_KEY] = { ...fresh, id: newId() };
       changed = true;
     }
   }

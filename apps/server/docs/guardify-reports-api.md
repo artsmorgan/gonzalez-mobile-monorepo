@@ -242,7 +242,7 @@ turno. Alcance por la estructura del puesto. Las marcas se leen únicamente por 
 solo ese archivo).
 
 Columnas: `id`, `fecha`, `turno` (Diurno, Mixto o Nocturno), `hora_inicio`, `hora_fin`, `empleado` («código - nombre» del titular), `cedula`, `estado`,
-`entrada`, `salida`, `minutos_tardia`, `salida_anticipada` (Sí o No), `reemplazo`, `motivo_ausencia`, **`esperado`**, **`asistio`**, **`a_tiempo`** (0 o 1),
+`entrada`, `salida`, `minutos_tardia`, `salida_anticipada` (Sí o No), `reemplazo` (código - nombre de quien cubre), `reemplazo_cedula` (su cédula; vacía si nadie cubrió), `motivo_ausencia`, **`esperado`**, **`asistio`**, **`a_tiempo`** (0 o 1),
 `empresa`, `cliente`, `division`, `contrato`, `sucursal`, `puesto` y `plaza`.
 
 `estado` es uno de: `Asistió`, `Asistió con tardía`, `Ausente justificado`, `Ausente`, `No cubierto`, `Pendiente`. El tablero suma `esperado`, `asistio` y

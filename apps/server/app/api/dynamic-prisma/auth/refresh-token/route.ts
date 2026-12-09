@@ -1,9 +1,7 @@
 /* Rotación de sesión: refresh_token y c_login_marca_almuerzo (invocado desde /api/auth/refresh-token). */
 import { NextRequest, NextResponse } from "next/server";
-import crypto from "crypto";
-
 import { prisma } from "../../../../../utils/prismaClient";
-import { aPared } from "../../../../../utils/zonaHoraria";
+import { rotarRefreshToken } from "../../../../../utils/rotarRefreshToken";
 
 type DynamicRefreshTokenBody = {
     empleadoId?: number;
@@ -18,10 +16,6 @@ type DynamicRefreshTokenBody = {
         fecha_hora?: string | Date;
     };
 };
-
-function hashToken(token: string): string {
-    return crypto.createHash("sha256").update(token).digest("hex");
-}
 
 export async function POST(request: NextRequest) {
     try {
@@ -43,58 +37,19 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        const storedToken = await prisma.refresh_token.findFirst({
-            where: { token: hashToken(oldRefreshToken) },
+        // Rotación atómica con margen de gracia (ver utils/rotarRefreshToken.ts).
+        const result = await rotarRefreshToken(prisma, {
+            empleadoId,
+            oldRefreshToken,
+            newRefreshToken,
+            oldSessionId,
+            newSessionId,
+            deviceName,
+            loginMarca: body.loginMarca ?? {},
         });
+        if (result.status !== 200) return NextResponse.json(result.body, { status: result.status });
 
-        if (!storedToken || storedToken.revoked) {
-            return NextResponse.json({ status: false, message: "Refresh token inválido" }, { status: 401 });
-        }
-
-        if (storedToken.empleadoId !== empleadoId) {
-            return NextResponse.json({ status: false, message: "Refresh token inválido" }, { status: 401 });
-        }
-
-        const nowCR = aPared(new Date());
-        if (storedToken.expiresAt < nowCR) {
-            return NextResponse.json({ status: false, message: "Refresh token expirado" }, { status: 403 });
-        }
-
-        if (oldSessionId !== storedToken.sessionId) {
-            return NextResponse.json({ status: false, message: "Sesión no válida" }, { status: 401 });
-        }
-
-        await prisma.refresh_token.update({
-            where: { id: storedToken.id },
-            data: { revoked: true },
-        });
-
-        const loginMarca = body.loginMarca ?? {};
-        const fechaHora = loginMarca.fecha_hora ? new Date(loginMarca.fecha_hora) : nowCR;
-
-        await prisma.refresh_token.create({
-            data: {
-                token: hashToken(newRefreshToken),
-                empleadoId,
-                sessionId: newSessionId,
-                createdAt: fechaHora,
-                expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-                revoked: false,
-                device: deviceName,
-            },
-        });
-
-        await prisma.c_login_marca_almuerzo.create({
-            data: {
-                nombre_empleado: String(loginMarca.nombre_empleado ?? ""),
-                cedula_empleado: String(loginMarca.cedula_empleado ?? ""),
-                fecha_hora: fechaHora,
-                device: deviceName ?? "",
-                session_id: newSessionId,
-            },
-        });
-
-        return NextResponse.json({ status: true }, { status: 200 });
+        return NextResponse.json(result.body, { status: 200 });
     } catch (error) {
         console.error("Error en refresh-token (dynamic-prisma/auth):", error);
         return NextResponse.json({ status: false, message: "Error interno del servidor" }, { status: 500 });

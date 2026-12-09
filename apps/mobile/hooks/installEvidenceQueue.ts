@@ -6,7 +6,17 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { captureEvidenceStamp } from './evidenceCapture';
-import { EVIDENCE_STAMP_KEY, isQueueKey, stampQueueJson, takeStampFromBody } from './evidenceQueue';
+import { EVIDENCE_STAMP_KEY, isQueueKey, newStampId, stampQueueJson, takeStampFromBody } from './evidenceQueue';
+
+/** UUID de `expo-crypto`; si no está disponible, el de reserva. */
+function nuevoIdDeAccion(): string {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    return (require('expo-crypto') as typeof import('expo-crypto')).randomUUID();
+  } catch {
+    return newStampId();
+  }
+}
 
 type Storage = {
   getItem: (key: string) => Promise<string | null>;
@@ -26,7 +36,7 @@ export function installEvidenceQueue(): void {
   const stamp = async (key: string, value: string): Promise<string> => {
     if (typeof value !== 'string' || value.length < 3) return value;
     try {
-      if (isQueueKey(key)) return await stampQueueJson(value, () => originalGet(key), captureEvidenceStamp);
+      if (isQueueKey(key)) return await stampQueueJson(value, () => originalGet(key), captureEvidenceStamp, nuevoIdDeAccion);
       // Fuera de las colas el sello no debe quedar: una fila de caché armada con el cuerpo de la acción lo reenviaría en una edición posterior
       // con la hora de la creación. La comprobación de texto evita analizar lo que no lo lleva.
       return value.includes(`"${EVIDENCE_STAMP_KEY}"`) ? takeStampFromBody(value).body : value;

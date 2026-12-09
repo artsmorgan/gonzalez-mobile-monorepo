@@ -214,7 +214,8 @@ type Persona = { codigo?: unknown; cedula?: unknown; nombre?: string | null; pri
 export function mapMarcaDiaRow(m: MarcaDia, c: Clasificacion, extra: { fijo?: Persona; reemplazo?: Persona; plaza?: { nombre?: unknown; codigo_plaza?: unknown }; ubicacion?: Record<string, string | null> }): OutRow {
     const nombre = (p?: Persona) => (p ? conCodigo(p.codigo, buildNombre(p)) : null);
     const titular = extra.fijo ?? extra.reemplazo;
-    const reemplazo = m.empleadoFijo_id != null && m.empleadoReemplaza_id != null && m.empleadoFijo_id !== m.empleadoReemplaza_id ? nombre(extra.reemplazo) : null;
+    const hayReemplazo = m.empleadoFijo_id != null && m.empleadoReemplaza_id != null && m.empleadoFijo_id !== m.empleadoReemplaza_id;
+    const reemplazo = hayReemplazo ? nombre(extra.reemplazo) : null;
     const u = extra.ubicacion ?? {};
     return {
         id: Number(m.id),
@@ -230,6 +231,8 @@ export function mapMarcaDiaRow(m: MarcaDia, c: Clasificacion, extra: { fijo?: Pe
         minutos_tardia: c.minutos_tardia,
         salida_anticipada: m.hora_salida_anticipada != null ? "Sí" : "No",
         reemplazo,
+        // Cédula de quien cubre (#228): Guardify la une con el empleado aunque quien cubre no tenga turno propio ese día. Vacía si no hubo reemplazo.
+        reemplazo_cedula: hayReemplazo ? txt(extra.reemplazo?.cedula) : null,
         motivo_ausencia: txt(m.motivo_ausente),
         esperado: c.esperado,
         asistio: c.asistio,

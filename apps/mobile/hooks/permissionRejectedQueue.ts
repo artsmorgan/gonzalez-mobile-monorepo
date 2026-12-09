@@ -4,18 +4,19 @@
  * Una acción guardada sin conexión que, al sincronizar, recibe 403 `permission_denied` no se puede arreglar reintentando: se reenviaba en cada
  * sincronización para siempre. Aquí se decide cuáles se quitan de la cola, y se deja constancia para avisar una vez a la persona.
  *
- * Cómo se reconoce la acción: cada acción encolada lleva un sello de evidencia (`__evidencia.at`, ver `evidenceQueue.ts`) que viaja como la
- * cabecera `X-Evidence-At` al reenviarla. El `fetch` global anota la hora de las acciones denegadas y, al empezar la siguiente sincronización
- * (cuando ninguna cola se está procesando), se quitan de las colas las acciones con esa hora. No se quita durante el recorrido de una cola porque
+ * Cómo se reconoce la acción: cada acción encolada lleva un sello de evidencia con un IDENTIFICADOR ÚNICO (`__evidencia.id`, un UUID, ver
+ * `evidenceQueue.ts`) que viaja como la cabecera `X-Evidence-Id` al reenviarla. La hora del sello NO sirve para reconocerla: las acciones de un mismo
+ * guardado comparten hora y quitar por hora borraba acciones válidas. El `fetch` global anota el id de las acciones denegadas (solo con el mensaje
+ * `permission_denied|…`) y, al empezar la siguiente sincronización (cuando ninguna cola se está procesando), se quitan de las colas las acciones con ese id. No se quita durante el recorrido de una cola porque
  * cada ciclo reescribe su cola completa y volvería a dejar la acción.
  *
- * Solo se quitan las acciones con sello. Las anteriores a esa versión no se pueden reconocer: siguen como antes (frenadas por
+ * Solo se quitan las acciones con identificador. Las anteriores a esa versión (sin sello o con sello sin id) no se pueden reconocer una a una: siguen como antes (frenadas por
  * `permissionDeniedNotice.ts` durante un rato). Módulo PURO: se prueba en Node; el almacenamiento está en `installQueueOwnership.ts`.
  */
-import { stampAtOf } from './evidenceQueue';
+import { isStampId, stampIdOf } from './evidenceQueue';
 
-/** Dónde se guardan las horas de las acciones denegadas (no termina en `_actions`: no es una cola). */
-export const DENIED_STAMPS_KEY = 'queue_denied_stamps_v1' as const;
+/** Dónde se guardan los identificadores de las acciones denegadas (no termina en `_actions`: no es una cola). La versión 2 usa ids; la 1 usaba la hora. */
+export const DENIED_STAMPS_KEY = 'queue_denied_stamps_v2' as const;
 /** Evento que se emite cuando se quitaron acciones de la cola por falta de permiso. */
 export const QUEUE_PERMISSION_REJECTED_EVENT = 'queuePermissionRejected' as const;
 export type QueuePermissionRejectedPayload = { count: number; permissions: string[] };
@@ -34,7 +35,7 @@ export function parseDeniedStamps(raw: string | null | undefined): DeniedStamps 
     if (v === null || typeof v !== 'object' || Array.isArray(v)) return {};
     const out: DeniedStamps = {};
     for (const [k, e] of Object.entries(v as Record<string, unknown>)) {
-      if (!/^\d+$/.test(k) || e === null || typeof e !== 'object') continue;
+      if (!isStampId(k) || e === null || typeof e !== 'object') continue;
       const { permission, at, notified } = e as { permission?: unknown; at?: unknown; notified?: unknown };
       const when = Number(at);
       if (!Number.isFinite(when) || when <= 0) continue;
@@ -46,12 +47,12 @@ export function parseDeniedStamps(raw: string | null | undefined): DeniedStamps 
   }
 }
 
-/** Anota la hora de una acción denegada. Devuelve el texto a guardar (descarta lo viejo y limita el tamaño). */
-export function addDeniedStamp(raw: string | null | undefined, stampAt: string, permission: string | null, now: number): string {
+/** Anota el identificador de una acción denegada. Devuelve el texto a guardar (descarta lo viejo y limita el tamaño). */
+export function addDeniedStamp(raw: string | null | undefined, stampId: string, permission: string | null, now: number): string {
   const all = parseDeniedStamps(raw);
-  if (!/^\d+$/.test(String(stampAt))) return JSON.stringify(all);
-  const prev = all[stampAt];
-  all[stampAt] = { permission: permission ?? prev?.permission ?? null, at: prev?.at ?? now, ...(prev?.notified ? { notified: true } : {}) };
+  if (!isStampId(stampId)) return JSON.stringify(all);
+  const prev = all[stampId];
+  all[stampId] = { permission: permission ?? prev?.permission ?? null, at: prev?.at ?? now, ...(prev?.notified ? { notified: true } : {}) };
   const kept = Object.entries(all)
     .filter(([, e]) => now - e.at <= DENIED_STAMP_MAX_AGE_MS)
     .sort((a, b) => b[1].at - a[1].at)
@@ -59,10 +60,10 @@ export function addDeniedStamp(raw: string | null | undefined, stampAt: string, 
   return JSON.stringify(Object.fromEntries(kept));
 }
 
-export type RejectedAction = { stampAt: string; permission: string | null };
+export type RejectedAction = { stampId: string; permission: string | null };
 
 /**
- * Quita de una cola (texto JSON) las acciones cuya hora de sello está entre las denegadas. Sin cambios devuelve el mismo texto;
+ * Quita de una cola (texto JSON) las acciones cuyo identificador de sello está entre los denegados. Sin cambios devuelve el mismo texto;
  * `json: null` = la cola quedó vacía.
  */
 export function splitRejected(json: string | null, denied: DeniedStamps): { json: string | null; rejected: RejectedAction[] } {
@@ -77,9 +78,9 @@ export function splitRejected(json: string | null, denied: DeniedStamps): { json
   const kept: unknown[] = [];
   const rejected: RejectedAction[] = [];
   for (const el of arr) {
-    const at = stampAtOf(el);
-    const hit = at !== null ? denied[at] : undefined;
-    if (at !== null && hit) rejected.push({ stampAt: at, permission: hit.permission });
+    const id = stampIdOf(el);
+    const hit = id !== null ? denied[id] : undefined;
+    if (id !== null && hit) rejected.push({ stampId: id, permission: hit.permission });
     else kept.push(el);
   }
   if (rejected.length === 0) return { json, rejected };
@@ -88,10 +89,10 @@ export function splitRejected(json: string | null, denied: DeniedStamps): { json
 
 /** De las acciones quitadas, las que todavía no se le avisaron a la persona (cada denegación avisa una sola vez, aunque la acción reaparezca). */
 export function toNotify(rejected: RejectedAction[], denied: DeniedStamps): { payload: QueuePermissionRejectedPayload; stamps: string[] } | null {
-  const stamps = [...new Set(rejected.map((r) => r.stampAt))].filter((s) => denied[s] && !denied[s]!.notified);
+  const stamps = [...new Set(rejected.map((r) => r.stampId))].filter((s) => denied[s] && !denied[s]!.notified);
   if (stamps.length === 0) return null;
   const permissions = [...new Set(stamps.map((s) => denied[s]!.permission).filter((p): p is string => !!p))];
-  return { payload: { count: rejected.filter((r) => stamps.includes(r.stampAt)).length, permissions }, stamps };
+  return { payload: { count: rejected.filter((r) => stamps.includes(r.stampId)).length, permissions }, stamps };
 }
 
 /** Marca como avisadas las denegaciones indicadas. Devuelve el texto a guardar. */

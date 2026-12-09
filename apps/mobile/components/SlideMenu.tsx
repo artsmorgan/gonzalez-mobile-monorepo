@@ -192,7 +192,7 @@ export default function SlideMenu({ isVisible, onClose, onHomePress, onProfilePr
             setIsLoggingOut(true);
             onClose();
             try {
-              const result = await logout();
+              const result = await logout({ force: true, reason: 'la persona cerró sesión' });
               if (result && result.status) {
                 // Show success message
                 Alert.alert(

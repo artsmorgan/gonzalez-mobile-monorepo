@@ -71,7 +71,7 @@ export function verificarFilas(rows: any[], llavero: LlaveroFirma | null): FilaV
 
 export async function handleEvidenceVerification(
     req: Request,
-    deps: { db: { c_evidencia_registro: { findMany: (args: any) => Promise<any[]> } }; env?: Env },
+    deps: { db: { c_evidencia_registro: { findMany: (args: any) => Promise<any[]> } }; env?: Env; /** Tablas de un módulo de reportes (`report=`); sin esto solo se acepta `tabla`. */ tablasDeModulo?: (modulo: string) => string[] },
 ): Promise<Response> {
     const env = deps.env ?? process.env;
     const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -79,13 +79,26 @@ export async function handleEvidenceVerification(
     if (!auth.ok) return json({ error: auth.error, message: auth.message }, auth.status);
 
     const sp = new URL(req.url).searchParams;
-    const tabla = String(sp.get("tabla") ?? "").trim();
+    let tabla = String(sp.get("tabla") ?? "").trim();
+    const modulo = String(sp.get("report") ?? "").trim();
     const registroId = Number(sp.get("registro_id"));
-    if (!/^[a-z][a-z0-9_]{1,79}$/.test(tabla) || !Number.isInteger(registroId) || registroId <= 0) {
-        return json({ error: "bad_request", message: "Indica «tabla» y «registro_id»." }, 400);
+    if (!Number.isInteger(registroId) || registroId <= 0) return json({ error: "bad_request", message: "Indica «registro_id» y «report» (el módulo) o «tabla»." }, 400);
+    // Con `report=<módulo>` la app sabe de qué tabla sale el registro (la misma llave que los reportes); `tabla` solo hace falta si el módulo tiene dos.
+    let tablas: string[];
+    if (modulo) {
+        if (!/^[a-z][a-z0-9_]{1,79}$/.test(modulo)) return json({ error: "bad_request", message: "El módulo no es válido." }, 400);
+        const del = deps.tablasDeModulo?.(modulo) ?? [];
+        // Un módulo sin tabla propia (sesiones, marcas de ingreso) o desconocido: sin evidencia (el protocolo lo trata como «la app no tiene evidencia»).
+        if (del.length === 0) return json({ rows: [] });
+        if (tabla && !del.includes(tabla)) return json({ error: "bad_request", message: "Esa tabla no es del módulo indicado." }, 400);
+        tablas = tabla ? [tabla] : del;
+    } else {
+        if (!/^[a-z][a-z0-9_]{1,79}$/.test(tabla)) return json({ error: "bad_request", message: "Indica «tabla» y «registro_id»." }, 400);
+        tablas = [tabla];
     }
+    tabla = tablas[0]!;
     try {
-        const rows = await deps.db.c_evidencia_registro.findMany({ where: { tabla, registro_id: registroId }, orderBy: { id: "desc" }, take: 200 });
+        const rows = await deps.db.c_evidencia_registro.findMany({ where: tablas.length === 1 ? { tabla, registro_id: registroId } : { tabla: { in: tablas }, registro_id: registroId }, orderBy: { id: "desc" }, take: 200 });
         return json({ rows: verificarFilas(rows, llaveroDesdeEntorno(env)) });
     } catch (e) {
         console.error(JSON.stringify({ level: "error", msg: "guardify_evidence_failed", error: String(e) }));

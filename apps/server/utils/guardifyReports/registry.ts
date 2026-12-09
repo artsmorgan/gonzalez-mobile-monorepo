@@ -57,6 +57,17 @@ const TABLA_DE_EVIDENCIA: Record<string, string | ((row: OutRow) => string)> = {
     solicitud_vacaciones: "v_vacacion_solicitud", solicitudes_permiso: "c_solicitud_permiso", tiempo_almuerzo: "c_empleado_almuerzo", visitas_vehiculos: "e_registro_vehiculos",
 };
 
+/**
+ * Tablas donde puede estar la evidencia de un reporte (issue #153): `[]` si el módulo no existe o no es de un registro de la app; una sola salvo
+ * `articulos_puesto` (asignado o plan). Sirve a `GET /api/guardify/evidence?report=<módulo>&registro_id=<id>`.
+ */
+export function tablasDeEvidenciaDeModulo(modulo: string): string[] {
+    const t = Object.prototype.hasOwnProperty.call(TABLA_DE_EVIDENCIA, modulo) ? TABLA_DE_EVIDENCIA[modulo] : undefined;
+    if (t === undefined) return [];
+    if (typeof t === "string") return t ? [t] : [];
+    return [...new Set([t({ origen: "Asignado" } as OutRow), t({ origen: "" } as OutRow)].filter(Boolean))];
+}
+
 /** Reportes disponibles para Guardify. Agregar uno nuevo = un módulo en `modules/` y una línea aquí (y su definición en el manifiesto de Guardify). */
 export const GUARDIFY_REPORT_MODULES: Record<string, GuardifyReportModule> = Object.fromEntries(
     [

@@ -12,7 +12,7 @@ import { guardifyInBuild } from '@/hooks/guardifyClient';
 
 type Props = {
   /** Cierra la sesión local (la API ya no acepta este equipo). */
-  logout: () => Promise<unknown>;
+  logout: (opts?: { force?: boolean; reason?: string }) => Promise<unknown>;
 };
 
 /**
@@ -47,7 +47,7 @@ export default function DeviceStatusModal({ logout }: Props) {
           style={styles.secondary}
           onPress={async () => {
             clearDeviceBlock();
-            await logout();
+            await logout({ force: true, reason: 'la persona cerró sesión (equipo no aprobado)' });
           }}
           accessibilityRole="button"
         >

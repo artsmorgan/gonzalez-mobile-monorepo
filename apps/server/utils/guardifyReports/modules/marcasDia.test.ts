@@ -177,12 +177,14 @@ describe("#228 · marcas_dia: filas completas, alcance y agregados", () => {
         const rows = await buildMarcasDiaRows(db, ms, null, DESPUES);
         assert.deepEqual(rows.map((r) => r.id), [501, 502, 503, 504, 505]);
         const r1 = rows.find((r) => r.id === 501)!;
-        for (const k of ["fecha", "turno", "hora_inicio", "hora_fin", "empleado", "cedula", "estado", "entrada", "salida", "minutos_tardia", "salida_anticipada", "reemplazo", "motivo_ausencia", "esperado", "asistio", "a_tiempo", "empresa", "cliente", "division", "contrato", "sucursal", "puesto", "plaza"]) assert.ok(k in r1, k);
+        for (const k of ["fecha", "turno", "hora_inicio", "hora_fin", "empleado", "cedula", "estado", "entrada", "salida", "minutos_tardia", "salida_anticipada", "reemplazo", "reemplazo_cedula", "motivo_ausencia", "esperado", "asistio", "a_tiempo", "empresa", "cliente", "division", "contrato", "sucursal", "puesto", "plaza"]) assert.ok(k in r1, k);
         assert.deepEqual([r1.fecha, r1.turno, r1.hora_inicio, r1.hora_fin, r1.empleado, r1.cedula, r1.estado], ["2026-11-24T00:00:00", "Diurno", "2026-11-24T06:00:00", "2026-11-24T14:00:00", "E100 - Ana Soto", "1-0100-0100", "Asistió"]);
         assert.deepEqual([r1.empresa, r1.cliente, r1.division, r1.contrato, r1.sucursal, r1.puesto, r1.plaza], ["G - Gonzalez", "Cliente 5", "Seguridad", "C-20 - Contrato", "S1 - Sede", "P40 - Recepción", "Plaza 7"]);
         const r2 = rows.find((r) => r.id === 502)!; // tolerancia 5 de n_mobile_variables
         assert.deepEqual([r2.estado, r2.minutos_tardia, r2.salida_anticipada, r2.a_tiempo], ["Asistió con tardía", 20, "Sí", 0]);
         assert.equal(rows.find((r) => r.id === 503)!.reemplazo, "E200 - Beto Mora");
+        assert.equal(rows.find((r) => r.id === 503)!.reemplazo_cedula, "2", "la cédula de quien cubre viaja en su propia columna (#228)");
+        assert.equal(rows.find((r) => r.id === 501)!.reemplazo_cedula, null, "sin reemplazo, la columna va vacía");
         const r4 = rows.find((r) => r.id === 504)!;
         assert.deepEqual([r4.estado, r4.motivo_ausencia, r4.esperado, r4.asistio], ["Ausente", "ENF", 1, 0]);
         assert.equal(rows.find((r) => r.id === 505)!.estado, "No cubierto");

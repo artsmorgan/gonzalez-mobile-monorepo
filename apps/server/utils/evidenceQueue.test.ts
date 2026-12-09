@@ -4,6 +4,7 @@ import {
     EVIDENCE_STAMP_KEY,
     headersFromStamp,
     isQueueKey,
+    isStampId,
     stampFromHeaders,
     stampQueueJson,
     takeStampFromBody,
@@ -28,7 +29,9 @@ describe("sello de evidencia de las colas sin conexión", () => {
         for (const c of ["payload", "requestData", "data", "body"]) {
             const next = JSON.stringify([{ id: "a1", action: "create", type: "x", [c]: { campo: 1 } }]);
             const out = JSON.parse(await stampQueueJson(next, sinPrev, maker(ahora(1000))));
-            assert.deepEqual(out[0][c][EVIDENCE_STAMP_KEY], ahora(1000), c);
+            const { id, ...sello } = out[0][c][EVIDENCE_STAMP_KEY];
+            assert.deepEqual(sello, ahora(1000), c);
+            assert.ok(isStampId(id), "cada acción recibe su identificador único (#211)");
             assert.equal(out[0][c].campo, 1);
         }
     });

@@ -13,6 +13,7 @@ import { classifyHttpFailure, failureUserMessage, parseSessionRevokedMessage } f
 import { handleDeviceNotApprovedResponse } from './deviceNotApproved';
 import { eventBus } from './eventBus';
 import { permissionFromBody } from './permissionDeniedNotice';
+import type { LogoutOptions } from './sessionGuard';
 
 /** Mismo evento que `SESSION_REVOKED_EVENT` de `authedFetch.ts` (una prueba comprueba que no se separen). */
 export const SESSION_ENDED_BY_SERVER_EVENT = 'sessionEndedByServer';
@@ -32,7 +33,7 @@ export class PermissionDeniedError extends Error {
  * Atiende un 403 y devuelve el error que hay que lanzar. Cierra la sesión (`logout`) solo cuando la causa lo exige.
  * `logout` es opcional: algunas funciones lo reciben como opcional.
  */
-export async function handleForbidden(response: Response, logout?: (() => Promise<unknown>) | null): Promise<Error> {
+export async function handleForbidden(response: Response, logout?: ((opts?: LogoutOptions) => Promise<unknown>) | null): Promise<Error> {
   const payload = await response.clone().json().catch(() => null);
   const kind = classifyHttpFailure(403, payload) ?? 'forbidden';
 
@@ -51,10 +52,11 @@ export async function handleForbidden(response: Response, logout?: (() => Promis
   if (kind === 'session_revoked') {
     const reason = parseSessionRevokedMessage((payload as { message?: unknown } | null)?.message)?.reason ?? null;
     eventBus.emit(SESSION_ENDED_BY_SERVER_EVENT, { message: failureUserMessage(kind), reason });
-    if (logout) await logout();
+    if (logout) await logout({ force: true, reason: 'sesión_revocada' });
     return new Error(failureUserMessage(kind));
   }
 
-  if (logout) await logout();
+  // 403 que no es permiso de Guardify ni equipo ni revocación: token inválido → se cierra, como siempre.
+  if (logout) await logout({ force: true, reason: 'servidor_403_token_invalido' });
   return new Error('Acceso denegado');
 }

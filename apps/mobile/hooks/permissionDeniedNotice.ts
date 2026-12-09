@@ -11,7 +11,7 @@
  * Módulo sin React Native: se prueba en Node.
  */
 import { eventBus } from './eventBus';
-import { isPermissionDeniedPayload } from './permissionDenied';
+import { isPermissionDeniedMessage, isPermissionDeniedPayload } from './permissionDenied';
 
 /** Evento que se emite cuando el servidor niega un permiso. */
 export const PERMISSION_DENIED_EVENT = 'permissionDenied' as const;
@@ -98,19 +98,25 @@ export function shouldNotify(permission: string | null, now: number = Date.now()
 
 /**
  * Si la respuesta es un 403 por falta de permiso: recuerda la acción y avisa a la app. Nunca lanza ni consume la respuesta original.
+ *
+ * Aviso único (issue #211): si la petición es una acción REENVIADA DESDE LA COLA (`fromQueue`) y el mensaje es `permission_denied|…`, no se avisa aquí: esa
+ * acción se quita de la cola al empezar la siguiente sincronización y ESE aviso («Una acción que guardaste sin conexión no se pudo enviar…») es el que
+ * explica lo ocurrido. Avisar también aquí mostraba dos alertas por la misma acción. Sin `fromQueue`, o con un 403 que no se puede quitar de la cola, el aviso sale como siempre.
  */
 export async function notifyIfPermissionDenied(
   response: Response,
-  request: { method: string; url: string; body?: unknown; idempotencyKey?: string | null },
-): Promise<{ permission: string | null } | null> {
+  request: { method: string; url: string; body?: unknown; idempotencyKey?: string | null; fromQueue?: boolean },
+): Promise<{ permission: string | null; /** El mensaje es `permission_denied|<permiso>`: único caso en que se puede quitar la acción de la cola (#211). */ removable: boolean } | null> {
   try {
     if (response.status !== 403) return null;
     const body = await response.clone().json().catch(() => null);
     if (!isPermissionDeniedPayload(body)) return null;
     const permission = permissionFromBody(body);
     rememberDenial(denialKey(request.method, request.url, request.body, request.idempotencyKey), permission);
-    if (shouldNotify(permission)) eventBus.emit(PERMISSION_DENIED_EVENT, { permission } satisfies PermissionDeniedPayload);
-    return { permission };
+    const removable = isPermissionDeniedMessage(body);
+    const avisaLaCola = request.fromQueue === true && removable;
+    if (!avisaLaCola && shouldNotify(permission)) eventBus.emit(PERMISSION_DENIED_EVENT, { permission } satisfies PermissionDeniedPayload);
+    return { permission, removable };
   } catch {
     /* el aviso es complementario: la respuesta original sigue su camino */
     return null;

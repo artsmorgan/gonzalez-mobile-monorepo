@@ -232,7 +232,15 @@ export type PlanActividades =
  * Valida y planifica la carga: qué actividades se crearían (cada una con sus puestos) y qué filas se omiten, fila por fila. No escribe nada.
  * Una fila con error (formato, puesto inexistente, o datos distintos a otra fila de la misma actividad) rechaza toda la carga.
  */
-export async function planificarCargaActividades(prisma: any, filasRaw: unknown): Promise<PlanActividades> {
+/** Un puesto sirve de destino si no está borrado y no tiene una fecha de inactivación ya cumplida (la misma regla que las plazas activas). */
+export function puestoVigente(p: { deleted?: unknown; fecha_inactivacion?: unknown }, ahora: Date): boolean {
+    if (p.deleted != null) return false;
+    if (p.fecha_inactivacion == null) return true;
+    const t = new Date(p.fecha_inactivacion as any).getTime();
+    return Number.isNaN(t) || t >= ahora.getTime();
+}
+
+export async function planificarCargaActividades(prisma: any, filasRaw: unknown, ahora: Date = new Date()): Promise<PlanActividades> {
     if (!Array.isArray(filasRaw) || filasRaw.length === 0) return { kind: "invalid", message: "Debe indicar al menos una fila.", errors: [], filas: [] };
     const total = filasRaw.length;
     const motivos = new Map<number, string>();
@@ -252,14 +260,21 @@ export async function planificarCargaActividades(prisma: any, filasRaw: unknown)
     // Puestos por código.
     const codigos = [...new Set(parsed.map((p) => p.f.codigo_puesto))];
     const puestoPorCodigo = new Map<string, number>();
+    const puestoNoVigente = new Set<string>();
     if (codigos.length > 0) {
-        const puestos: any[] = await prisma.e_estructura_puesto.findMany({ where: { codigo: { in: codigos } }, select: { id: true, codigo: true } });
+        // Se leen también los borrados e inactivos para decir POR QUÉ no sirven (y no asignarles actividades): un puesto borrado o dado de baja no es un destino válido (issue #213).
+        const puestos: any[] = await prisma.e_estructura_puesto.findMany({ where: { codigo: { in: codigos } }, select: { id: true, codigo: true, deleted: true, fecha_inactivacion: true } });
         for (const p of puestos) {
             const c = String(p.codigo ?? "").trim();
-            if (c) puestoPorCodigo.set(c, Number(p.id));
+            if (!c) continue;
+            if (puestoVigente(p, ahora)) puestoPorCodigo.set(c, Number(p.id));
+            else puestoNoVigente.add(c);
         }
     }
-    for (const { fila, f } of parsed) if (!puestoPorCodigo.has(f.codigo_puesto)) marcar(fila, `El código de puesto «${f.codigo_puesto}» no existe.`);
+    for (const { fila, f } of parsed) {
+        if (puestoPorCodigo.has(f.codigo_puesto)) continue;
+        marcar(fila, puestoNoVigente.has(f.codigo_puesto) ? `El puesto «${f.codigo_puesto}» está eliminado o inactivo.` : `El código de puesto «${f.codigo_puesto}» no existe.`);
+    }
 
     // Las filas de una misma actividad (mismo nombre) deben traer los mismos datos.
     const primera = new Map<string, { fila: number; huella: string }>();
@@ -326,6 +341,12 @@ export type ResultadoCargaActividades = {
 };
 
 const ahoraIso = (env: ActionEnv) => env.nowIso(null);
+
+/** Tiempo máximo para crear actividades en una petición (la petición completa debe responder antes de que el cliente se rinda). */
+export const PRESUPUESTO_CARGA_MS = 40_000;
+/** Cuántas actividades se crean a la vez. */
+export const LOTE_CREACION = 4;
+export const MOTIVO_SIN_TIEMPO = "No se procesó por el tiempo de la carga: vuelva a enviar el mismo archivo para continuar.";
 
 /** Cadena puesto → sucursal → contrato de varios puestos (3 consultas), con el Prisma del entorno. */
 async function cadenasDePuestosEnv(prisma: any, puestoIds: number[]) {
@@ -450,8 +471,13 @@ export type CargaActividadesResult = { ok: true; status: 200; body: ResultadoCar
  * `validar`: hace todas las comprobaciones y dice qué se crearía, sin escribir nada. `aplicar`: además crea las actividades, una por una; si una falla por un
  * error de base de datos, esa actividad se deshace, sus filas quedan como `error` (con motivo) y las demás siguen. Repetir una carga no duplica.
  */
-export async function cargarActividadesPuesto(env: ActionEnv, input: { filas: unknown; modo: "validar" | "aplicar"; actorId: number; firmaDigital: string }): Promise<CargaActividadesResult> {
-    const plan = await planificarCargaActividades(env.prisma, input.filas);
+export async function cargarActividadesPuesto(
+    env: ActionEnv,
+    input: { filas: unknown; modo: "validar" | "aplicar"; actorId: number; firmaDigital: string; /** Tiempo máximo (ms) para crear; al agotarse, lo que falta queda sin procesar. Por defecto 40 s. */ presupuestoMs?: number; /** Reloj (ms), para pruebas. */ reloj?: () => number },
+): Promise<CargaActividadesResult> {
+    const reloj = input.reloj ?? Date.now;
+    const inicio = reloj();
+    const plan = await planificarCargaActividades(env.prisma, input.filas, new Date(reloj()));
     if (plan.kind === "invalid") {
         await env.report(400, plan.message);
         return fail(400, "invalid_request", plan.message, plan.errors, { filas: plan.filas, resumen: resumenDe(plan.filas) });
@@ -474,17 +500,36 @@ export async function cargarActividadesPuesto(env: ActionEnv, input: { filas: un
             },
         };
     }
+    // Una carga grande (hasta 2000 filas) puede tardar más de lo que aguanta la petición. Se crea con un presupuesto de tiempo: al agotarse, lo que falta
+    // NO se procesa y se avisa; basta volver a enviar el mismo archivo (lo ya creado se omite, no se duplica). Se crean unas pocas a la vez.
+    const presupuesto = input.presupuestoMs ?? PRESUPUESTO_CARGA_MS;
     const creadas: ActividadCreada[] = [];
-    for (const a of plan.actividades) {
-        try {
-            creadas.push(await crearActividad(env, a, input.actorId, input.firmaDigital));
-        } catch (e) {
-            const motivo = `No se pudo crear la actividad: ${e instanceof Error ? e.message : String(e)}`;
-            for (const f of a.filas) filas[f - 1] = { fila: f, estado: "error", motivo };
-            await env.report(500, `Carga de actividades de Guardify: ${a.nombre}: ${e instanceof Error ? e.message : String(e)}`);
+    let sinProcesar = 0;
+    for (let i = 0; i < plan.actividades.length; i += LOTE_CREACION) {
+        const lote = plan.actividades.slice(i, i + LOTE_CREACION);
+        if (reloj() - inicio >= presupuesto) {
+            for (const a of lote) {
+                sinProcesar++;
+                for (const f of a.filas) filas[f - 1] = { fila: f, estado: "omitida", motivo: MOTIVO_SIN_TIEMPO };
+            }
+            continue;
         }
+        const resultados = await Promise.all(
+            lote.map(async (a): Promise<ActividadCreada | null> => {
+                try {
+                    return await crearActividad(env, a, input.actorId, input.firmaDigital);
+                } catch (e) {
+                    const motivo = `No se pudo crear la actividad: ${e instanceof Error ? e.message : String(e)}`;
+                    for (const f of a.filas) filas[f - 1] = { fila: f, estado: "error", motivo };
+                    await env.report(500, `Carga de actividades de Guardify: ${a.nombre}: ${e instanceof Error ? e.message : String(e)}`);
+                    return null;
+                }
+            }),
+        );
+        for (const r of resultados) if (r) creadas.push(r);
     }
     const resumen = resumenDe(filas);
+    const avisoTiempo = sinProcesar > 0 ? ` Por el tiempo, ${sinProcesar} actividad(es) quedaron sin procesar: vuelva a enviar el mismo archivo para continuar (lo ya creado no se duplica).` : "";
     const puestosCreados = new Set(creadas.flatMap((c) => c.puestoIds));
     return {
         ok: true,
@@ -497,9 +542,9 @@ export async function cargarActividadesPuesto(env: ActionEnv, input: { filas: un
             actividadIds: creadas.map((c) => c.actividadId),
             puestoIds: [...puestosCreados],
             mensaje:
-                creadas.length === 0 && resumen.errores === 0
+                (creadas.length === 0 && resumen.errores === 0 && sinProcesar === 0
                     ? `Se crearon 0 actividad(es): todo ya existía (${resumen.omitidas} fila(s) omitida(s), con su motivo en el detalle por fila).`
-                    : `Se crearon ${creadas.length} actividad(es) en ${puestosCreados.size} puesto(s); ${resumen.omitidas} fila(s) omitida(s)${resumen.errores > 0 ? ` y ${resumen.errores} con error (revise el detalle por fila)` : ""}.`,
+                    : `Se crearon ${creadas.length} actividad(es) en ${puestosCreados.size} puesto(s); ${resumen.omitidas} fila(s) omitida(s)${resumen.errores > 0 ? ` y ${resumen.errores} con error (revise el detalle por fila)` : ""}.`) + avisoTiempo,
         },
     };
 }
