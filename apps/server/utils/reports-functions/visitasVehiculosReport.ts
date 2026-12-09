@@ -17,6 +17,7 @@ import {
     type ConsolidadoBannerMeta,
     formatDateTimeDMY,
 } from "./reportConsolidadoBanner";
+import { filtroPuestoIngresoOSalida } from "./camposSoloDynamic";
 import { attachAuditoriaPropia } from "./auditoriaPropia";
 import { fechaDeTextoPared } from "../zonaHoraria";
 
@@ -267,10 +268,7 @@ async function queryVisitasVehiculosRowsInner(
     if (filters.puestoIds?.length) {
         // Un vehículo puede ingresar por un puesto y salir por otro: el filtro de puesto
         // debe considerar tanto `puesto_id` (ingreso) como `puesto_salida_id` (salida).
-        where.OR = [
-            { puesto_id: { in: filters.puestoIds } },
-            { puesto_salida_id: { in: filters.puestoIds } },
-        ];
+        where.OR = filtroPuestoIngresoOSalida(filters.puestoIds);
     }
     if (filters.responsableIds?.length) where.responsable_id = { in: filters.responsableIds };
     if (filters.cedulaVisitante && filters.cedulaVisitante.trim() !== "") {
