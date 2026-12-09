@@ -1,6 +1,7 @@
 import type { MarcaDia } from "../proveedorDatos/marcas";
 import { crearPncAutomatico, type PncAutoDeps, type ResultadoPnc } from "./crearPncAutomatico";
 import { textoRegistro } from "./inventario";
+import { turnoSeTrabaja } from "../actividades/cumplimiento";
 
 /**
  * PNC automático «Salida anticipada sin relevo» (abandono del puesto, #233).
@@ -109,7 +110,8 @@ export async function revisarSalidasAnticipadas(pnc: PncAutoDeps, deps: SalidaAn
     try {
         const ahoraMs = deps.ahoraMs();
         const esperaMin = await deps.esperaMin().catch(() => ESPERA_RELEVO_DEFECTO_MIN);
-        const candidatas = (await deps.candidatas()).filter((m) => wall(m.hora_salida_digitada) != null);
+        // Solo turnos que cuentan según las normas de marcado: sin día libre, excepción ni ausencia con motivo.
+        const candidatas = (await deps.candidatas()).filter((m) => wall(m.hora_salida_digitada) != null && turnoSeTrabaja(m));
         if (!candidatas.length) return r;
 
         const dias = candidatas.map((m) => ymd(m.fecha)).filter(Boolean).sort();
@@ -130,6 +132,7 @@ export async function revisarSalidasAnticipadas(pnc: PncAutoDeps, deps: SalidaAn
                 regla: "SALIDA_ANTICIPADA_SIN_RELEVO",
                 registro: { tabla: "c_marca_dia", id: Number(m.id), texto: textoRegistro("Marca de salida", Number(m.id), new Date(salidaMs)) },
                 puestoId: Number(m.puesto_id),
+                empleadoId: Number(m.empleadoReemplaza_id ?? m.empleadoFijo_id) || undefined,
                 personaOrigino: nombres.get(Number(m.empleadoReemplaza_id ?? m.empleadoFijo_id)) ?? null,
                 descripcion: descripcionSalidaSinRelevo({ persona: nombres.get(Number(m.empleadoReemplaza_id ?? m.empleadoFijo_id)), salidaMs, finMs: finProgramadoMs(m), esperaMin }),
                 dia: ymd(m.fecha),

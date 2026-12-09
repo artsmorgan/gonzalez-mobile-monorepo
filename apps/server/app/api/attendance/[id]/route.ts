@@ -316,6 +316,8 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
                     void pncTardiaSinRelevoDesdeRuta(req, {
                         marca: { id: marcaDia.id, plaza_id: marcaDia.plaza_id, puesto_id: marcaDia.puesto_id, fecha: marcaDia.fecha, hora_inicio: marcaDia.hora_inicio, empleadoReemplaza_id: marcaDia.empleadoReemplaza_id },
                         llegadaMs: new Date(horaAccion).getTime(),
+                        horaAccionMs: new Date(horaAccion).getTime(),
+                        empleadoId: Number(empleado.id) || undefined,
                         persona: `${empleado.codigo ? `${empleado.codigo} - ` : ""}${[empleado.nombre, empleado.primer_apellido, empleado.segundo_apellido].filter(Boolean).join(" ")}`.trim(),
                     });
                 }

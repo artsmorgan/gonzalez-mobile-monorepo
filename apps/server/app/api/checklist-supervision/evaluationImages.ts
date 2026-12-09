@@ -122,12 +122,16 @@ export async function processChecklistEvaluationImages(
         req,
         data: {
           action: "POST",
-          table: "c_imagenes_checklist_supervision",
+          table: "c_archivos_checklist_supervision",
           operation: "create",
           data: {
             name: file.name,
+            type: "image",
+            extension: getExt(photoInputs[i].value),
             checklist_id: checklistId,
             original_name: file.original_name || file.name,
+            is_main: false,
+            origen: "evaluacion",
           },
         },
       });

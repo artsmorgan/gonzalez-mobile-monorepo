@@ -208,6 +208,8 @@ export type ChecklistSupervisionFormDraft = {
   articulos: unknown[];
   localFileNames: string[];
   isHierarchyHintVisible: boolean;
+  /** Documentos del empleado en Planillas: si la sección estaba abierta y los cambios pendientes (sus archivos están en `localFileNames`). */
+  documentosPlanillas?: { abierta: boolean; empleadoId: number | null; cambios: any[] };
 };
 
 function emptyDraftFile(): ChecklistSupervisionFormDraft | null {

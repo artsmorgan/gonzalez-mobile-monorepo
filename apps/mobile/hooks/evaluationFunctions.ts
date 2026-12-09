@@ -1620,6 +1620,8 @@ interface DeleteNonConformingProductParams {
 
 interface ListNonConformingProductByCorpoParams {
   corpo_id: string;
+  /** Puesto de la marca actual (operativo): el servidor devuelve los PNC de ese puesto y los que el usuario tiene asignados como ejecutivo de cuenta. */
+  puesto_id?: string | number | null;
   refreshAccessToken: () => Promise<boolean>;
   logout: () => Promise<any>;
 }
@@ -1992,6 +1994,7 @@ export const deleteNonConformingProductArchivo = async ({
 
 export const listNonConformingProductByCorpo = async ({
   corpo_id,
+  puesto_id,
   refreshAccessToken,
   logout,
 }: ListNonConformingProductByCorpoParams): Promise<ApiResponse> => {
@@ -2011,7 +2014,7 @@ export const listNonConformingProductByCorpo = async ({
       token = await AsyncStorage.getItem('access_token');
     }
 
-    const response = await fetch(`${apiUrl}/api/non-conforming-product/corpo/${corpo_id}`, {
+    const response = await fetch(`${apiUrl}/api/non-conforming-product/corpo/${corpo_id}${puesto_id ? `?puesto_id=${encodeURIComponent(String(puesto_id))}` : ''}`, {
       method: 'GET',
       headers: {
         'Authorization': `Bearer ${token}`,
@@ -2023,7 +2026,7 @@ export const listNonConformingProductByCorpo = async ({
     if (response.status === 401) {
       const refreshed = await refreshAccessToken();
       if (refreshed) {
-        return listNonConformingProductByCorpo({ corpo_id, refreshAccessToken, logout });
+        return listNonConformingProductByCorpo({ corpo_id, puesto_id, refreshAccessToken, logout });
       } else {
         await logout();
         throw new Error('Sesión expirada');

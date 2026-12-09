@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { sincronizarPncDeMantenimiento } from "../../../../utils/pnc/sincronizarMantenimiento";
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../../utils/callDynamicPrisma";
@@ -339,6 +340,9 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
         data: { ...updateDataForApi, ...auditUpdateFields(payload, ["updated_by"]) }
       }
     });
+
+    // El PNC que originó este mantenimiento copia la acción y la fecha de solución cuando se registran. Nunca falla el guardado.
+    await sincronizarPncDeMantenimiento(req, id, { accion: updateData.accion, fecha_solucion: updateData.fecha_solucion });
 
     if (cambiosArr.length > 0) {
       const createdBy = payload?.id !== undefined && payload?.id !== null ? Number(payload.id) : 0;

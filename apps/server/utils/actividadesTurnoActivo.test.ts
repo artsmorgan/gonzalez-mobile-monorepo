@@ -59,4 +59,11 @@ describe("Actividades: solo con un turno activo se buscan las actividades", () =
         assert.match(s, /\) : !hasActiveShiftNow \? \(\s*<ThemedView style=\{styles\.emptyContainer\}>\s*<ThemedText style=\{styles\.emptyText\}>\{ACTIVITIES_NEEDS_SHIFT_MESSAGE\}<\/ThemedText>/);
         assert.equal(s.includes("Debes registrar una marca de ingreso antes de acceder a las actividades."), false);
     });
+
+    it("el módulo no se oculta sin turno activo: el menú lo muestra y la pantalla lleva a marcar el ingreso", () => {
+        const menu = leer("components/SlideMenu.tsx");
+        assert.match(menu, /canSee\('activities', releaseAction\('activities'\)\) &&/);
+        const s = leer("screens/ActivitiesScreen.tsx");
+        assert.equal((s.match(/navigate\('MarcarIngresoSalida'\)/g) ?? []).length, 2, "el botón está sin marca y con una marca sin turno activo");
+    });
 });

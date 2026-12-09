@@ -99,7 +99,8 @@ test("app: la fecha de la edición es la del servidor (sin restar un día) y los
     assert.deepEqual(nombres, [...nombres].sort((a, b) => a.localeCompare(b, "es")));
     assert.equal(nombres.length, 23);
     const pantalla = fs.readFileSync(path.resolve(server, "../mobile/screens/ActivitiesScreen.tsx"), "utf8");
-    assert.match(pantalla, /enabled=\{!seleccionEsCuandoAplica\(tipoActividad\)\}/);
+    // «Cuando aplica» se sugiere en los formularios de ese grupo pero se puede cambiar: el selector de frecuencia no se bloquea.
+    assert.doesNotMatch(pantalla, /enabled=\{!seleccionEsCuandoAplica\(tipoActividad\)\}/);
     assert.match(pantalla, /fechaCalendarioDesdeServidor\(activity\.fecha_inicio\)/);
 });
 

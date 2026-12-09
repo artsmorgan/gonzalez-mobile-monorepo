@@ -396,6 +396,7 @@ export default function NonConformingProductScreen() {
   const [filterDivisionId, setFilterDivisionId] = useState<number | null>(null);
   const [filterContratoId, setFilterContratoId] = useState<number | null>(null);
   const [filterSucursalId, setFilterSucursalId] = useState<number | null>(null);
+  const [filterPuestoId, setFilterPuestoId] = useState<number | null>(null);
   const [isListFiltersExpanded, setIsListFiltersExpanded] = useState(false);
   const [deletingRecordKey, setDeletingRecordKey] = useState<string | null>(null);
   const [deletingFileKey, setDeletingFileKey] = useState<string | null>(null);
@@ -419,6 +420,12 @@ export default function NonConformingProductScreen() {
 
   // lista
   const [records, setRecords] = useState<PncRecord[]>([]);
+  // Con puesto elegido en el filtro (visible: no operativo) solo se listan los PNC de ese puesto. Sin filtro visible manda la búsqueda del servidor (el operativo por su puesto).
+  const filtroVisible = roleName != null && roleName !== 'OPERATIVO';
+  const visibleRecords = useMemo(
+    () => (filterPuestoId == null || !filtroVisible ? records : records.filter((x) => Number(x.puesto_id) === Number(filterPuestoId))),
+    [records, filterPuestoId, filtroVisible]
+  );
   // Collapsable por tarjeta (similar a MutuosAcuerdosScreen)
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
@@ -591,6 +598,7 @@ export default function NonConformingProductScreen() {
           setFilterDivisionId(null);
           setFilterContratoId(null);
           setFilterSucursalId(null);
+          setFilterPuestoId(null);
           filterSucursalIdRef.current = null;
         }
         return null;
@@ -637,6 +645,7 @@ export default function NonConformingProductScreen() {
           setFilterDivisionId(divFromMarca);
           setFilterContratoId(fco);
           setFilterSucursalId(fs);
+          setFilterPuestoId(mPuesto);
           filterSucursalIdRef.current = fs;
         }
 
@@ -683,6 +692,7 @@ export default function NonConformingProductScreen() {
       setFilterContratoId(currentMarca.contrato?.id != null ? Number(currentMarca.contrato.id) : null);
       const fs = currentMarca.corpo?.id != null ? Number(currentMarca.corpo.id) : null;
       setFilterSucursalId(fs);
+      setFilterPuestoId(currentMarca.puesto?.id != null ? Number(currentMarca.puesto.id) : null);
       filterSucursalIdRef.current = fs;
     } catch (e) {
       console.error('resetListFiltersFromCurrentMarca (PNC):', e);
@@ -850,6 +860,7 @@ export default function NonConformingProductScreen() {
     setFilterContratoId(v.contratoId);
     filterSucursalIdRef.current = v.sucursalId;
     setFilterSucursalId(v.sucursalId);
+    setFilterPuestoId(v.sucursalId != null ? (v.puestoId ?? null) : null);
     if (v.sucursalId != null) {
       void fetchRecords();
     }
@@ -933,6 +944,8 @@ export default function NonConformingProductScreen() {
 
         const res = await listNonConformingProductByCorpo({
           corpo_id: String(corpoId),
+          // Un operativo ve los PNC de su puesto (marca actual); si además es ejecutivo de cuenta, el servidor suma los que tiene asignados.
+          puesto_id: snap.isOperativo ? snap.marcaPuestoId : null,
           refreshAccessToken,
           logout,
         });
@@ -943,7 +956,8 @@ export default function NonConformingProductScreen() {
         }
 
         const serverItemsRaw: PncRecord[] = (Array.isArray(res.data) ? (res.data as any[]) : []).filter(
-          (row: any) => row && row.isActive !== false
+          // Los PNC asignados al ejecutivo en otras sucursales se ven al elegir esa sucursal: aquí solo los de esta.
+          (row: any) => row && row.isActive !== false && Number(row.corpo_id) === Number(corpoId)
         ) as PncRecord[];
         // Las firmas llegan en base64 desde el servidor; se guardan en expo-files y solo se
         // conserva la referencia en el cache (nunca el base64).
@@ -2315,7 +2329,7 @@ export default function NonConformingProductScreen() {
             ) : (
               <HierarchyPickerFields
                 structure={structure}
-                levels={['cliente', 'contrato', 'sucursal']}
+                levels={['cliente', 'contrato', 'sucursal', 'puesto']}
                 isLoading={isStructureLoading && structure.length === 0}
                 emptyPickerValue={0}
                 values={{
@@ -2324,9 +2338,10 @@ export default function NonConformingProductScreen() {
                   divisionId: filterDivisionId,
                   contratoId: filterContratoId,
                   sucursalId: filterSucursalId,
+                  puestoId: filterPuestoId,
                 }}
                 onChange={handleFilterHierarchyChange}
-                labels={{ sucursal: 'Sucursal (corpo)' }}
+                labels={{ sucursal: 'Sucursal (corpo)', puesto: 'Puesto' }}
                 renderLabel={(text) => <ThemedText style={styles.filterLabel}>{text}</ThemedText>}
                 pickerStyle={styles.picker}
                 fieldGroupStyle={styles.filterGroup}
@@ -2339,7 +2354,7 @@ export default function NonConformingProductScreen() {
   };
 
   const renderList = () => {
-    if (isLoading && records.length === 0) {
+    if (isLoading && visibleRecords.length === 0) {
       return (
         <ThemedView style={styles.centerContainer}>
           <ActivityIndicator size="large" color="#007AFF" />
@@ -2348,7 +2363,7 @@ export default function NonConformingProductScreen() {
       );
     }
 
-    if (error && records.length === 0) {
+    if (error && visibleRecords.length === 0) {
       return (
         <ThemedView style={styles.centerContainer}>
           <ThemedText style={styles.errorText}>{error}</ThemedText>
@@ -2356,7 +2371,7 @@ export default function NonConformingProductScreen() {
       );
     }
 
-    if (records.length === 0 && !isLoading) {
+    if (visibleRecords.length === 0 && !isLoading) {
       return (
         <ThemedView style={styles.centerContainer}>
           <ThemedText style={styles.emptyText}>No hay registros</ThemedText>
@@ -2372,7 +2387,7 @@ export default function NonConformingProductScreen() {
             <ThemedText style={styles.inlineLoadingText}>Actualizando registros...</ThemedText>
           </ThemedView>
         ) : null}
-        {records.map((r) => {
+        {visibleRecords.map((r) => {
           const recordKey = getStablePncRowKey(r);
           const isExpanded = expanded.has(recordKey);
           const isOffline = !r.synced || String(r.id_local || '').startsWith('local-');

@@ -871,7 +871,8 @@ export default function SlideMenu({ isVisible, onClose, onHomePress, onProfilePr
               </TouchableOpacity>
             )}
 
-            {canSee('activities', releaseAction('activities') && hasCurrentMarca && hasActiveCurrentMarca(['OPERATIVO','SUPERVISOR', 'ADMINISTRATIVO'])) && (
+            {/* Actividades no se oculta sin turno activo: la pantalla avisa que hay que marcar el ingreso y lleva a ese módulo. */}
+            {canSee('activities', releaseAction('activities')) && (
               <TouchableOpacity
                 style={[
                   styles.menuItem,

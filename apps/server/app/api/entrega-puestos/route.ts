@@ -1112,6 +1112,7 @@ export async function POST(req: NextRequest) {
                 await pncDeInventarioDesdeRuta(req, {
                     registro: { tabla: "e_registro_entrega_puesto", id: Number(nuevoRegistro.id), texto: textoRegistro("Entrega de puesto", Number(nuevoRegistro.id), new Date(now)) },
                     puestoId: parseInt(String(puesto_id)),
+                    empleadoId: Number(empleado?.id) || undefined,
                     personaOrigino: `${empleado?.codigo ? `${empleado.codigo} - ` : ""}${employee}`.trim(),
                     articulos: articulos_puesto,
                 });

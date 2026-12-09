@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { sincronizarPncDeMantenimiento } from "./pnc/sincronizarMantenimiento";
 import { callDynamicPrisma } from "./callDynamicPrisma";
 import { prisma } from "./prismaClient";
 import { actorFromRequest, auditCreateFields, auditUpdateFields } from "./auditFields";
@@ -287,5 +288,7 @@ export async function updateReport(req: NextRequest, articulos_reporte_update: a
         updated_at: reporte.updated_at,
       },
     });
+    // Un mantenimiento que se resuelve (fecha de solución) actualiza el PNC que lo originó.
+    if (data.fecha_solucion) await sincronizarPncDeMantenimiento(req, Number(reporte.id), { fecha_solucion: data.fecha_solucion });
   }
 }

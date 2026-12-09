@@ -56,13 +56,6 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ status: false, message: formulario.message }, { status: 400 });
         }
 
-        // Los formularios «cuando aplica» llevan siempre esa frecuencia (no tienen esperado).
-        if (formulario.tipo && tipoFormulario(formulario.tipo)?.grupo === "cuando_aplica" && !esCuandoAplica(frecuencia)) {
-            const msg = `La actividad del formulario «${tipoFormulario(formulario.tipo)!.etiqueta}» debe tener la frecuencia «Cuando aplica».`;
-            await reportError(req, "api/activities", "POST", 400, msg);
-            return NextResponse.json({ status: false, message: msg }, { status: 400 });
-        }
-
         const marca = await prisma.c_marca_dia.findUnique({ where: { id: marca_id } });
         if (!marca) {
             await reportError(req, "api/activities", "POST", 404, "Marca no encontrada");

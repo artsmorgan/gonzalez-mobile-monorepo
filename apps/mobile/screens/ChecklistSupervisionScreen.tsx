@@ -22,6 +22,8 @@ import CambiosAppsModulesModal, { type CambiosAppsModulesRow } from '@/component
 import HierarchyPickerFields, { type HierarchyPickerValues } from '@/components/HierarchyPickerFields';
 import HierarchyEmptyState from '@/components/HierarchyEmptyState';
 import EmployeeSearchModal, { type EmployeeSearchHit } from '@/components/EmployeeSearchModal';
+import ChecklistDocumentosLista from '@/components/ChecklistDocumentosLista';
+import { rutaDeArchivoChecklist, seccionDocumentos } from '@/hooks/planillasDocumentosLogic';
 import { Collapsible } from '@/components/Collapsible';
 import { useAuth } from '../contexts/AuthContext';
 import { eventBus } from '../hooks/eventBus';
@@ -78,6 +80,8 @@ import {
   readModulesReleaseFromStorage,
 } from '@/hooks/getModulesRelease';
 import { isStoredPlanillasTokenValid, readStoredPlanillasToken } from '@/hooks/planillasTokenStorage';
+import PlanillasDocumentosSection, { DOCUMENTOS_PLANILLAS_VACIO, type DocumentosPlanillasState } from '@/components/PlanillasDocumentosSection';
+import { archivosLocalesDe } from '@/hooks/planillasDocumentosLogic';
 import PlanillasPasswordRevalidationModal from '@/components/PlanillasPasswordRevalidationModal';
 import { HIDDEN_REFRESH_CONTROL_PROPS } from '@/constants/pullToSearch';
 import { appVersionQuery } from '../hooks/appVersionHeader';
@@ -350,17 +354,6 @@ function normalizePhotoInput(input: EvaluationInput): EvaluationPhotoItem[] {
   return [];
 }
 
-function isCarnesEvaluationSection(section: EvaluationSection): boolean {
-  const id = String(section.id ?? '').trim().toLowerCase();
-  if (id === 'carnes') return true;
-  return /carn[eé]s?/.test(String(section.title ?? '').trim().toLowerCase());
-}
-
-function isEmpresaCarneSubsection(subsection: Pick<EvaluationSubsection, 'id' | 'title'>): boolean {
-  const id = String(subsection.id ?? '').trim().toLowerCase();
-  if (id === 'car-sub-0') return true;
-  return /carn[eé]\s+de\s+la\s+empresa/.test(String(subsection.title ?? '').trim().toLowerCase());
-}
 
 function isUserAddedSubsection(section: EvaluationSection, subsection: EvaluationSubsection): boolean {
   if (subsection.isPredefined === false) return true;
@@ -370,402 +363,27 @@ function isUserAddedSubsection(section: EvaluationSection, subsection: Evaluatio
   return !section.isPredefined;
 }
 
-function resolveCarneFechaVencimientoId(subsection: EvaluationSubsection): string | null {
-  if (isEmpresaCarneSubsection(subsection)) return null;
-  const subId = String(subsection.id ?? '').trim();
-  const subMatch = subId.match(/^car-sub-(\d+)$/i);
-  if (subMatch) return `car-${subMatch[1]}-fecha-vencimiento`;
-  const cal = subsection.inputs.find((inp) => inp.type === 'select' && /^(car-\d+)-cal$/i.test(inp.id));
-  if (!cal) return null;
-  const prefix = cal.id.match(/^(car-\d+)/i);
-  return prefix ? `${prefix[1]}-fecha-vencimiento` : null;
-}
-
-type EmpleadoDocumento = {
-  nombre: string;
-  tipo: 'carn' | 'lic';
-  identificador: number | string;
-  fecha_vencimiento: string | Date | null;
-};
-
-const LICENCIA_SUBSECTION_DEFS: { code: string; title: string }[] = [
-  { code: 'A1', title: 'A1 - (0 a 125cc) Bicimoto y motocicleta. (Hasta 250 cc) cuadr' },
-  { code: 'A2', title: 'A2 - (126 a 500 cc) Bicimoto y motocicleta. (256 hasta los 50' },
-  { code: 'A3', title: 'A3 - (501 cc en adelante) Bicimoto o motocicleta, cuadriciclo' },
-  { code: 'B1', title: 'B1 - Vehículo < 4000 kg' },
-  { code: 'B2', title: 'B2 - Vehículo 4001 a 8000 Kg' },
-  { code: 'B3', title: 'B3 - (8.001 Kg en adelante, excepto vehículos pesados articul' },
-  { code: 'B4', title: 'B4 - (8.001 Kg, vehículos pesados articulados), Vehículo comp' },
-  { code: 'C2', title: 'C2 - Vehículos como Autobús, Buseta y Microbús' },
-  { code: 'D1', title: 'D1 - Vehículos tractores de llanta' },
-  { code: 'D2', title: 'D2 - Tractor de oruga' },
-  { code: 'D3', title: 'D3 - Otro equipo especial no contemplado como D-1 o D-2' },
-];
-
-function buildLicenciaSubsection(def: { code: string; title: string }, idx: number): EvaluationSubsection {
-  const slug = def.code.toLowerCase();
-  return {
-    id: `lic-sub-${slug}`,
-    title: def.title,
-    isPredefined: true,
-    inputs: [
-      {
-        id: `lic-${slug}-cal`,
-        type: 'select' as const,
-        value: 'No aplica',
-        options: ['Vigente', 'Vencido', 'No aplica'],
-      },
-      {
-        id: `lic-${slug}-fecha-vencimiento`,
-        type: 'date' as const,
-        title: 'Fecha de vencimiento',
-        value: '',
-      },
-      {
-        id: `lic-${slug}-photo`,
-        type: 'photo' as const,
-        title: 'Foto',
-        value: '',
-        photos: [],
-      },
-    ],
-  };
-}
-
-const LICENCIAS_SECTION: EvaluationSection = {
-  id: 'licencias',
-  title: 'Licencias',
-  isPredefined: true,
-  subsections: LICENCIA_SUBSECTION_DEFS.map(buildLicenciaSubsection),
-};
-
-function isLicenciasEvaluationSection(section: EvaluationSection): boolean {
-  const id = String(section.id ?? '').trim().toLowerCase();
-  if (id === 'licencias') return true;
-  return /licencias/.test(String(section.title ?? '').trim().toLowerCase());
-}
-
-function resolveLicenciaCodeFromSubsection(subsection: EvaluationSubsection): string | null {
-  const subId = String(subsection.id ?? '').trim();
-  const idMatch = subId.match(/^lic-sub-([a-z0-9]+)$/i);
-  if (idMatch) return idMatch[1].toUpperCase();
-  const titleMatch = String(subsection.title ?? '').trim().match(/^([A-Z]\d+)\s*-/i);
-  return titleMatch ? titleMatch[1].toUpperCase() : null;
-}
-
-function resolveLicenciaFechaVencimientoId(subsection: EvaluationSubsection): string | null {
-  const code = resolveLicenciaCodeFromSubsection(subsection);
-  if (!code) return null;
-  return `lic-${code.toLowerCase()}-fecha-vencimiento`;
-}
-
-function resolveCarneDocumentoIdentificador(subsection: EvaluationSubsection): number | null {
-  const subId = String(subsection.id ?? '').trim().toLowerCase();
-  if (subId === 'car-sub-1') return 5;
-  if (subId === 'car-sub-2') return 15;
-  const title = String(subsection.title ?? '').trim().toLowerCase();
-  if (/portaci[oó]n\s+de\s+armas/.test(title)) return 5;
-  if (/agente\s+de\s+seguridad\s+privada/.test(title)) return 15;
-  return null;
-}
-
-function normalizeLicenciaIdentificador(value: unknown): string {
-  return String(value ?? '')
-    .trim()
-    .toUpperCase()
-    .replace(/\s+/g, '');
-}
-
-function documentoFechaToIso(value: unknown): string {
-  if (value == null || String(value).trim() === '') return '';
-  const d = value instanceof Date ? value : new Date(String(value));
-  if (Number.isNaN(d.getTime())) return '';
-  return d.toISOString();
-}
-
-function resolveVigenciaFromExpiry(isoDate: string, referenceMs: number): 'Vigente' | 'Vencido' | 'No aplica' {
-  if (!isoDate) return 'No aplica';
-  const expiry = new Date(isoDate);
-  if (Number.isNaN(expiry.getTime())) return 'No aplica';
-  const ref = new Date(referenceMs);
-  ref.setHours(23, 59, 59, 999);
-  return expiry.getTime() < ref.getTime() ? 'Vencido' : 'Vigente';
-}
-
-function resolveEmpleadoDocumentosFromTree(tree: StructureNode[], empleadoId: number): EmpleadoDocumento[] {
-  const eid = Number(empleadoId);
-  if (!Array.isArray(tree) || !Number.isFinite(eid) || eid <= 0) return [];
-  for (const empresa of tree) {
-    for (const cliente of empresa?.clientes || []) {
-      for (const division of cliente?.division || []) {
-        for (const contrato of division?.contratos || []) {
-          for (const sucursal of contrato?.sucursales || []) {
-            for (const puesto of sucursal?.puestos || []) {
-              for (const plaza of (puesto as any)?.plazas || []) {
-                const empleados = Array.isArray((plaza as any)?.empleados) ? (plaza as any).empleados : [];
-                const emp = empleados.find((e: any) => Number(e?.id) === eid);
-                if (emp && Array.isArray(emp.documentos)) {
-                  return emp.documentos as EmpleadoDocumento[];
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-  return [];
-}
-
-function applyEmpleadoDocumentosToEvaluation(
-  sections: EvaluationSection[],
-  documentos: EmpleadoDocumento[],
-  referenceMs: number,
-): EvaluationSection[] {
-  if (!Array.isArray(documentos) || documentos.length === 0) return sections;
-
-  const carnDocs = documentos.filter((d) => d.tipo === 'carn');
-  const licDocs = documentos.filter((d) => d.tipo === 'lic');
-
-  return sections.map((section) => {
-    if (isCarnesEvaluationSection(section)) {
-      return {
-        ...section,
-        subsections: section.subsections.map((subsection) => {
-          if (isEmpresaCarneSubsection(subsection)) return subsection;
-          const carnId = resolveCarneDocumentoIdentificador(subsection);
-          if (carnId == null) return subsection;
-          const doc = carnDocs.find((d) => Number(d.identificador) === carnId);
-          if (!doc?.fecha_vencimiento) return subsection;
-          const isoDate = documentoFechaToIso(doc.fecha_vencimiento);
-          if (!isoDate) return subsection;
-          const vigencia = resolveVigenciaFromExpiry(isoDate, referenceMs);
-          const dateId = resolveCarneFechaVencimientoId(subsection);
-          return {
-            ...subsection,
-            inputs: subsection.inputs.map((inp) => {
-              if (inp.type === 'select') return { ...inp, value: vigencia };
-              if (dateId && inp.id === dateId) return { ...inp, value: isoDate };
-              if (inp.type === 'date' || String(inp.id).includes('fecha-vencimiento')) {
-                return { ...inp, value: isoDate };
-              }
-              return inp;
-            }),
-          };
-        }),
-      };
-    }
-
-    if (isLicenciasEvaluationSection(section)) {
-      return {
-        ...section,
-        subsections: section.subsections.map((subsection) => {
-          const licCode = resolveLicenciaCodeFromSubsection(subsection);
-          if (!licCode) return subsection;
-          const doc = licDocs.find(
-            (d) => normalizeLicenciaIdentificador(d.identificador) === licCode,
-          );
-          if (!doc?.fecha_vencimiento) return subsection;
-          const isoDate = documentoFechaToIso(doc.fecha_vencimiento);
-          if (!isoDate) return subsection;
-          const vigencia = resolveVigenciaFromExpiry(isoDate, referenceMs);
-          const dateId = resolveLicenciaFechaVencimientoId(subsection);
-          return {
-            ...subsection,
-            inputs: subsection.inputs.map((inp) => {
-              if (inp.type === 'select') return { ...inp, value: vigencia };
-              if (dateId && inp.id === dateId) return { ...inp, value: isoDate };
-              if (inp.type === 'date' || String(inp.id).includes('fecha-vencimiento')) {
-                return { ...inp, value: isoDate };
-              }
-              return inp;
-            }),
-          };
-        }),
-      };
-    }
-
-    return section;
-  });
-}
-
-function ensureLicenciaFechaVencimientoInputs(section: EvaluationSection): EvaluationSection {
-  if (!isLicenciasEvaluationSection(section)) return section;
-  return {
-    ...section,
-    subsections: section.subsections.map((subsection) => {
-      const dateId = resolveLicenciaFechaVencimientoId(subsection);
-      if (!dateId) return subsection;
-      const hasDate = subsection.inputs.some(
-        (inp) =>
-          inp.type === 'date' ||
-          inp.id === dateId ||
-          String(inp.id).includes('fecha-vencimiento'),
-      );
-      if (hasDate) return subsection;
-      const dateInput: EvaluationInput = {
-        id: dateId,
-        type: 'date',
-        title: 'Fecha de vencimiento',
-        value: '',
-      };
-      const inputs = [...subsection.inputs];
-      const selectIdx = inputs.findIndex((inp) => inp.type === 'select');
-      inputs.splice(selectIdx >= 0 ? selectIdx + 1 : 0, 0, dateInput);
-      return { ...subsection, inputs };
-    }),
-  };
-}
-
-function ensureLicenciasSection(sections: EvaluationSection[]): EvaluationSection[] {
-  const licIdx = sections.findIndex((s) => isLicenciasEvaluationSection(s));
-  const predefined = JSON.parse(JSON.stringify(LICENCIAS_SECTION)) as EvaluationSection;
-  if (licIdx === -1) {
-    const carnIdx = sections.findIndex((s) => isCarnesEvaluationSection(s));
-    const next = [...sections];
-    if (carnIdx >= 0) next.splice(carnIdx + 1, 0, predefined);
-    else next.push(predefined);
-    return next;
-  }
-  const existing = sections[licIdx];
-  const mergedSubs = predefined.subsections.map((preSub) => {
-    const found =
-      existing.subsections.find((s) => s.id === preSub.id) ??
-      existing.subsections.find(
-        (s) => resolveLicenciaCodeFromSubsection(s) === resolveLicenciaCodeFromSubsection(preSub),
-      );
-    return found ? { ...preSub, ...found, isPredefined: true } : preSub;
-  });
-  const next = [...sections];
-  next[licIdx] = { ...predefined, ...existing, subsections: mergedSubs, isPredefined: true };
-  return next;
-}
-
-function migrateLegacyLicenciaConduccionFromCarnes(sections: EvaluationSection[]): EvaluationSection[] {
-  return sections.map((section) => {
-    if (!isCarnesEvaluationSection(section)) return section;
-    return {
-      ...section,
-      subsections: section.subsections.filter((sub) => {
-        const id = String(sub.id ?? '').trim().toLowerCase();
-        const title = String(sub.title ?? '').trim().toLowerCase();
-        if (id === 'car-sub-3') return false;
-        return !/licencia\s+de\s+conducci[oó]n/.test(title);
-      }),
-    };
-  });
-}
-
-function ensureCarnetNoAplicaDefaults(section: EvaluationSection): EvaluationSection {
-  if (!isCarnesEvaluationSection(section)) return section;
-  return {
-    ...section,
-    subsections: section.subsections.map((subsection) => {
-      if (isEmpresaCarneSubsection(subsection)) return subsection;
-      return {
-        ...subsection,
-        inputs: subsection.inputs.map((inp) => {
-          if (inp.type !== 'select') return inp;
-          const options = inp.options ?? ['Vigente', 'Vencido', 'No aplica'];
-          const hasNoAplica = options.some((o) => String(o).toLowerCase() === 'no aplica');
-          const normalizedOptions = hasNoAplica
-            ? options
-            : [...options, 'No aplica'];
-          return {
-            ...inp,
-            options: normalizedOptions,
-            value:
-              inp.value == null || String(inp.value).trim() === ''
-                ? 'No aplica'
-                : inp.value,
-          };
-        }),
-      };
-    }),
-  };
-}
-
-function ensureCarneFechaVencimientoInputs(section: EvaluationSection): EvaluationSection {
-  if (!isCarnesEvaluationSection(section)) return section;
-  return {
-    ...section,
-    subsections: section.subsections.map((subsection) => {
-      if (isEmpresaCarneSubsection(subsection)) return subsection;
-      const dateId = resolveCarneFechaVencimientoId(subsection);
-      if (!dateId) return subsection;
-      const hasDate = subsection.inputs.some(
-        (inp) =>
-          inp.type === 'date' ||
-          inp.id === dateId ||
-          String(inp.id).includes('fecha-vencimiento'),
-      );
-      if (hasDate) return subsection;
-      const dateInput: EvaluationInput = {
-        id: dateId,
-        type: 'date',
-        title: 'Fecha de vencimiento',
-        value: '',
-      };
-      const inputs = [...subsection.inputs];
-      const selectIdx = inputs.findIndex((inp) => inp.type === 'select');
-      inputs.splice(selectIdx >= 0 ? selectIdx + 1 : 0, 0, dateInput);
-      return { ...subsection, inputs };
-    }),
-  };
-}
-
-function migrateEmpresaCarneSubsection(subsection: EvaluationSubsection): EvaluationSubsection {
-  if (!isEmpresaCarneSubsection(subsection)) return subsection;
-  return {
-    ...subsection,
-    inputs: subsection.inputs
-      .filter((inp) => {
-        if (inp.type === 'date') return false;
-        return !String(inp.id ?? '').includes('fecha-vencimiento');
-      })
-      .map((inp) => {
-        if (inp.type !== 'select') return inp;
-        const raw = String(inp.value ?? '').trim().toLowerCase();
-        const value = raw === 'malo' || raw === 'vencido' ? 'Malo' : 'Bueno';
-        return {
-          ...inp,
-          value,
-          options: ['Bueno', 'Malo'],
-        };
-      }),
-  };
-}
-
 function normalizeEvaluationSections(sections: EvaluationSection[]): EvaluationSection[] {
-  const migrated = migrateLegacyLicenciaConduccionFromCarnes(sections);
-  const withLicencias = ensureLicenciasSection(migrated);
-  return withLicencias.map((section) => {
-    const withDates = ensureCarneFechaVencimientoInputs(ensureLicenciaFechaVencimientoInputs(section));
-    const withCarnetDefaults = ensureCarnetNoAplicaDefaults(withDates);
-    return {
-      ...withCarnetDefaults,
-      subsections: withCarnetDefaults.subsections.map((subsection) => {
-        const migrated = migrateEmpresaCarneSubsection(subsection);
+  return sections.map((section) => ({
+    ...section,
+    subsections: section.subsections.map((subsection) => ({
+      ...subsection,
+      isPredefined: isUserAddedSubsection(section, subsection) ? false : (subsection.isPredefined ?? true),
+      detalle: subsection.detalle ?? '',
+      inputs: subsection.inputs.map((input) => {
+        if (input.type !== 'photo') return input;
+        const photos = normalizePhotoInput(input);
         return {
-          ...migrated,
-          isPredefined: isUserAddedSubsection(withCarnetDefaults, migrated) ? false : (migrated.isPredefined ?? true),
-          detalle: migrated.detalle ?? '',
-          inputs: migrated.inputs.map((input) => {
-            if (input.type !== 'photo') return input;
-            const photos = normalizePhotoInput(input);
-            return {
-              ...input,
-              photos,
-              value: '',
-              localFileName: undefined,
-              file_name: undefined,
-              imageOrientation: undefined,
-            };
-          }),
+          ...input,
+          photos,
+          value: '',
+          localFileName: undefined,
+          file_name: undefined,
+          imageOrientation: undefined,
         };
       }),
-    };
-  });
+    })),
+  }));
 }
 
 function resolveEmpleadoCodigoFromTree(tree: StructureNode[], empleadoId: number): string {
@@ -987,84 +605,6 @@ const ASEO_LIMPIEZA_SECTIONS: EvaluationSection[] = [
 
 // Constantes predefinidas para Seguridad
 const SEGURIDAD_SECTIONS: EvaluationSection[] = [
-  {
-    id: 'carnes',
-    title: 'Carnés',
-    isPredefined: true,
-    subsections: [
-      {
-        id: 'car-sub-0',
-        title: 'Carne de la empresa',
-        isPredefined: true,
-        inputs: [
-          {
-            id: 'car-0-cal',
-            type: 'select' as const,
-            value: 'Bueno',
-            options: ['Bueno', 'Malo', 'No aplica'],
-          },
-          {
-            id: 'car-0-photo',
-            type: 'photo' as const,
-            title: 'Foto',
-            value: '',
-            photos: [],
-          }
-        ]
-      },
-      {
-        id: 'car-sub-1',
-        title: 'Carne de Portación de Armas',
-        inputs: [
-          {
-            id: 'car-1-cal',
-            type: 'select' as const,
-            value: 'No aplica',
-            options: ['Vigente', 'Vencido', 'No aplica'],
-          },
-          {
-            id: 'car-1-fecha-vencimiento',
-            type: 'date' as const,
-            title: 'Fecha de vencimiento',
-            value: '',
-          },
-          {
-            id: 'car-1-photo',
-            type: 'photo' as const,
-            title: 'Foto',
-            value: '',
-            photos: [],
-          }
-        ]
-      },
-      {
-        id: 'car-sub-2',
-        title: 'Carne de Agente de Seguridad Privada',
-        inputs: [
-          {
-            id: 'car-2-cal',
-            type: 'select' as const,
-            value: 'No aplica',
-            options: ['Vigente', 'Vencido', 'No aplica'],
-          },
-          {
-            id: 'car-2-fecha-vencimiento',
-            type: 'date' as const,
-            title: 'Fecha de vencimiento',
-            value: '',
-          },
-          {
-            id: 'car-2-photo',
-            type: 'photo' as const,
-            title: 'Foto',
-            value: '',
-            photos: [],
-          }
-        ]
-      },
-    ]
-  },
-  JSON.parse(JSON.stringify(LICENCIAS_SECTION)) as EvaluationSection,
   {
     id: 'uniforme-seguridad',
     title: 'Uniforme',
@@ -1633,6 +1173,10 @@ export default function ChecklistSupervisionScreen() {
   const [evaluation, setEvaluation] = useState<EvaluationSection[]>([]);
   const [firmaSupervisor, setFirmaSupervisor] = useState('');
   const [firmaResponsable, setFirmaResponsable] = useState('');
+  /** Documentos del empleado en Planillas: sección protegida con el token especial; los cambios se envían al crear el checklist. */
+  const [docsPlanillas, setDocsPlanillas] = useState<DocumentosPlanillasState>(DOCUMENTOS_PLANILLAS_VACIO);
+  /** El envío ya se encargó de los archivos de los documentos (se enviaron o quedaron en la cola): no hay que borrarlos al cerrar el formulario. */
+  const docsPlanillasHandledRef = useRef(false);
   const [isGeneratingFirma, setIsGeneratingFirma] = useState(false);
 
   // Estados para firma dibujada (formulario y firma supervisor desde lista)
@@ -1725,24 +1269,14 @@ export default function ChecklistSupervisionScreen() {
     setIsSubmitting(false);
   }, []);
 
-  const applyEmpleadoDocumentosToForm = useCallback(
-    async (empleadoId: number) => {
-      if (!(Number(empleadoId) > 0)) return;
-      const documentos = resolveEmpleadoDocumentosFromTree(structureRef.current, empleadoId);
-      if (documentos.length === 0) return;
-      let referenceMs = Date.now();
-      try {
-        const hora = await getHoraAccion();
-        if (hora && Number.isFinite(Number(hora))) referenceMs = Number(hora);
-      } catch {
-        /* ignore */
-      }
-      setEvaluation((prev) =>
-        normalizeEvaluationSections(applyEmpleadoDocumentosToEvaluation(prev, documentos, referenceMs)),
-      );
-    },
-    [],
-  );
+  // Si cambia el empleado, los cambios hechos a los documentos del anterior se anulan (la sección ya recarga los documentos del nuevo).
+  useEffect(() => {
+    const nuevo = Number(selectedEmpleado?.id ?? 0) || null;
+    if (docsPlanillas.cambios.length === 0 || !docsPlanillas.empleadoId || docsPlanillas.empleadoId === nuevo) return;
+    void Promise.all(archivosLocalesDe(docsPlanillas.cambios).map((n) => deleteFile(n).catch(() => {})));
+    setDocsPlanillas((prev) => ({ ...prev, empleadoId: nuevo, cambios: [] }));
+    Alert.alert('Cambios anulados', 'Cambiaste de empleado: los cambios hechos a los documentos del empleado anterior se anularon.');
+  }, [selectedEmpleado?.id, docsPlanillas]);
 
   const submitSaveRef = useRef<() => Promise<void>>(async () => {});
 
@@ -3159,6 +2693,7 @@ export default function ChecklistSupervisionScreen() {
       ...new Set([
         ...persisted.localFileNames,
         ...collectChecklistFormDraftLocalFileNames(evalSnapshot, articulosSnapshot),
+        ...archivosLocalesDe(docsPlanillas.cambios),
       ]),
     ];
 
@@ -3204,6 +2739,7 @@ export default function ChecklistSupervisionScreen() {
       articulos: articulosSnapshot,
       localFileNames,
       isHierarchyHintVisible,
+      documentosPlanillas: docsPlanillas,
     };
   }, [
     resolveOwnerEmpleadoId,
@@ -3224,6 +2760,7 @@ export default function ChecklistSupervisionScreen() {
     selectedPuestoId,
     articulos,
     isHierarchyHintVisible,
+    docsPlanillas,
   ]);
 
   const applyInitialFormHierarchy = useCallback(async () => {
@@ -3294,6 +2831,7 @@ export default function ChecklistSupervisionScreen() {
       setEvaluation(restoredEvaluation);
       setFirmaSupervisor(draft.firmaSupervisor ?? '');
       setFirmaResponsable(draft.firmaResponsable ?? '');
+      setDocsPlanillas(draft.documentosPlanillas ?? DOCUMENTOS_PLANILLAS_VACIO);
 
       const restoredArticulos = Array.isArray(draft.articulos)
         ? (draft.articulos as ArticuloForm[]).map((art, index) => ({
@@ -3499,6 +3037,7 @@ export default function ChecklistSupervisionScreen() {
     setSelectedCorpoId(null);
     setSelectedPuestoId(null);
     setArticulos([]);
+    setDocsPlanillas(DOCUMENTOS_PLANILLAS_VACIO);
   };
 
   const resetFormWithDraftClear = useCallback(async () => {
@@ -3515,7 +3054,7 @@ export default function ChecklistSupervisionScreen() {
               setIsResettingFormDraft(true);
               setDraftStatusMessage(null);
               try {
-                const currentFiles = collectChecklistFormDraftLocalFileNames(evaluation, articulos);
+                const currentFiles = [...collectChecklistFormDraftLocalFileNames(evaluation, articulos), ...archivosLocalesDe(docsPlanillas.cambios)];
                 const storedDraft = await loadChecklistSupervisionFormDraft(resolveOwnerEmpleadoId());
                 const allFiles = [
                   ...new Set([
@@ -3682,6 +3221,11 @@ export default function ChecklistSupervisionScreen() {
   const cancelCreating = async () => {
     setIsCreating(false);
     setEditing(null);
+    // Si se cierra sin guardar, los archivos de los documentos que no se enviaron se borran del dispositivo.
+    if (!docsPlanillasHandledRef.current) {
+      void Promise.all(archivosLocalesDe(docsPlanillas.cambios).map((n) => deleteFile(n).catch(() => {})));
+    }
+    docsPlanillasHandledRef.current = false;
     await resetForm();
   };
 
@@ -3818,6 +3362,10 @@ export default function ChecklistSupervisionScreen() {
         hora_inicio: formatTimeHHmm(horaInicio),
         hora_fin: formatTimeHHmm(horaFin),
         isActive: true,
+        // Cambios a los documentos del empleado en Planillas (solo al crear): el servidor los aplica uno por uno y un fallo no impide el checklist.
+        ...(!(editing && editing.id && editing.id !== 0) && docsPlanillas.abierta && ((docsPlanillas.documentos?.length ?? 0) > 0 || docsPlanillas.cambios.length > 0) && docsPlanillas.empleadoId === empleadoSel.id
+          ? { documentos_planillas: { empleado_id: empleadoSel.id, cambios: docsPlanillas.cambios, documentos: docsPlanillas.documentos ?? [] } }
+          : {}),
       };
 
       if (editing && editing.id && editing.id !== 0) {
@@ -3991,7 +3539,14 @@ export default function ChecklistSupervisionScreen() {
             await updateActivitiesCacheWithChecklist(selectedPuestoId || null, articulos);
             await refreshPuestoArticulosCacheAfterSave();
 
-            Alert.alert('Éxito', result.message || 'Checklist creado correctamente');
+            docsPlanillasHandledRef.current = true; // los archivos de los documentos ya viajaron (y se borraron)
+            const docsResultado = (result as any).documentos_planillas as { aplicados: number; fallidos: number; resultados: { ok: boolean; tipo: string; message?: string }[] } | undefined;
+            if (docsResultado && docsResultado.fallidos > 0) {
+              const detalle = docsResultado.resultados.filter((r) => !r.ok).map((r) => `• ${r.tipo}: ${r.message ?? 'no se pudo aplicar'}`).join(String.fromCharCode(10));
+              Alert.alert('Checklist creado', `El checklist se creó, pero Planillas no aceptó ${docsResultado.fallidos} de los cambios a los documentos (${docsResultado.aplicados} sí se aplicaron): ${detalle}`);
+            } else {
+              Alert.alert('Éxito', result.message || 'Checklist creado correctamente');
+            }
             await clearDraftAfterSuccessfulSubmit();
             setTimeout(async () => {
               await fetchChecklists();
@@ -4078,6 +3633,7 @@ export default function ChecklistSupervisionScreen() {
           });
           await updateActivitiesCacheWithChecklist(selectedPuestoId || null, articulos);
 
+          docsPlanillasHandledRef.current = true; // los archivos de los documentos quedan en la cola hasta que se sincronice
           Alert.alert('Éxito', 'Checklist guardado localmente. Se sincronizará cuando haya conexión.');
           await clearDraftAfterSuccessfulSubmit();
           setTimeout(() => {
@@ -4418,6 +3974,14 @@ export default function ChecklistSupervisionScreen() {
     return '';
   };
 
+  /** URL de un archivo guardado del checklist (get-image / get-video / get-audio / get-file). Vacía si el registro aún no está en el servidor. */
+  const checklistArchivoUrl = (row: ChecklistSupervisionUI, name: string, tipo: string): string => {
+    const checklistId = row.id != null ? Number(row.id) : 0;
+    const apiUrl = apiServer();
+    if (!apiUrl || !(checklistId > 0) || checklistRowShowsOfflineBadge(row)) return '';
+    return appendTokenToUrl(`${apiUrl}/api/checklist-supervision/${checklistId}/${rutaDeArchivoChecklist(tipo)}/${encodeURIComponent(name)}`);
+  };
+
   const renderItem = (it: ChecklistSupervisionUI, index: number) => {
     const key = checklistListKey(it, index);
     const isExpanded = expandedChecklists.has(key);
@@ -4564,6 +4128,12 @@ export default function ChecklistSupervisionScreen() {
               evaluationSections.map((section) => (
                 <ThemedView key={section.id} style={styles.sectionCardList}>
                   <ThemedText style={styles.sectionTitle}>{section.title}</ThemedText>
+                  {String(section.id).toLowerCase() === 'documentos' ? (
+                    <ChecklistDocumentosLista
+                      documentos={seccionDocumentos(evaluationSections)?.documentos ?? []}
+                      urlDeArchivo={(f) => checklistArchivoUrl(it, f.name, f.type)}
+                    />
+                  ) : null}
                   {section.subsections.map((subsection) => {
                     const listOtherInputs = subsection.inputs.filter((inp) => !isEvaluationPhotoInput(inp));
                     const listPhotoInputs = subsection.inputs.filter((inp) => isEvaluationPhotoInput(inp));
@@ -5010,10 +4580,8 @@ export default function ChecklistSupervisionScreen() {
                 )}
 
                 {evaluation.map((section) => {
-                  const isLicenciasSection = isLicenciasEvaluationSection(section);
                   const sectionInner = (
                     <>
-                    {!isLicenciasSection ? (
                     <ThemedView style={styles.sectionHeader}>
                       <ThemedText style={styles.sectionTitle}>{section.title}</ThemedText>
                       {!section.isPredefined && (
@@ -5022,7 +4590,6 @@ export default function ChecklistSupervisionScreen() {
                         </TouchableOpacity>
                       )}
                     </ThemedView>
-                    ) : null}
                     {section.subsections.map((subsection) => {
                       const formOtherInputs = subsection.inputs.filter((inp) => !isEvaluationPhotoInput(inp));
                       const formPhotoInputs = subsection.inputs.filter((inp) => isEvaluationPhotoInput(inp));
@@ -5178,11 +4745,7 @@ export default function ChecklistSupervisionScreen() {
 
                   return (
                     <ThemedView key={section.id} style={styles.sectionCard}>
-                      {isLicenciasSection ? (
-                        <Collapsible title={section.title || 'Licencias'}>{sectionInner}</Collapsible>
-                      ) : (
-                        sectionInner
-                      )}
+                      {sectionInner}
                     </ThemedView>
                   );
                 })}
@@ -5194,6 +4757,17 @@ export default function ChecklistSupervisionScreen() {
                   </TouchableOpacity>
                 )}
               </ThemedView>
+
+              {/* Documentos del empleado en Planillas (carnés, licencias…): solo al crear; detrás de un acceso especial */}
+              {!(editing && editing.id && editing.id !== 0) && (
+                <PlanillasDocumentosSection
+                  empleadoId={Number(selectedEmpleado?.id ?? 0) || null}
+                  value={docsPlanillas}
+                  onChange={setDocsPlanillas}
+                  refreshAccessToken={refreshAccessToken}
+                  logout={logout}
+                />
+              )}
 
               {/* Sección de artículos */}
               {selectedDivisionId && selectedPuestoId && (
@@ -5851,7 +5425,6 @@ export default function ChecklistSupervisionScreen() {
         onSelect={(hit) => {
           const emp = empleadoFromSearchHit(hit, structure);
           setSelectedEmpleado(emp);
-          void applyEmpleadoDocumentosToForm(emp.id);
         }}
       />
 

@@ -7,7 +7,7 @@ import { REGLAS_PNC } from "./reglas";
  * Un PNC por registro y por regla, que lista los artículos (no uno por artículo). Módulo sin base de datos: se prueba en Node.
  */
 
-export type Hallazgo = { nombre: string; tipo: string; estado: string; requerida: number; real: number | null; observaciones: string };
+export type Hallazgo = { id?: number; nombre: string; tipo: string; estado: string; requerida: number; real: number | null; observaciones: string };
 export type ResultadoInventario = { estado: Hallazgo[]; faltante: Hallazgo[] };
 
 const sinTildes = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -49,7 +49,7 @@ export function evaluarInventario(articulos: unknown): ResultadoInventario {
         if (!a || typeof a !== "object") continue;
         const requerida = num(a.cantidad_necesaria ?? a.cantidad_requerida) ?? 0;
         const real = num(a.cantidad_real);
-        const h: Hallazgo = { nombre: String(a.nombre ?? "").trim() || "Artículo", tipo: String(a.tipo ?? "").trim(), estado: String(a.estado ?? "").trim() || "Bueno", requerida, real, observaciones: String(a.observaciones ?? "").trim() };
+        const h: Hallazgo = { id: num(a.id) ?? undefined, nombre: String(a.nombre ?? "").trim() || "Artículo", tipo: String(a.tipo ?? "").trim(), estado: String(a.estado ?? "").trim() || "Bueno", requerida, real, observaciones: String(a.observaciones ?? "").trim() };
         if (!esBueno(a.estado)) out.estado.push(h);
         if (requerida > 0 && real != null && real < requerida) out.faltante.push(h);
     }
@@ -83,6 +83,8 @@ export type PncInventarioInput = {
     registro: { tabla: string; id: number; texto?: string | null };
     puestoId: number;
     personaOrigino?: string | null;
+    empleadoId?: number;
+    horaAccionMs?: number;
     /** La lista de artículos revisada (o su JSON). */
     articulos: unknown;
 };
@@ -93,9 +95,14 @@ export async function pncDeInventario(deps: PncAutoDeps, input: PncInventarioInp
     const out: ResultadoPncInventario = {};
     try {
         const h = evaluarInventario(input.articulos);
-        const base = { registro: input.registro, puestoId: input.puestoId, personaOrigino: input.personaOrigino };
-        if (h.estado.length) out.estado = await crearPncAutomatico(deps, { ...base, regla: "INV_ESTADO", descripcion: descripcionInventario("INV_ESTADO", h.estado) });
-        if (h.faltante.length) out.faltante = await crearPncAutomatico(deps, { ...base, regla: "INV_FALTANTE", descripcion: descripcionInventario("INV_FALTANTE", h.faltante) });
+        const base = { registro: input.registro, puestoId: input.puestoId, personaOrigino: input.personaOrigino, empleadoId: input.empleadoId, horaAccionMs: input.horaAccionMs };
+        // Los mantenimientos de los artículos señalados: el PNC los lleva para actualizarse cuando se les registre la acción o la fecha de solución.
+        const mantenimientosDe = async (hs: readonly Hallazgo[]): Promise<number[]> => {
+            const arts = hs.filter((x) => x.id && x.tipo).map((x) => ({ id: Number(x.id), tipo: x.tipo }));
+            return deps.mantenimientosDeArticulos && arts.length ? await deps.mantenimientosDeArticulos(arts).catch(() => []) : [];
+        };
+        if (h.estado.length) out.estado = await crearPncAutomatico(deps, { ...base, regla: "INV_ESTADO", descripcion: descripcionInventario("INV_ESTADO", h.estado), mantenimientoIds: await mantenimientosDe(h.estado) });
+        if (h.faltante.length) out.faltante = await crearPncAutomatico(deps, { ...base, regla: "INV_FALTANTE", descripcion: descripcionInventario("INV_FALTANTE", h.faltante), mantenimientoIds: await mantenimientosDe(h.faltante) });
     } catch (e) {
         console.error(`[pnc-auto] inventario: ${REGLAS_PNC.INV_ESTADO} / ${REGLAS_PNC.INV_FALTANTE}`, e instanceof Error ? e.message : e);
     }

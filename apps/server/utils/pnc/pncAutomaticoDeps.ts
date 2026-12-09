@@ -1,4 +1,6 @@
 import type { NextRequest } from "next/server";
+import { empleadoPorId } from "../proveedorDatos/personas";
+import { sucursalPorId, puestoPorId } from "../proveedorDatos/estructura";
 import { callDynamicPrisma } from "../callDynamicPrisma";
 import { ubicacionTextos } from "../guardifyReports/enrich";
 import { loadPuestoHierarchy } from "../guardifyReports/scope";
@@ -24,6 +26,7 @@ export function pncAutomaticoDeps(req: NextRequest): PncAutoDeps {
     const dynamic = (data: Record<string, unknown>) => callDynamicPrisma({ req, data: data as any }) as Promise<any>;
     return {
         hoy: hoyCostaRica,
+        aPared: (ms) => aPared(new Date(ms)),
         async ubicacionDePuesto(puestoId) {
             const h = (await loadPuestoHierarchy(prisma as any, [puestoId])).get(puestoId);
             if (!h) return null;
@@ -45,6 +48,38 @@ export function pncAutomaticoDeps(req: NextRequest): PncAutoDeps {
         async config() {
             const rows = await dynamic({ action: "GET", table: "n_mobile_variables", operation: "findMany", where: { variable_name: { in: variablesPnc() } } });
             return parseConfigPnc(Array.isArray(rows) ? rows : []);
+        },
+        async ejecutivoDeSucursal(corpoId) {
+            const s = await sucursalPorId(corpoId);
+            const id = Number(s?.ejecutivoCuenta_id);
+            return Number.isInteger(id) && id > 0 ? id : null;
+        },
+        async mantenimientosDeArticulos(articulos) {
+            const esPlan = (t: string) => { const k = t.trim().toLowerCase(); return k === "plan" || k.includes("plan de"); };
+            const plan = articulos.filter((a) => esPlan(a.tipo)).map((a) => a.id);
+            const asignado = articulos.filter((a) => !esPlan(a.tipo)).map((a) => a.id);
+            const or = [...(plan.length ? [{ articulo_plan_id: { in: plan } }] : []), ...(asignado.length ? [{ articulo_asignado_id: { in: asignado } }] : [])];
+            if (!or.length) return [];
+            const rows = await dynamic({ action: "GET", table: "c_articulo_mantenimiento", operation: "findMany", where: { OR: or, fecha_solucion: null }, select: { id: true, articulo_plan_id: true, articulo_asignado_id: true }, orderBy: { id: "desc" } });
+            const visto = new Set<string>();
+            const out: number[] = [];
+            for (const r of Array.isArray(rows) ? rows : []) {
+                const k = r.articulo_plan_id ? `p${r.articulo_plan_id}` : `a${r.articulo_asignado_id}`;
+                if (visto.has(k)) continue; // solo el más reciente de cada artículo
+                visto.add(k);
+                out.push(Number(r.id));
+            }
+            return out;
+        },
+        async describirTurno({ puestoId, empleadoId }) {
+            const [p, e] = await Promise.all([
+                puestoPorId(puestoId),
+                empleadoId ? empleadoPorId(empleadoId) : Promise.resolve(null),
+            ]);
+            const partes: string[] = [];
+            if (p) partes.push(`Puesto: ${p.nombre}${p.codigo ? ` (${p.codigo})` : ""}`);
+            if (e) partes.push(`Empleado: ${[e.nombre, e.primer_apellido, e.segundo_apellido].filter(Boolean).join(" ")}${e.cedula ? ` (cédula ${e.cedula})` : ""}`);
+            return partes.length ? partes.join(" · ") : null;
         },
         async notificar({ corpoId, titulo, descripcion }) {
             await sendNotificationByRole(req, corpoId, [], titulo, descripcion, ["ADMINISTRATIVO", "SUPERVISOR"]);

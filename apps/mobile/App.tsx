@@ -135,6 +135,7 @@ import MileageControlScreen from './screens/MileageControlScreen';
 import UniformRequestScreen from './screens/UniformRequestScreen';
 import EmployeeSatisfactionScreen from './screens/EmployeeSatisfactionScreen';
 import VehicleMaintenanceScreen from './screens/VehicleMaintenanceScreen';
+import PlanillasDocsPromptHost from './components/PlanillasDocsPromptHost';
 import NonConformingProductScreen from './screens/NonConformingProductScreen';
 import ComplaintsMasterScreen from './screens/ComplaintsMasterScreen';
 import CorporateVehiclesScreen from './screens/CorporateVehiclesScreen';
@@ -10109,6 +10110,7 @@ function AppContent() {
         >
           <RootNavigator />
         </NavigationContainer>
+        <PlanillasDocsPromptHost refreshAccessToken={refreshAccessToken} logout={logout} />
         <CacheSyncActionsOverlay
           visible={cacheSyncModalVisible}
           fadeAnim={cacheSyncFadeAnim.current}

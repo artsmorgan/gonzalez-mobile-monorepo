@@ -64,6 +64,9 @@ export type TardiaSinRelevoInput = {
     llegadaMs: number;
     /** «código - nombre» de quien llegó. */
     persona?: string | null;
+    horaAccionMs?: number;
+    /** Empleado que llegó (para el aviso con su cédula). Por defecto, el reemplazo de la marca. */
+    empleadoId?: number;
 };
 
 const utc = (v: unknown): Date | null => {
@@ -106,6 +109,8 @@ export async function pncTardiaSinRelevo(pnc: PncAutoDeps, relevo: RelevoDeps, i
             registro: { tabla: "c_marca_dia", id: Number(m.id), texto: textoRegistro("Marca de entrada", Number(m.id), new Date(input.llegadaMs)) },
             puestoId,
             personaOrigino: input.persona,
+            empleadoId: Number(input.empleadoId) > 0 ? Number(input.empleadoId) : Number(m.empleadoReemplaza_id) > 0 ? Number(m.empleadoReemplaza_id) : undefined,
+            horaAccionMs: input.horaAccionMs,
             descripcion: descripcionTardiaSinRelevo({ persona: input.persona, llegadaMs: input.llegadaMs, inicioMs: inicioMs(m.fecha, m.hora_inicio), anterior, toleranciaMin }),
         });
     } catch (e) {

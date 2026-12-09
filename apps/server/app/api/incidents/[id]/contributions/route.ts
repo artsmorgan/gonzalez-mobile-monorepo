@@ -171,7 +171,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
         let clasificacionNombre = "Desconocida";
         const emp = await empleadoPorId(empleadoId);
         if (emp) {
-          empleadoNombre = emp.nombre + " " + emp.primer_apellido + " " + emp.segundo_apellido;
+          empleadoNombre = emp.nombre + " " + emp.primer_apellido + " " + emp.segundo_apellido + (emp.codigo ? ` (código ${emp.codigo})` : "");
         }
         if (incidentData.clasificacion) {
           const clasificacion = await callDynamicPrisma({

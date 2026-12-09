@@ -21,6 +21,7 @@ const CHECKLIST_SUPERVISION_INCLUDE = {
   e_estructura_sucursal: { select: { id: true, nombre: true } },
   e_estructura_puesto: { select: { id: true, nombre: true, codigo: true } },
   c_imagenes_checklist_supervision: { select: { id: true, name: true, original_name: true } },
+  c_archivos_checklist_supervision: { select: { id: true, name: true, type: true, extension: true, original_name: true, origen: true, documento_id: true } },
 };
 
 function safeParseJson<T>(value: any, fallback: T): T {

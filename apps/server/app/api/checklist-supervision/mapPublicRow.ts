@@ -23,6 +23,23 @@ export function mapChecklistSupervisionPublicRow(r: any, baseUrl: string) {
       }))
     : [];
 
+  // Archivos nuevos (fotos de la evaluación y archivos de documentos): cada uno con la ruta según su tipo (get-image / get-video / get-audio / get-file).
+  const RUTA_POR_TIPO: Record<string, string> = { image: "get-image", video: "get-video", audio: "get-audio" };
+  const archivos = Array.isArray((r as any).c_archivos_checklist_supervision)
+    ? (r as any).c_archivos_checklist_supervision.map((f: any) => ({
+        id: f.id,
+        name: f.name,
+        type: f.type,
+        extension: f.extension,
+        original_name: f.original_name,
+        origen: f.origen ?? "evaluacion",
+        documento_id: f.documento_id ?? null,
+        url: baseUrl
+          ? `${baseUrl}/api/checklist-supervision/${r.id}/${RUTA_POR_TIPO[String(f.type)] ?? "get-file"}/${encodeURIComponent(f.name)}`
+          : "",
+      }))
+    : [];
+
   return {
     id: r.id,
     empresa_id: (r as any).empresa_id ?? 0,
@@ -51,5 +68,6 @@ export function mapChecklistSupervisionPublicRow(r: any, baseUrl: string) {
     corpo: r.e_estructura_sucursal,
     puesto: r.e_estructura_puesto,
     images,
+    archivos,
   };
 }

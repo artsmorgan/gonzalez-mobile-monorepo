@@ -3,6 +3,9 @@ import authedFetch from './authedFetch';
 import { readStoredPlanillasToken } from './planillasTokenStorage';
 import { hydrateChecklistEvaluationImagesForApi } from './checklistSupervisionEvaluationFiles';
 import { hydrateArticulosPuestoFilesForApi } from '@/utils/articuloMantenimientoFiles';
+import { documentosParaEnvio } from './planillasDocumentos';
+import { archivosLocalesDe } from './planillasDocumentosLogic';
+import { deleteFile } from './fileStorage';
 
 async function requestDataWithHydratedEvaluacion(requestData: any): Promise<any> {
   const rd = { ...requestData };
@@ -198,6 +201,15 @@ export async function createChecklistSupervision({
     const payload = await requestDataWithHydratedEvaluacion(requestData);
     const resolvedPlanillasToken = await resolvePlanillasTokenFromParams(planillasToken, requestData);
 
+    // Cambios a los documentos del empleado en Planillas: viajan con el checklist y el servidor los aplica uno por uno. Con el token especial vencido se
+    // piden otra vez las credenciales; si la persona no las ingresa, NO se envía nada y la acción pendiente se conserva para reintentar.
+    const documentos = await documentosParaEnvio((requestData as any)?.documentos_planillas);
+    if (documentos.falta) {
+      return { status: false, message: 'Falta el acceso a Planillas para enviar los cambios de los documentos. Se conservaron para reintentar.' };
+    }
+    if (documentos.valor) payload.documentos_planillas = documentos.valor;
+    else delete payload.documentos_planillas;
+
     const response = await authedFetch({
       url: `${apiUrl}/api/checklist-supervision`,
       init: {
@@ -214,6 +226,10 @@ export async function createChecklistSupervision({
     const data: any = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.message || `HTTP error! status: ${response.status}`);
     const serverId = Number(data?.id ?? data?.data?.id ?? 0);
+    // Los archivos de los documentos ya viajaron: se borran del dispositivo.
+    if ((requestData as any)?.documentos_planillas?.cambios) {
+      await Promise.all(archivosLocalesDe((requestData as any).documentos_planillas.cambios).map((n) => deleteFile(n).catch(() => {})));
+    }
     return {
       ...data,
       ...(Number.isFinite(serverId) && serverId > 0 ? { id: serverId, data: { ...(data.data || {}), id: serverId } } : {}),

@@ -286,6 +286,8 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
                         await pncDeInventarioDesdeRuta(req, {
                             registro: { tabla: "e_actividades_puesto_plaza", id: Number(actividad_marcada.id), texto: textoRegistro(`Actividad «${actividad.nombre_actividad || "inventario"}»`, Number(actividad_marcada.id), aPared(new Date(accionAtMs))) },
                             puestoId: Number(actividadPuesto.puesto_id),
+                            empleadoId: Number(empleado.id) || undefined,
+                            horaAccionMs: accionAtMs,
                             personaOrigino: `${empleado.codigo ? `${empleado.codigo} - ` : ""}${[empleado.nombre, empleado.primer_apellido, empleado.segundo_apellido].filter(Boolean).join(" ")}`.trim(),
                             articulos: articlesForEvaluation,
                         });

@@ -1,5 +1,7 @@
 import { cumplirDesdeRuta } from "../../../utils/actividades/cumplirPorFormulario";
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { agregarSeccionDocumentos, construirSeccionDocumentos, guardarArchivosDeDocumentos } from "../../../utils/checklistSupervisionArchivos";
+import { aplicarDocumentosPlanillas } from "../../../utils/planillasDocumentos/aplicarEnChecklist";
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../utils/callDynamicPrisma";
@@ -21,6 +23,7 @@ const CHECKLIST_SUPERVISION_INCLUDE = {
   e_estructura_sucursal: { select: { id: true, nombre: true } },
   e_estructura_puesto: { select: { id: true, nombre: true, codigo: true } },
   c_imagenes_checklist_supervision: { select: { id: true, name: true, original_name: true } },
+  c_archivos_checklist_supervision: { select: { id: true, name: true, type: true, extension: true, original_name: true, origen: true, documento_id: true } },
 };
 
 function safeParseJson<T>(value: any, fallback: T): T {
@@ -111,6 +114,7 @@ export async function POST(req: NextRequest) {
       empleado_codigo,
       hora_inicio,
       hora_fin,
+      documentos_planillas,
     } = body ?? {};
 
     if (
@@ -234,6 +238,13 @@ export async function POST(req: NextRequest) {
     try {
       console.log("Procesando imágenes para checklist ID:", created.id);
       processedEvaluation = await processEvaluationImages(req, evaluationParsed, created.id);
+      // Documentos del empleado (Planillas): los archivos subidos van al bucket y a `c_archivos_checklist_supervision`; lo que se mostró en pantalla queda en la evaluación (sección «documentos»).
+      const archivosDocs = await guardarArchivosDeDocumentos({ req, checklistId: created.id, cambios: (documentos_planillas as any)?.cambios, subir: uploadDynamicFiles, llamar: callDynamicPrisma });
+      if (archivosDocs.errores.length) console.error("Archivos de documentos sin guardar:", archivosDocs.errores);
+      processedEvaluation = agregarSeccionDocumentos(
+        processedEvaluation,
+        construirSeccionDocumentos({ empleadoId: empleadoHoras.empleadoId, documentos: (documentos_planillas as any)?.documentos, archivosGuardados: archivosDocs.porDocumento, cambios: (documentos_planillas as any)?.cambios }),
+      );
       console.log("Evaluación procesada, guardando...");
 
       console.log("Processed evaluation:", processedEvaluation);
@@ -371,8 +382,11 @@ export async function POST(req: NextRequest) {
 
     // #240: cumple las actividades de este formulario del turno de quien lo guarda.
     await cumplirDesdeRuta(req, payload, { tipo: "checklist_supervision", tabla: "c_checklist_supervision", registroId: created.id, marcaId: marca_id, horaAccion: hora_accion });
+
+    // Cambios a los documentos del empleado en Planillas (carnés, licencias…): se aplican uno por uno al crear el checklist. Un fallo aquí nunca impide el checklist.
+    const documentosPlanillas = await aplicarDocumentosPlanillas(documentos_planillas);
     return NextResponse.json(
-      { status: true, message: "Checklist creado correctamente", id: created.id, data: mapped },
+      { status: true, message: "Checklist creado correctamente", id: created.id, data: mapped, ...(documentosPlanillas ? { documentos_planillas: documentosPlanillas } : {}) },
       { status: 200 }
     );
   } catch (error: unknown) {

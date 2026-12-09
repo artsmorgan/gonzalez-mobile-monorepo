@@ -349,7 +349,9 @@ export async function POST(req: NextRequest) {
         if (clasificacion && sucursal && cliente) {
             const fecha_string = fecha_incidente.split("T")[0];
             const hora_string = fecha_incidente.split("T")[1].split(".")[0];
-            const description = `Se ha reportado un incidente de tipo ${clasificacion.nombre} en la sucursal ${sucursal.nombre} de la empresa ${cliente.nombre} el día ${fecha_string} a las ${hora_string}`;
+            const reportante = await empleadoPorId(parseInt(String(payload?.id ?? "0")) || 0).catch(() => null);
+            const quienReporta = reportante ? `, reportado por ${[reportante.nombre, reportante.primer_apellido, reportante.segundo_apellido].filter(Boolean).join(" ")}${reportante.codigo ? ` (código ${reportante.codigo})` : ""}` : "";
+            const description = `Se ha reportado un incidente de tipo ${clasificacion.nombre} en la sucursal ${sucursal.nombre} de la empresa ${cliente.nombre} el día ${fecha_string} a las ${hora_string}${quienReporta}`;
             const supervisors = await prisma.c_empleado.findMany({
                 where: { supervisor_id: sucursal.ejecutivoCuenta_id ?? 0 },
             });

@@ -2455,11 +2455,8 @@ export default function ActivitiesScreen() {
     try {
       setIsSubmittingActivity(true);
       const frequencyConfig = buildFrequencyConfig();
-      const frequencyString = JSON.stringify(
-        seleccionEsCuandoAplica(tipoActividad)
-          ? { ...frequencyConfig, type: 'on-demand', title: ON_DEMAND_TITLE }
-          : frequencyConfig,
-      );
+      // La frecuencia es la que quedó elegida: «Cuando aplica» se sugiere en los formularios de ese grupo, pero se puede cambiar.
+      const frequencyString = JSON.stringify(repetitionType === 'on-demand' ? { ...frequencyConfig, type: 'on-demand', title: ON_DEMAND_TITLE } : frequencyConfig);
 
       const reglasPayload = tipoActividad === 'Inventario'
         ? assignedInventoryArticleEntries.map((article) => ({
@@ -3979,6 +3976,15 @@ export default function ActivitiesScreen() {
           <ThemedText style={styles.noMarcaMessage}>{ACTIVITIES_NEEDS_SHIFT_MESSAGE}</ThemedText>
           <TouchableOpacity
             style={styles.goBackButton}
+            onPress={() => (navigation as any).navigate('MarcarIngresoSalida')}
+            accessibilityRole="button"
+            accessibilityLabel="Ir a marcar ingreso"
+          >
+            <Ionicons name="log-in-outline" size={20} color="#000000" />
+            <ThemedText style={styles.goBackButtonText}>Ir a marcar ingreso</ThemedText>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.goBackButton}
             onPress={() => navigation.goBack()}
           >
             <Ionicons name="arrow-back" size={20} color="#000000" />
@@ -4067,6 +4073,15 @@ export default function ActivitiesScreen() {
               ) : !hasActiveShiftNow ? (
                 <ThemedView style={styles.emptyContainer}>
                   <ThemedText style={styles.emptyText}>{ACTIVITIES_NEEDS_SHIFT_MESSAGE}</ThemedText>
+                  <TouchableOpacity
+                    style={styles.goBackButton}
+                    onPress={() => (navigation as any).navigate('MarcarIngresoSalida')}
+                    accessibilityRole="button"
+                    accessibilityLabel="Ir a marcar ingreso"
+                  >
+                    <Ionicons name="log-in-outline" size={20} color="#000000" />
+                    <ThemedText style={styles.goBackButtonText}>Ir a marcar ingreso</ThemedText>
+                  </TouchableOpacity>
                 </ThemedView>
               ) : activities.length === 0 ? (
                 <ThemedView style={styles.emptyContainer}>
@@ -4372,7 +4387,7 @@ export default function ActivitiesScreen() {
                     selectedValue={tipoActividad}
                     onValueChange={(value) => {
                       setTipoActividad(String(value));
-                      // Los formularios «cuando aplica» llevan siempre esa frecuencia.
+                      // Los formularios «cuando aplica» sugieren esa frecuencia, pero se puede cambiar.
                       if (seleccionEsCuandoAplica(String(value))) setRepetitionType('on-demand');
                     }}
                     style={styles.picker}
@@ -4692,7 +4707,6 @@ export default function ActivitiesScreen() {
                     <Picker
                       selectedValue={repetitionType}
                       onValueChange={(value) => setRepetitionType(value as any)}
-                      enabled={!seleccionEsCuandoAplica(tipoActividad)}
                       style={styles.picker}
                     >
                       <Picker.Item label="Cada día" value="daily" color="#000000" />
@@ -4705,11 +4719,6 @@ export default function ActivitiesScreen() {
                       <Picker.Item label="Personalizado" value="custom" color="#000000" />
                     </Picker>
                   </ThemedView>
-                  {seleccionEsCuandoAplica(tipoActividad) && (
-                    <ThemedText style={styles.formLabel}>
-                      La frecuencia de un formulario «Cuando aplica» es siempre «{ON_DEMAND_TITLE}» y no se puede cambiar.
-                    </ThemedText>
-                  )}
 
                   {repetitionType === 'custom' && (
                     <>

@@ -1,4 +1,3 @@
-import { esCuandoAplica } from "../frecuenciaCuandoAplica";
 
 /**
  * Formularios que pueden ser una actividad del puesto (#240), según la lista del cliente.
@@ -60,17 +59,13 @@ export function validarTipoFormulario(raw: unknown): { ok: true; tipo: string | 
 }
 
 /**
- * Valida el formulario de una actividad junto con su frecuencia: un tipo conectado y, si es de los «cuando aplica», con esa frecuencia (no tienen esperado).
+ * Valida el formulario de una actividad: un tipo conectado. La frecuencia es libre (ver abajo).
  * Lo usan la creación y la edición de actividades.
  */
 export function validarActividadDeFormulario(raw: unknown, frecuencia: unknown): { ok: true; tipo: string | null } | { ok: false; message: string } {
-    const v = validarTipoFormulario(raw);
-    if (!v.ok || !v.tipo) return v;
-    const t = tipoFormulario(v.tipo);
-    if (t?.grupo === "cuando_aplica" && !esCuandoAplica(frecuencia)) {
-        return { ok: false, message: `La actividad del formulario «${t.etiqueta}» debe tener la frecuencia «Cuando aplica».` };
-    }
-    return v;
+    // La frecuencia ya no se fuerza: los formularios «cuando aplica» la traen sugerida en la app, pero se puede cambiar, y «Cuando aplica» se puede usar en cualquier tipo.
+    void frecuencia;
+    return validarTipoFormulario(raw);
 }
 
 /**

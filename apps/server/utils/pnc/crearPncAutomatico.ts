@@ -34,6 +34,14 @@ export type PncAutoDeps = {
     crear: (data: Record<string, unknown>) => Promise<{ id: number }>;
     config: () => Promise<ConfigPnc>;
     notificar: (aviso: { corpoId: number; titulo: string; descripcion: string }) => Promise<void>;
+    /** «Puesto NOMBRE (COD) · Empleado NOMBRE (Cédula X)» para el aviso; null si no se puede resolver. Opcional: sin esto el aviso no trae el turno. */
+    describirTurno?: (p: { puestoId: number; empleadoId?: number }) => Promise<string | null>;
+    /** Id del empleado ejecutivo de cuenta de la sucursal (el mismo criterio de las solicitudes de permiso); null si no tiene. Opcional. */
+    ejecutivoDeSucursal?: (corpoId: number) => Promise<number | null>;
+    /** Ids de los mantenimientos abiertos (sin fecha de solución) más recientes de esos artículos (`tipo`: Plan o Asignado). Opcional. */
+    mantenimientosDeArticulos?: (articulos: { id: number; tipo: string }[]) => Promise<number[]>;
+    /** Convierte un instante real a hora de pared de Costa Rica (campos UTC). Sin esto se guarda el instante tal cual. */
+    aPared?: (ms: number) => Date;
     /** Dónde dejar constancia de un fallo (por defecto, la consola del servidor). */
     registrarError?: (mensaje: string, error?: unknown) => void;
 };
@@ -45,6 +53,12 @@ export type CrearPncInput = {
     puestoId: number;
     /** Empleado cuyo evento originó el PNC («código - nombre»); queda como `persona_origino_pnc`. */
     personaOrigino?: string | null;
+    /** Id del empleado que originó el PNC (fijo o quien reemplaza): el aviso lo muestra con su cédula. */
+    empleadoId?: number;
+    /** Hora real (ms desde 1970, instante UTC) en que ocurrió la acción (`hora_accion` del dispositivo). Si falta se usa el momento de crear el PNC. */
+    horaAccionMs?: number;
+    /** Ids de los registros de mantenimiento (`c_articulo_mantenimiento`) que originaron el PNC: al completarse su acción o fecha de solución, el PNC se actualiza. */
+    mantenimientoIds?: number[];
     /** Qué pasó (se escribe tal cual; en inventarios, la lista de artículos). */
     descripcion: string;
     /** Día (`YYYY-MM-DD`) de la clave única. Por defecto, hoy; una revisión que repite la evaluación pasa el día del registro para no volver a crear un PNC ya cerrado. */
@@ -85,6 +99,11 @@ export async function crearPncAutomatico(deps: PncAutoDeps, input: CrearPncInput
 
         const cfg = await deps.config().catch(() => CONFIG_PNC_DEFECTO);
         const texto = String(input.registro?.texto ?? "").trim().slice(0, MAX_REGISTRO_TEXTO) || null;
+        // La hora real: la de la acción si el dispositivo la mandó; si no, ahora. Se guarda como hora de pared de Costa Rica, igual que el PNC manual.
+        const horaReal = Number.isFinite(Number(input.horaAccionMs)) && Number(input.horaAccionMs) > 0 ? Number(input.horaAccionMs) : Date.now();
+        const ejecutivo = deps.ejecutivoDeSucursal ? await deps.ejecutivoDeSucursal(u.corpo).catch(() => null) : null;
+        const mantIds = [...new Set((input.mantenimientoIds ?? []).map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+        const mantenimientoIds = mantIds.length ? `,${mantIds.join(",")},`.slice(0, 500) : null;
         let creado: { id: number };
         try {
             creado = await deps.crear({
@@ -105,6 +124,7 @@ export async function crearPncAutomatico(deps: PncAutoDeps, input: CrearPncInput
                 fecha_solucion: null,
                 firma_responsable: null,
                 created_by: "0",
+                created_at: deps.aPared ? deps.aPared(horaReal).toISOString() : new Date(horaReal).toISOString(),
                 origen: "automatico",
                 regla,
                 registro_tabla: tabla,
@@ -112,6 +132,8 @@ export async function crearPncAutomatico(deps: PncAutoDeps, input: CrearPncInput
                 registro_origen: texto,
                 estado: "abierto",
                 clave_unica: clave,
+                ejecutivo_cuenta: ejecutivo && ejecutivo > 0 ? ejecutivo : null,
+                mantenimiento_ids: mantenimientoIds,
             });
         } catch (e) {
             // Una carrera: otra ejecución lo creó entre la búsqueda y la escritura (la clave única lo impide). No es un error.
@@ -122,7 +144,8 @@ export async function crearPncAutomatico(deps: PncAutoDeps, input: CrearPncInput
 
         if (cfg.notificar) {
             try {
-                await deps.notificar({ corpoId: u.corpo, titulo: "Producto no conforme automático", descripcion: `${REGLAS_PNC[regla]}${texto ? `: ${texto}` : ""}` });
+                const turno = deps.describirTurno ? await deps.describirTurno({ puestoId, empleadoId: Number(input.empleadoId) > 0 ? Number(input.empleadoId) : undefined }).catch(() => null) : null;
+                await deps.notificar({ corpoId: u.corpo, titulo: "Producto no conforme automático", descripcion: `${REGLAS_PNC[regla]}${texto ? `: ${texto}` : ""}${turno ? `\n${turno}` : ""}` });
             } catch (e) {
                 reportar("el PNC se creó pero no se pudo avisar", e);
             }

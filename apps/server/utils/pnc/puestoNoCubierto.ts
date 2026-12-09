@@ -1,6 +1,7 @@
 import type { MarcaDia } from "../proveedorDatos/marcas";
 import { crearPncAutomatico, type PncAutoDeps, type ResultadoPnc } from "./crearPncAutomatico";
 import { textoRegistro } from "./inventario";
+import { turnoSeTrabaja } from "../actividades/cumplimiento";
 
 /**
  * PNC automático «Puesto no cubierto» (#234): un turno planificado en el que nadie estuvo en el puesto.
@@ -123,7 +124,7 @@ export async function revisarPuestosNoCubiertos(pnc: PncAutoDeps, deps: PuestoNo
     try {
         const cfg = await deps.config().catch(() => CONFIG_NO_CUBIERTO_DEFECTO);
         const ahoraMs = deps.ahoraMs();
-        const candidatas = (await deps.candidatas()).filter((m) => horarioDeTurno(m) != null && Number(m.puesto_id) > 0);
+        const candidatas = (await deps.candidatas()).filter((m) => horarioDeTurno(m) != null && Number(m.puesto_id) > 0 && turnoSeTrabaja(m));
         if (!candidatas.length) return r;
         const ids = candidatas.map((m) => Number(m.id));
         const [enPlanillas, conRefuerzo] = await Promise.all([deps.registradasEnPlanillas(ids), deps.conRefuerzo(ids)]);
@@ -140,6 +141,7 @@ export async function revisarPuestosNoCubiertos(pnc: PncAutoDeps, deps: PuestoNo
                 regla: "PUESTO_NO_CUBIERTO",
                 registro: { tabla: "c_marca_dia", id: Number(m.id), texto: textoRegistro("Turno sin cubrir", Number(m.id), new Date(h.inicioMs)) },
                 puestoId: Number(m.puesto_id),
+                empleadoId: Number(m.empleadoFijo_id) || undefined,
                 personaOrigino: titular,
                 descripcion: descripcionPuestoNoCubierto({ origen: ev.origen, turno: h.turno, inicioMs: h.inicioMs, finMs: h.finMs, titular, toleranciaMin: cfg.toleranciaMin }),
                 dia: ymd(m.fecha),

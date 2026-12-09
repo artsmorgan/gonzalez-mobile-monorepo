@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextRequest, NextResponse } from "next/server";
+import { empleadoPorId } from "../../../../utils/proveedorDatos/personas";
 import { verifyAccessTokenByApi } from "../../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../../utils/callDynamicPrisma";
 import { prisma } from "../../../../utils/prismaClient";
@@ -177,7 +178,10 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
                 const fechaSolucion = incident.fecha_solucion instanceof Date ? incident.fecha_solucion.toISOString() : incident.fecha_solucion;
                 const fecha_string = fechaSolucion.split("T")[0];
                 const hora_string = fechaSolucion.split("T")[1].split(".")[0];
-                const description = `Se ha actualizado el incidente de tipo ${clasificacion.nombre} en la sucursal ${sucursal.nombre} de la empresa ${cliente.nombre} el día ${fecha_string} a las ${hora_string}`;
+                const reportanteId = parseInt(String(incident.created_by ?? "0")) || 0;
+                const reportante = reportanteId ? await empleadoPorId(reportanteId).catch(() => null) : null;
+                const quienReporto = reportante ? `, reportado por ${[reportante.nombre, reportante.primer_apellido, reportante.segundo_apellido].filter(Boolean).join(" ")}${reportante.codigo ? ` (código ${reportante.codigo})` : ""}` : "";
+                const description = `Se ha actualizado el incidente de tipo ${clasificacion.nombre} en la sucursal ${sucursal.nombre} de la empresa ${cliente.nombre} el día ${fecha_string} a las ${hora_string}${quienReporto}`;
                 await sendNotificationByRole(req, marca.corpo_id ?? 0, [marca.plaza_id ?? 0], "Incidente actualizado", description, ["ADMINISTRATIVO", "SUPERVISOR"]);
             }
         }

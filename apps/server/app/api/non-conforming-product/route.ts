@@ -1,4 +1,5 @@
 import { cumplirDesdeRuta } from "../../../utils/actividades/cumplirPorFormulario";
+import { sucursalPorId } from "../../../utils/proveedorDatos/estructura";
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../utils/verifyAccessTokenByApi";
 
@@ -120,6 +121,10 @@ export async function POST(req: NextRequest) {
 
     const createdAt = aPared(new Date());
 
+    // El PNC se asigna al ejecutivo de cuenta de la sucursal del puesto (el mismo criterio de las solicitudes de permiso).
+    const sucursalPnc = await sucursalPorId(corpoId).catch(() => null);
+    const ejecutivoCuenta = Number(sucursalPnc?.ejecutivoCuenta_id) > 0 ? Number(sucursalPnc?.ejecutivoCuenta_id) : null;
+
     const newRecord = await callDynamicPrisma({
       req,
       data: {
@@ -153,6 +158,7 @@ export async function POST(req: NextRequest) {
           firma_responsable: String(firma_responsable ?? ""),
           created_at: createdAt.toISOString(),
           created_by: payload?.id?.toString() || "",
+          ejecutivo_cuenta: ejecutivoCuenta,
         },
         include: {
           e_archivos_producto_no_conforme: true,

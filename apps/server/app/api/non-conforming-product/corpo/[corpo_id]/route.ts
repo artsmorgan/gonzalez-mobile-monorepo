@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import { empleadoPorId } from "../../../../../utils/proveedorDatos/personas";
 import { verifyAccessTokenByApi } from "../../../../../utils/verifyAccessTokenByApi";
 import { callDynamicPrisma } from "../../../../../utils/callDynamicPrisma";
 import { reportError } from "../../../../../utils/reportError";
+import { prisma } from "../../../../../utils/prismaClient";
+import { pncVisibilityWhere } from "../../../../../utils/pnc/visibilidad";
 
 function buildFileUrl(baseUrl: string, recordId: number, file: { name: string; type: string }): string {
   const fileName = file.name;
@@ -37,13 +40,19 @@ export async function GET(
             return NextResponse.json({ status: false, message: "Sucursal (corpo) no especificada" }, { status: 400 });
         }
 
+        // Qué PNC ve esta persona: los del puesto (jerarquía o marca actual) y, si es ejecutivo de cuenta, los que tiene asignados. Sin puesto, los de la sucursal.
+        const puestoId = parseInt(String(req.nextUrl.searchParams.get("puesto_id") ?? ""), 10) || null;
+        const empleadoId = parseInt(String((payload as any)?.id ?? ""), 10) || 0;
+        const empleado = empleadoId ? await empleadoPorId(empleadoId).catch(() => null) : null;
+        const where = pncVisibilityWhere({ corpoId, puestoId, empleadoId, supervisorId: Number(empleado?.supervisor_id) > 0 ? Number(empleado?.supervisor_id) : null });
+
         const records = await callDynamicPrisma({
             req,
             data: {
                 action: "GET",
                 table: "c_producto_no_conforme",
                 operation: "findMany",
-                where: { corpo_id: corpoId, isActive: true },
+                where,
                 include: { e_archivos_producto_no_conforme: true },
                 orderBy: { created_at: 'desc' }
             },
