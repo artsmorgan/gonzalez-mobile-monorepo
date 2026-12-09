@@ -354,5 +354,47 @@
         "description": "«Vehículos detenidos» ahora se llama «Revisión de vehículos (vehículos detenidos)» y, como actividad del puesto, lleva la frecuencia «Cuando aplica»: se cumple con el primer registro y cada nuevo registro suma al contador."
       }
     ]
+  },
+  {
+    "version": "1.0.9",
+    "id": "8a0a0f2b-8472-46c6-9905-2296f45cf2fe",
+    "name": "MonitoreApp",
+    "created_at": "2026-12-09T00:00:00Z",
+    "title": "Tu sesión y tus acciones sin conexión más seguras, documentos en el checklist de supervisión y mejoras en Producto no conforme",
+    "description": "Si la señal falla al renovar tu sesión, ya no vuelves al inicio de sesión; si una acción guardada sin conexión no tiene permiso, solo se quita esa y se te avisa una vez. El checklist de supervisión muestra y guarda los documentos de Planillas del colaborador (con sus archivos), Producto no conforme se filtra y muestra por puesto, los incidentes dicen quién los reportó y las notificaciones indican el turno y la persona.",
+    "notas": [
+      {
+        "title": "No se pierden acciones válidas sin conexión",
+        "description": "Si guardaste varias acciones sin conexión y el servidor rechaza una por falta de permiso, ahora se quita solo esa y las demás se envían con normalidad. Antes podían quitarse también las que habías guardado en el mismo momento. Además, se te avisa una sola vez, con un mensaje claro."
+      },
+      {
+        "title": "Tu sesión se mantiene con mala señal",
+        "description": "Si la conexión o el servidor fallan justo cuando la app renueva tu sesión, la app lo reintenta y conserva tu sesión en lugar de devolverte al inicio de sesión. Solo se cierra cuando el servidor realmente rechaza tu sesión."
+      },
+      {
+        "title": "Documentos del colaborador en el checklist de supervisión",
+        "description": "Los carnés y licencias que había antes en el checklist se reemplazaron por los documentos de Planillas del colaborador. Lo que registras queda guardado en la evaluación, con sus archivos, y puedes verlo en la lista del módulo: las imágenes se ven, el audio y el video se reproducen y los archivos se descargan al abrir el documento."
+      },
+      {
+        "title": "Formulario de cambios más claro",
+        "description": "El formulario para registrar cambios en los documentos tiene el mismo estilo que el resto de la aplicación: textos ordenados y botones de ancho completo para guardar o cancelar."
+      },
+      {
+        "title": "Producto no conforme por puesto",
+        "description": "En el filtro y en el formulario de Producto no conforme ahora puedes elegir el puesto; al filtrar por puesto se muestran solo sus registros, y al abrir se carga tu puesto actual. Cada registro muestra además el puesto, el ejecutivo y la hora real."
+      },
+      {
+        "title": "Incidentes con quién los reportó",
+        "description": "Cada incidente indica ahora la persona que lo reportó."
+      },
+      {
+        "title": "Avisos con turno y persona",
+        "description": "Las notificaciones automáticas indican el turno y la persona a la que se refieren, para que sepas de inmediato de qué se trata."
+      },
+      {
+        "title": "Actividades «Cuando aplica» sin turno",
+        "description": "El módulo de actividades «Cuando aplica» se puede abrir aunque no tengas un turno activo."
+      }
+    ]
   }
 ]

@@ -36,143 +36,87 @@ function resolveAllowedServerHosts(apiServer) {
  * Debe coincidir con la entrada de `apps/server/mobile_versions_test.json` (lite) o `mobile_versions_prod.json` (prod).
  */
 const APP_VERSION_INFO_LITE = {
-  "version": "1.0.9",
-  "id": "db824904-7fc5-4586-a0be-a4cbaa414800",
+  "version": "1.0.10",
+  "id": "62d6cfb5-ee22-42e1-a9c9-8f70b53a3ee4",
   "name": "MonitoreApp",
-  "created_at": "2026-12-01T00:00:00Z",
-  "title": "Permisos sin cerrar sesión, menú según Guardify, actividades de formulario y cambio de servidor sin perder pendientes",
-  "description": "Un permiso faltante ya no te saca de la sesión, el menú respeta tu rol de Guardify, las actividades pueden ser de un formulario o «Cuando aplica» (con contador por turno), el estado de permisos y mutuos se ve por color, la edición de actividades muestra el día correcto, las acciones sin conexión se guardan con la hora correcta y el cambio de servidor espera a lo que tienes pendiente sin conexión.",
+  "created_at": "2026-12-09T00:00:00Z",
+  "title": "Tu sesión y tus acciones sin conexión más seguras, documentos en el checklist de supervisión y mejoras en Producto no conforme",
+  "description": "Si la señal falla al renovar tu sesión, ya no vuelves al inicio de sesión; si una acción guardada sin conexión no tiene permiso, solo se quita esa y se te avisa una vez. El checklist de supervisión muestra y guarda los documentos de Planillas del colaborador (con sus archivos), Producto no conforme se filtra y muestra por puesto, los incidentes dicen quién los reportó y las notificaciones indican el turno y la persona.",
   "notas": [
     {
-      "title": "Permisos sin cerrar la sesión",
-      "description": "Si una acción no se puede hacer por falta de permiso, en cualquier módulo (evaluaciones, entregas, actividades y demás), la app lo avisa con «No tienes permiso para realizar esta acción» y tu sesión sigue abierta. Antes algunos módulos te devolvían al inicio de sesión."
+      "title": "No se pierden acciones válidas sin conexión",
+      "description": "Si guardaste varias acciones sin conexión y el servidor rechaza una por falta de permiso, ahora se quita solo esa y las demás se envían con normalidad. Antes podían quitarse también las que habías guardado en el mismo momento. Además, se te avisa una sola vez, con un mensaje claro."
     },
     {
-      "title": "Menú según tu rol en Guardify",
-      "description": "El menú y las pantallas ya no muestran módulos que tu rol no tiene, y si entras a uno por un enlace directo la app te regresa. Funciona aunque tu cédula esté registrada en Guardify con o sin guiones o espacios."
+      "title": "Tu sesión se mantiene con mala señal",
+      "description": "Si la conexión o el servidor fallan justo cuando la app renueva tu sesión, la app lo reintenta y conserva tu sesión en lugar de devolverte al inicio de sesión. Solo se cierra cuando el servidor realmente rechaza tu sesión."
     },
     {
-      "title": "Cambio de servidor sin perder lo pendiente",
-      "description": "Cuando Guardify cambia la dirección del servidor, la app espera a que termine de enviar lo que guardaste sin conexión y recién entonces cambia, para no perder nada. Si queda algo sin enviar, te lo avisa y respeta el plazo de 72 horas."
+      "title": "Documentos del colaborador en el checklist de supervisión",
+      "description": "Los carnés y licencias que había antes en el checklist se reemplazaron por los documentos de Planillas del colaborador. Lo que registras queda guardado en la evaluación, con sus archivos, y puedes verlo en la lista del módulo: las imágenes se ven, el audio y el video se reproducen y los archivos se descargan al abrir el documento."
     },
     {
-      "title": "Actividades «Cuando aplica»",
-      "description": "Puedes crear actividades con la frecuencia «Cuando aplica»: se muestran en cada turno mientras estén vigentes y se pueden marcar cada vez que ocurren, sin acumular pendientes de turnos anteriores."
+      "title": "Formulario de cambios más claro",
+      "description": "El formulario para registrar cambios en los documentos tiene el mismo estilo que el resto de la aplicación: textos ordenados y botones de ancho completo para guardar o cancelar."
     },
     {
-      "title": "Actividades de formulario",
-      "description": "Al crear una actividad puedes elegir «Formulario: …» en el tipo de actividad; los formularios salen en orden alfabético después de «Normal» e «Inventario». La actividad se cumple sola cuando se guarda ese formulario en tu turno, incluso si lo guardas sin conexión; no se marca a mano. La tarjeta trae el botón «Llenar formulario» y, ya cumplida, el número del registro. Los formularios «Cuando aplica» llevan siempre esa frecuencia: se selecciona sola y la lista de frecuencia queda bloqueada con un aviso."
+      "title": "Producto no conforme por puesto",
+      "description": "En el filtro y en el formulario de Producto no conforme ahora puedes elegir el puesto; al filtrar por puesto se muestran solo sus registros, y al abrir se carga tu puesto actual. Cada registro muestra además el puesto, el ejecutivo y la hora real."
     },
     {
-      "title": "Crear actividades en tu turno",
-      "description": "El tipo de turno de una actividad nueva ahora empieza con el de tu marca actual, para que la actividad creada para hoy aparezca en tu lista y no solo cuando el turno es diurno."
+      "title": "Incidentes con quién los reportó",
+      "description": "Cada incidente indica ahora la persona que lo reportó."
     },
     {
-      "title": "Estado de solicitudes con color",
-      "description": "En la lista de Solicitud de permiso y de Mutuos acuerdos el estado se muestra como una etiqueta de color: amarillo para Pendiente, verde para Aprobado y rojo para Rechazado."
+      "title": "Avisos con turno y persona",
+      "description": "Las notificaciones automáticas indican el turno y la persona a la que se refieren, para que sepas de inmediato de qué se trata."
     },
     {
-      "title": "Ubicación del puesto sin permiso",
-      "description": "Si no tienes permiso para cambiar la ubicación de un puesto, la app lo avisa con «No tienes permiso para realizar esta acción» y tu sesión sigue abierta."
-    },
-    {
-      "title": "Contador de actividades «Cuando aplica»",
-      "description": "Las actividades «Cuando aplica» se pueden hacer varias veces en el turno. La tarjeta ahora dice «Sin realizar en este turno» o «Realizada N veces en este turno», porque después de marcarla la lista vuelve a mostrar la casilla libre para la siguiente vez."
-    },
-    {
-      "title": "Edición de actividades",
-      "description": "Al editar una actividad, las fechas de inicio y de fin ya se muestran con el día correcto (antes aparecían un día antes). También puedes cambiar el tipo de formulario de la actividad."
-    },
-    {
-      "title": "Hora correcta en acciones sin conexión",
-      "description": "Las acciones que haces antes de que la app haya obtenido la hora del servidor (por ejemplo, un equipo que arranca sin conexión) ahora se guardan con la hora de Costa Rica. Antes podían llegar con 6 horas de adelanto."
-    },
-    {
-      "title": "Rutas y Giras retirado",
-      "description": "Se quitó el botón «Rutas y Giras» de Evaluaciones: esa pantalla no estaba conectada a ninguna función del servidor y no guardaba datos."
-    },
-    {
-      "title": "Fallo de Guardify queda registrado",
-      "description": "Si Guardify responde con un error de su servidor al abrir tu sesión de acceso, la app ya no lo trata en silencio como falta de conexión: tu trabajo sigue igual, pero el error queda registrado para poder revisarlo."
-    },
-    {
-      "title": "Hora correcta en las notificaciones",
-      "description": "La lista de notificaciones mostraba la hora con 6 horas de retraso. Ahora muestra la hora real de Costa Rica en la que se creó cada aviso."
-    },
-    {
-      "title": "Revisión de vehículos como actividad «Cuando aplica»",
-      "description": "«Vehículos detenidos» ahora se llama «Revisión de vehículos (vehículos detenidos)» y, como actividad del puesto, lleva la frecuencia «Cuando aplica»: se cumple con el primer registro y cada nuevo registro suma al contador."
+      "title": "Actividades «Cuando aplica» sin turno",
+      "description": "El módulo de actividades «Cuando aplica» se puede abrir aunque no tengas un turno activo."
     }
   ]
 };
 
 const APP_VERSION_INFO_PROD = {
-  "version": "1.0.8",
-  "id": "294f0f73-8c94-48c1-84dc-f121791f9f36",
+  "version": "1.0.9",
+  "id": "8a0a0f2b-8472-46c6-9905-2296f45cf2fe",
   "name": "MonitoreApp",
-  "created_at": "2026-12-01T00:00:00Z",
-  "title": "Permisos sin cerrar sesión, menú según Guardify, actividades de formulario y cambio de servidor sin perder pendientes",
-  "description": "Un permiso faltante ya no te saca de la sesión, el menú respeta tu rol de Guardify, las actividades pueden ser de un formulario o «Cuando aplica» (con contador por turno), el estado de permisos y mutuos se ve por color, la edición de actividades muestra el día correcto, las acciones sin conexión se guardan con la hora correcta y el cambio de servidor espera a lo que tienes pendiente sin conexión.",
+  "created_at": "2026-12-09T00:00:00Z",
+  "title": "Tu sesión y tus acciones sin conexión más seguras, documentos en el checklist de supervisión y mejoras en Producto no conforme",
+  "description": "Si la señal falla al renovar tu sesión, ya no vuelves al inicio de sesión; si una acción guardada sin conexión no tiene permiso, solo se quita esa y se te avisa una vez. El checklist de supervisión muestra y guarda los documentos de Planillas del colaborador (con sus archivos), Producto no conforme se filtra y muestra por puesto, los incidentes dicen quién los reportó y las notificaciones indican el turno y la persona.",
   "notas": [
     {
-      "title": "Permisos sin cerrar la sesión",
-      "description": "Si una acción no se puede hacer por falta de permiso, en cualquier módulo (evaluaciones, entregas, actividades y demás), la app lo avisa con «No tienes permiso para realizar esta acción» y tu sesión sigue abierta. Antes algunos módulos te devolvían al inicio de sesión."
+      "title": "No se pierden acciones válidas sin conexión",
+      "description": "Si guardaste varias acciones sin conexión y el servidor rechaza una por falta de permiso, ahora se quita solo esa y las demás se envían con normalidad. Antes podían quitarse también las que habías guardado en el mismo momento. Además, se te avisa una sola vez, con un mensaje claro."
     },
     {
-      "title": "Menú según tu rol en Guardify",
-      "description": "El menú y las pantallas ya no muestran módulos que tu rol no tiene, y si entras a uno por un enlace directo la app te regresa. Funciona aunque tu cédula esté registrada en Guardify con o sin guiones o espacios."
+      "title": "Tu sesión se mantiene con mala señal",
+      "description": "Si la conexión o el servidor fallan justo cuando la app renueva tu sesión, la app lo reintenta y conserva tu sesión en lugar de devolverte al inicio de sesión. Solo se cierra cuando el servidor realmente rechaza tu sesión."
     },
     {
-      "title": "Cambio de servidor sin perder lo pendiente",
-      "description": "Cuando Guardify cambia la dirección del servidor, la app espera a que termine de enviar lo que guardaste sin conexión y recién entonces cambia, para no perder nada. Si queda algo sin enviar, te lo avisa y respeta el plazo de 72 horas."
+      "title": "Documentos del colaborador en el checklist de supervisión",
+      "description": "Los carnés y licencias que había antes en el checklist se reemplazaron por los documentos de Planillas del colaborador. Lo que registras queda guardado en la evaluación, con sus archivos, y puedes verlo en la lista del módulo: las imágenes se ven, el audio y el video se reproducen y los archivos se descargan al abrir el documento."
     },
     {
-      "title": "Actividades «Cuando aplica»",
-      "description": "Puedes crear actividades con la frecuencia «Cuando aplica»: se muestran en cada turno mientras estén vigentes y se pueden marcar cada vez que ocurren, sin acumular pendientes de turnos anteriores."
+      "title": "Formulario de cambios más claro",
+      "description": "El formulario para registrar cambios en los documentos tiene el mismo estilo que el resto de la aplicación: textos ordenados y botones de ancho completo para guardar o cancelar."
     },
     {
-      "title": "Actividades de formulario",
-      "description": "Al crear una actividad puedes elegir «Formulario: …» en el tipo de actividad; los formularios salen en orden alfabético después de «Normal» e «Inventario». La actividad se cumple sola cuando se guarda ese formulario en tu turno, incluso si lo guardas sin conexión; no se marca a mano. La tarjeta trae el botón «Llenar formulario» y, ya cumplida, el número del registro. Los formularios «Cuando aplica» llevan siempre esa frecuencia: se selecciona sola y la lista de frecuencia queda bloqueada con un aviso."
+      "title": "Producto no conforme por puesto",
+      "description": "En el filtro y en el formulario de Producto no conforme ahora puedes elegir el puesto; al filtrar por puesto se muestran solo sus registros, y al abrir se carga tu puesto actual. Cada registro muestra además el puesto, el ejecutivo y la hora real."
     },
     {
-      "title": "Crear actividades en tu turno",
-      "description": "El tipo de turno de una actividad nueva ahora empieza con el de tu marca actual, para que la actividad creada para hoy aparezca en tu lista y no solo cuando el turno es diurno."
+      "title": "Incidentes con quién los reportó",
+      "description": "Cada incidente indica ahora la persona que lo reportó."
     },
     {
-      "title": "Estado de solicitudes con color",
-      "description": "En la lista de Solicitud de permiso y de Mutuos acuerdos el estado se muestra como una etiqueta de color: amarillo para Pendiente, verde para Aprobado y rojo para Rechazado."
+      "title": "Avisos con turno y persona",
+      "description": "Las notificaciones automáticas indican el turno y la persona a la que se refieren, para que sepas de inmediato de qué se trata."
     },
     {
-      "title": "Ubicación del puesto sin permiso",
-      "description": "Si no tienes permiso para cambiar la ubicación de un puesto, la app lo avisa con «No tienes permiso para realizar esta acción» y tu sesión sigue abierta."
-    },
-    {
-      "title": "Contador de actividades «Cuando aplica»",
-      "description": "Las actividades «Cuando aplica» se pueden hacer varias veces en el turno. La tarjeta ahora dice «Sin realizar en este turno» o «Realizada N veces en este turno», porque después de marcarla la lista vuelve a mostrar la casilla libre para la siguiente vez."
-    },
-    {
-      "title": "Edición de actividades",
-      "description": "Al editar una actividad, las fechas de inicio y de fin ya se muestran con el día correcto (antes aparecían un día antes). También puedes cambiar el tipo de formulario de la actividad."
-    },
-    {
-      "title": "Hora correcta en acciones sin conexión",
-      "description": "Las acciones que haces antes de que la app haya obtenido la hora del servidor (por ejemplo, un equipo que arranca sin conexión) ahora se guardan con la hora de Costa Rica. Antes podían llegar con 6 horas de adelanto."
-    },
-    {
-      "title": "Rutas y Giras retirado",
-      "description": "Se quitó el botón «Rutas y Giras» de Evaluaciones: esa pantalla no estaba conectada a ninguna función del servidor y no guardaba datos."
-    },
-    {
-      "title": "Fallo de Guardify queda registrado",
-      "description": "Si Guardify responde con un error de su servidor al abrir tu sesión de acceso, la app ya no lo trata en silencio como falta de conexión: tu trabajo sigue igual, pero el error queda registrado para poder revisarlo."
-    },
-    {
-      "title": "Hora correcta en las notificaciones",
-      "description": "La lista de notificaciones mostraba la hora con 6 horas de retraso. Ahora muestra la hora real de Costa Rica en la que se creó cada aviso."
-    },
-    {
-      "title": "Revisión de vehículos como actividad «Cuando aplica»",
-      "description": "«Vehículos detenidos» ahora se llama «Revisión de vehículos (vehículos detenidos)» y, como actividad del puesto, lleva la frecuencia «Cuando aplica»: se cumple con el primer registro y cada nuevo registro suma al contador."
+      "title": "Actividades «Cuando aplica» sin turno",
+      "description": "El módulo de actividades «Cuando aplica» se puede abrir aunque no tengas un turno activo."
     }
   ]
 };
