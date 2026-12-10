@@ -70,23 +70,42 @@ export async function planificarCargaFrecuencias(env: ActionEnv, filasRaw: unkno
         else parsed.push({ fila: i + 1, f: r.fila });
     }
 
-    // El código → id de cada nivel.
-    const buscar = async (nivel: NivelFrecuencia, codigos: string[]): Promise<Map<string, number>> => {
-        const out = new Map<string, number>();
+    // El código → id de cada nivel. Un código puede repetirse (p. ej. varios contratos comparten el número del convenio marco): ese código es
+    // AMBIGUO y no se adivina cuál es; antes la búsqueda se quedaba con el último y la regla caía en un contrato al azar. Las estructuras
+    // eliminadas (`deleted`) no cuentan.
+    type Busqueda = { ids: Map<string, number>; ambiguos: Map<string, number> };
+    const buscar = async (nivel: NivelFrecuencia, codigos: string[]): Promise<Busqueda> => {
+        const out: Busqueda = { ids: new Map(), ambiguos: new Map() };
         if (codigos.length === 0) return out;
         const tabla = nivel === "puesto" ? "e_estructura_puesto" : nivel === "sucursal" ? "e_estructura_sucursal" : "e_estructura_contrato";
         const campo = nivel === "puesto" ? "codigo" : nivel === "sucursal" ? "nro_sucursal" : "nro_contrato";
-        const rows: any[] = await (env.prisma as any)[tabla].findMany({ where: { [campo]: { in: codigos } }, select: { id: true, [campo]: true } });
+        const rows: any[] = await (env.prisma as any)[tabla].findMany({ where: { [campo]: { in: codigos }, deleted: null }, select: { id: true, [campo]: true } });
+        const cuantas = new Map<string, Set<number>>();
         for (const x of rows) {
             const c = limpio(x[campo]);
-            if (c) out.set(c, Number(x.id));
+            if (!c) continue;
+            if (!cuantas.has(c)) cuantas.set(c, new Set());
+            cuantas.get(c)!.add(Number(x.id));
+        }
+        for (const [c, ids] of cuantas) {
+            if (ids.size > 1) out.ambiguos.set(c, ids.size);
+            else out.ids.set(c, [...ids][0]!);
         }
         return out;
     };
-    const porNivel: Record<NivelFrecuencia, Map<string, number>> = { puesto: new Map(), sucursal: new Map(), contrato: new Map() };
-    for (const nivel of NIVELES_FRECUENCIA) porNivel[nivel] = await buscar(nivel, [...new Set(parsed.filter((p) => p.f.nivel === nivel).map((p) => p.f.codigo))]);
+    const busquedas: Record<NivelFrecuencia, Busqueda> = {
+        puesto: { ids: new Map(), ambiguos: new Map() },
+        sucursal: { ids: new Map(), ambiguos: new Map() },
+        contrato: { ids: new Map(), ambiguos: new Map() },
+    };
+    for (const nivel of NIVELES_FRECUENCIA) busquedas[nivel] = await buscar(nivel, [...new Set(parsed.filter((p) => p.f.nivel === nivel).map((p) => p.f.codigo))]);
+    const porNivel: Record<NivelFrecuencia, Map<string, number>> = { puesto: busquedas.puesto.ids, sucursal: busquedas.sucursal.ids, contrato: busquedas.contrato.ids };
     for (const { fila, f } of parsed) {
-        if (!porNivel[f.nivel].has(f.codigo)) marcar(fila, `No existe ${f.nivel === "puesto" ? "el puesto" : f.nivel === "sucursal" ? "la sucursal" : "el contrato"} con código «${f.codigo}».`);
+        const repetidos = busquedas[f.nivel].ambiguos.get(f.codigo);
+        if (repetidos) {
+            const alternativa = f.nivel === "contrato" ? "usa el número de la sucursal o el código del puesto" : f.nivel === "sucursal" ? "usa el código del puesto" : "revisa el código";
+            marcar(fila, `El código «${f.codigo}» corresponde a ${repetidos} ${f.nivel === "puesto" ? "puestos" : f.nivel === "sucursal" ? "sucursales" : "contratos"}: es ambiguo y no se sabe a cuál aplicar la regla; ${alternativa}.`);
+        } else if (!porNivel[f.nivel].has(f.codigo)) marcar(fila, `No existe ${f.nivel === "puesto" ? "el puesto" : f.nivel === "sucursal" ? "la sucursal" : "el contrato"} con código «${f.codigo}».`);
     }
 
     // Una sola regla por nivel y referencia: las repetidas deben traer lo mismo.

@@ -3,15 +3,15 @@ import { describe, it } from "node:test";
 import { cargarFrecuenciasSupervision, parseFilaFrecuencia, planificarCargaFrecuencias } from "./frecuenciasSupervision";
 
 type Llamada = { action: string; table?: string; data?: any; where?: any };
-function fakeEnv(existentes: any[] = []) {
+function fakeEnv(existentes: any[] = [], estructura: { puestos?: any[]; sucursales?: any[]; contratos?: any[] } = {}) {
     const llamadas: Llamada[] = [];
     const reportes: string[] = [];
-    const tabla = (filas: Record<string, number>[]) => ({ findMany: async (a: any) => filas.filter((f) => Object.entries(a.where).every(([k, v]: [string, any]) => (v?.in ? v.in.includes((f as any)[k]) : true))) });
+    const tabla = (filas: Record<string, number>[]) => ({ findMany: async (a: any) => filas.filter((f) => Object.entries(a.where).every(([k, v]: [string, any]) => (v === null ? (f as any)[k] == null : v?.in ? v.in.includes((f as any)[k]) : true))) });
     const env: any = {
         prisma: {
-            e_estructura_puesto: tabla([{ id: 40, codigo: "P40" }, { id: 41, codigo: "P41" }] as any),
-            e_estructura_sucursal: tabla([{ id: 30, nro_sucursal: "S30" }] as any),
-            e_estructura_contrato: tabla([{ id: 20, nro_contrato: "C20" }] as any),
+            e_estructura_puesto: tabla((estructura.puestos ?? [{ id: 40, codigo: "P40" }, { id: 41, codigo: "P41" }]) as any),
+            e_estructura_sucursal: tabla((estructura.sucursales ?? [{ id: 30, nro_sucursal: "S30" }]) as any),
+            e_estructura_contrato: tabla((estructura.contratos ?? [{ id: 20, nro_contrato: "C20" }]) as any),
         },
         call: async (a: Llamada) => {
             llamadas.push(a);
@@ -50,6 +50,35 @@ describe("#235 y #237 · carga masiva de frecuencias de supervisión", () => {
         assert.deepEqual(plan.filas.map((f) => f.estado), ["omitida", "error", "error"]);
         assert.match(plan.filas[1]!.motivo!, /No existe el puesto con código «NO-EXISTE»/);
         assert.match(plan.filas[2]!.motivo!, /ya viene en la fila 1 con datos distintos/);
+    });
+
+    it("un código compartido por varios contratos o sucursales es ambiguo: se rechaza la fila (antes caía en el último)", async () => {
+        const marco = "2018LN-000007-0009100001";
+        const { env, llamadas } = fakeEnv([], {
+            contratos: [{ id: 20, nro_contrato: "C20" }, { id: 21, nro_contrato: marco }, { id: 22, nro_contrato: marco }, { id: 23, nro_contrato: marco }],
+            sucursales: [{ id: 30, nro_sucursal: "S30" }, { id: 31, nro_sucursal: "S-REP" }, { id: 32, nro_sucursal: "S-REP" }],
+        });
+        const plan = await planificarCargaFrecuencias(env, [
+            { nivel: "contrato", codigo: marco, periodo: "semanal", cantidad: 1 },
+            { nivel: "contrato", codigo: "C20", periodo: "semanal", cantidad: 1 }, // código único: sigue valiendo
+            { nivel: "sucursal", codigo: "S-REP", periodo: "semanal", cantidad: 1 },
+            { nivel: "sucursal", codigo: "S30", periodo: "semanal", cantidad: 1 },
+        ]);
+        assert.equal(plan.kind, "invalid");
+        if (plan.kind !== "invalid") return;
+        assert.deepEqual(plan.filas.map((f) => f.estado), ["error", "omitida", "error", "omitida"]);
+        assert.match(plan.filas[0]!.motivo!, /corresponde a 3 contratos: es ambiguo/);
+        assert.match(plan.filas[0]!.motivo!, /sucursal o el código del puesto/);
+        assert.match(plan.filas[2]!.motivo!, /corresponde a 2 sucursales: es ambiguo/);
+        assert.equal(llamadas.some((l) => l.action !== "GET"), false, "no se escribe nada");
+    });
+
+    it("las estructuras eliminadas no cuentan para decidir si un código es ambiguo", async () => {
+        const { env } = fakeEnv([], { contratos: [{ id: 20, nro_contrato: "C20" }, { id: 21, nro_contrato: "C20", deleted: "2026-01-01" }] });
+        const plan = await planificarCargaFrecuencias(env, [{ nivel: "contrato", codigo: "C20", periodo: "semanal", cantidad: 1 }]);
+        assert.equal(plan.kind, "ok");
+        if (plan.kind !== "ok") return;
+        assert.equal(plan.acciones[0]!.referenciaId, 20);
     });
 
     it("validar no escribe; aplicar crea las nuevas, actualiza las que cambiaron y omite las iguales", async () => {
