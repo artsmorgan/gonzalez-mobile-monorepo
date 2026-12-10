@@ -33,12 +33,17 @@ export type FilaActividades = {
 
 const ymd = (v: unknown): string => (v instanceof Date ? v.toISOString() : String(v ?? "")).slice(0, 10);
 
+/** `motivo_ausente` que NO es una ausencia: una tardía (`TARD`) es una entrada tarde, la persona sí trabajó el turno (#238). */
+const esMotivoTardia = (motivo: unknown) => /^tard/i.test(String(motivo ?? "").trim());
+/** ¿El turno trae un motivo de ausencia real? (vacío o tardía = no). */
+export const tieneMotivoDeAusencia = (motivo: unknown) => !!String(motivo ?? "").trim() && !esMotivoTardia(motivo);
+
 /**
  * Un turno espera actividades solo si el empleado puede marcar Ingreso y Salida: no es día libre (tipo «L» o marca sin tipo, hora de inicio ni de fin), ni
  * día de excepción, ni ausencia con motivo.
  */
 export function turnoSeTrabaja(m: Pick<MarcaDia, "is_dia_excepcion" | "motivo_ausente"> & Partial<Pick<MarcaDia, "tipo_turno" | "hora_inicio" | "hora_fin">>): boolean {
-    if (m.is_dia_excepcion || String(m.motivo_ausente ?? "").trim()) return false;
+    if (m.is_dia_excepcion || tieneMotivoDeAusencia(m.motivo_ausente)) return false;
     if (String(m.tipo_turno ?? "").trim().toUpperCase() === "L") return false;
     // Una marca sin datos es un día libre. Si el llamador no manda ninguno de estos campos, solo se aplican las reglas de arriba.
     const traeCampos = "tipo_turno" in m || "hora_inicio" in m || "hora_fin" in m;
@@ -167,4 +172,87 @@ export async function calcularCumplimientoActividades(
         }
     }
     return armarFilas({ marcas, hier, scope: p.scope, actividadesPorPuesto, tiposPorActividad, realizadasPorMarca, hoy: p.hoy, desdeVigencia });
+}
+
+/**
+ * Diagnóstico (`?debug=1` en el reporte): explica paso a paso qué ve el servidor para una plaza (o para los primeros turnos del periodo) y por qué un turno
+ * genera o no una fila: variable de vigencia, turnos del periodo, motivo de descarte de cada turno, actividades del puesto (cuáles se esperan y por qué)
+ * y qué devuelve la lectura de ejecuciones marcadas. Solo lectura; no cambia el cálculo del reporte.
+ */
+export async function diagnosticarCumplimientoActividades(
+    db: Db,
+    p: { desde: string; hasta: string; hoy: string; plazaId: number | null; env?: Record<string, string | undefined> },
+) {
+    const env = p.env ?? process.env;
+    const crudo = String(env.CUMPLIMIENTO_ACTIVIDADES_DESDE ?? "").trim();
+    const out: Record<string, unknown> = { parametros: { desde: p.desde, hasta: p.hasta, hoy: p.hoy, plaza_id: p.plazaId } };
+    let desdeVigencia: string | null = null;
+    try { desdeVigencia = await diaDesdeVigencia(db, env); } catch (e) { out.error_vigencia = e instanceof Error ? e.message : String(e); }
+    out.vigencia = { variable: crudo || null, variable_valida: /^\d{4}-\d{2}-\d{2}$/.test(crudo), desde_vigencia: desdeVigencia };
+
+    const todas = await marcasDelDia(db as any, { desde: p.desde, hasta: p.hasta });
+    out.turnos_en_periodo = todas.length;
+    out.plazas_con_turno_muestra = [...new Set(todas.map((m) => Number(m.plaza_id)))].slice(0, 30);
+    const marcas = (p.plazaId != null ? todas.filter((m) => Number(m.plaza_id) === p.plazaId) : todas).slice(0, 20);
+    out.turnos_analizados = marcas.length;
+    if (p.plazaId != null && !marcas.length) out.aviso = `No hay ningún turno (c_marca_dia) de la plaza ${p.plazaId} con fecha en [${p.desde}, ${p.hasta}).`;
+
+    const motivoDescarte = (m: MarcaDia, dia: string): string | null => {
+        if (!Number(m.puesto_id)) return "el turno no tiene puesto";
+        if (m.is_dia_excepcion) return "día de excepción";
+        if (tieneMotivoDeAusencia(m.motivo_ausente)) return `ausencia con motivo («${String(m.motivo_ausente).trim()}»)`;
+        if (String(m.tipo_turno ?? "").trim().toUpperCase() === "L") return "día libre (tipo L)";
+        if (marcaSinDatos(m)) return "marca sin datos (sin tipo de turno, hora de inicio ni de fin): se trata como día libre";
+        if (desdeVigencia && dia < desdeVigencia) return `anterior a la vigencia (${desdeVigencia})`;
+        if (!desdeVigencia) return "sin fecha de vigencia (ni variable ni ejecuciones con turno): el reporte sale vacío";
+        return null;
+    };
+
+    const aptos = marcas.filter((m) => motivoDescarte(m, ymd(m.fecha)) === null);
+    const puestoIds = [...new Set(aptos.map((m) => Number(m.puesto_id)))];
+    const aps = puestoIds.length ? await db.e_actividades_puesto!.findMany({ where: { puesto_id: { in: puestoIds } }, select: { id: true, puesto_id: true, actividad_id: true } }) : [];
+    const actIds = [...new Set(aps.map((ap: any) => Number(ap.actividad_id)))];
+    const acts = new Map<number, any>();
+    if (actIds.length) for (const a of await db.e_actividades!.findMany({ where: { id: { in: actIds } }, select: { id: true, frecuencia: true, fecha_inicio: true, fecha_fin: true, tipo_turno: true } })) acts.set(Number(a.id), a);
+    const tipos = (actIds.length ? await loadTiposTurnoFromDb(db, actIds) : new Map()) as Map<number, string[]>;
+
+    // Lectura de las ejecuciones marcadas tal como la hace el reporte (más lo que hay de la plaza), para ver si `marca_id` llega.
+    const marcaIds = marcas.map((m) => Number(m.id));
+    const lectura: Record<string, unknown> = {};
+    try {
+        const porMarca = marcaIds.length ? await db.e_actividades_puesto_plaza!.findMany({ where: { marca_id: { in: marcaIds }, marcada: true }, select: { id: true, marca_id: true, actividad_puesto_id: true } }) : [];
+        lectura.marcadas_con_marca_id = { filas: porMarca.length, detalle: porMarca.slice(0, 50) };
+        if (p.plazaId != null) {
+            const deLaPlaza = await db.e_actividades_puesto_plaza!.findMany({ where: { plaza_id: p.plazaId, marcada: true }, orderBy: { id: "desc" }, take: 30, select: { id: true, actividad_puesto_id: true, marca_id: true, marcada_at: true } });
+            lectura.ultimas_marcadas_de_la_plaza = deLaPlaza;
+        }
+    } catch (e) {
+        lectura.error = e instanceof Error ? e.message : String(e);
+    }
+    out.lectura_ejecuciones = lectura;
+    const hechas = new Set<string>(((lectura.marcadas_con_marca_id as any)?.detalle ?? []).map((f: any) => `${Number(f.marca_id)}|${Number(f.actividad_puesto_id)}`));
+
+    out.turnos = marcas.map((m) => {
+        const dia = ymd(m.fecha);
+        const descarte = motivoDescarte(m, dia);
+        const base = { marca_id: Number(m.id), plaza_id: Number(m.plaza_id), puesto_id: Number(m.puesto_id), fecha: dia, tipo_turno: m.tipo_turno ?? null, hora_inicio: m.hora_inicio ?? null, hora_fin: m.hora_fin ?? null };
+        if (descarte) return { ...base, genera_fila: false, motivo: descarte };
+        const actividades = aps.filter((ap: any) => Number(ap.puesto_id) === Number(m.puesto_id)).map((ap: any) => {
+            const a = acts.get(Number(ap.actividad_id));
+            if (!a) return { actividad_puesto_id: Number(ap.id), actividad_id: Number(ap.actividad_id), esperada: false, motivo: "la actividad no existe" };
+            const cuando = esCuandoAplica(String(a.frecuencia ?? ""));
+            const turnoOk = actividadAplicaAlTurno(tipos.get(Number(a.id)) ?? [], a.tipo_turno ?? null, m.tipo_turno);
+            const ocurre = ocurreEnDia({ fechaInicio: a.fecha_inicio, fechaFin: a.fecha_fin ?? null, frecuencia: String(a.frecuencia ?? ""), dia });
+            const esperada = !cuando && turnoOk && ocurre;
+            return {
+                actividad_puesto_id: Number(ap.id), actividad_id: Number(a.id), frecuencia: a.frecuencia, tipo_turno_actividad: a.tipo_turno ?? null, tipos_turno: tipos.get(Number(a.id)) ?? [],
+                cuando_aplica: cuando, aplica_al_turno: turnoOk, ocurre_ese_dia: ocurre, esperada,
+                realizada: esperada ? hechas.has(`${Number(m.id)}|${Number(ap.id)}`) : null,
+                motivo: esperada ? null : cuando ? "«Cuando aplica» no cuenta" : !turnoOk ? "no aplica al tipo de turno" : "su frecuencia o vigencia no cae ese día",
+            };
+        });
+        const esperadas = actividades.filter((x) => x.esperada);
+        return { ...base, genera_fila: esperadas.length > 0, motivo: esperadas.length ? null : "ninguna actividad del puesto se espera en este turno", esperadas: esperadas.length, realizadas: esperadas.filter((x) => x.realizada).length, actividades };
+    });
+    return out;
 }

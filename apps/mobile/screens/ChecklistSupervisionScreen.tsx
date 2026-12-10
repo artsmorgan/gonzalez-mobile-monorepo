@@ -24,6 +24,7 @@ import HierarchyEmptyState from '@/components/HierarchyEmptyState';
 import EmployeeSearchModal, { type EmployeeSearchHit } from '@/components/EmployeeSearchModal';
 import ChecklistDocumentosLista from '@/components/ChecklistDocumentosLista';
 import { rutaDeArchivoChecklist, seccionDocumentos } from '@/hooks/planillasDocumentosLogic';
+import { borrarDescargasDocumentos } from '@/hooks/planillasDocumentos';
 import { Collapsible } from '@/components/Collapsible';
 import { useAuth } from '../contexts/AuthContext';
 import { eventBus } from '../hooks/eventBus';
@@ -3038,6 +3039,8 @@ export default function ChecklistSupervisionScreen() {
     setSelectedPuestoId(null);
     setArticulos([]);
     setDocsPlanillas(DOCUMENTOS_PLANILLAS_VACIO);
+    // Las descargas de documentos (Planillas y checklist) eran solo para verlas: se borran al terminar o descartar el formulario.
+    borrarDescargasDocumentos();
   };
 
   const resetFormWithDraftClear = useCallback(async () => {
@@ -3540,6 +3543,7 @@ export default function ChecklistSupervisionScreen() {
             await refreshPuestoArticulosCacheAfterSave();
 
             docsPlanillasHandledRef.current = true; // los archivos de los documentos ya viajaron (y se borraron)
+            borrarDescargasDocumentos();
             const docsResultado = (result as any).documentos_planillas as { aplicados: number; fallidos: number; resultados: { ok: boolean; tipo: string; message?: string }[] } | undefined;
             if (docsResultado && docsResultado.fallidos > 0) {
               const detalle = docsResultado.resultados.filter((r) => !r.ok).map((r) => `• ${r.tipo}: ${r.message ?? 'no se pudo aplicar'}`).join(String.fromCharCode(10));
@@ -4132,6 +4136,8 @@ export default function ChecklistSupervisionScreen() {
                     <ChecklistDocumentosLista
                       documentos={seccionDocumentos(evaluationSections)?.documentos ?? []}
                       urlDeArchivo={(f) => checklistArchivoUrl(it, f.name, f.type)}
+                      refreshAccessToken={refreshAccessToken}
+                      logout={logout}
                     />
                   ) : null}
                   {section.subsections.map((subsection) => {

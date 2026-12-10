@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { armarFilas, diaDesdeVigencia, esperadasDeTurno, turnoSeTrabaja, type ActividadDePuesto } from "./cumplimiento";
+import { armarFilas, diagnosticarCumplimientoActividades, diaDesdeVigencia, esperadasDeTurno, turnoSeTrabaja, type ActividadDePuesto } from "./cumplimiento";
 import type { MarcaDia } from "../proveedorDatos/marcas";
 
 const diaria = JSON.stringify({ type: "daily", interval: 1 });
@@ -78,4 +78,56 @@ test("el primer día que cuenta sale de la variable de entorno o de la primera e
 
 test("la actividad aún no vigente no se espera", () => {
     assert.deepEqual(base([marca(1, "D", { fecha: "2026-10-30" })], [act(1, diaria)]), []);
+});
+
+// ── Diagnóstico (?debug=1) ──
+const fakeDiag = (marcas: any[], aps: any[], acts: any[], ejecuciones: any[]) => ({
+    c_marca_dia: { findMany: async () => marcas },
+    e_actividades_puesto: { findMany: async () => aps },
+    e_actividades: { findMany: async () => acts },
+    c_actividades_tipo_turno: { findMany: async () => [] },
+    e_actividades_puesto_plaza: { findMany: async (a: any) => (a?.where?.marca_id ? ejecuciones.filter((e) => a.where.marca_id.in.includes(e.marca_id)) : ejecuciones) },
+});
+const mc = (extra: any = {}) => ({ ...marca(11, "D", { plaza_id: 2247, puesto_id: 15, fecha: "2026-12-10" }), ...extra });
+const A = (id: number, frecuencia: string) => ({ id, frecuencia, fecha_inicio: "2026-11-01", fecha_fin: null, tipo_turno: null });
+const P = { desde: "2026-12-10", hasta: "2026-12-11", hoy: "2026-12-10", plazaId: 2247, env: { CUMPLIMIENTO_ACTIVIDADES_DESDE: "2026-12-09" } };
+
+test("diagnóstico: cuenta la realizada normal y no la «Cuando aplica» ni la sin marcar", async () => {
+    const db = fakeDiag([mc()], [{ id: 161, puesto_id: 15, actividad_id: 16 }, { id: 169, puesto_id: 15, actividad_id: 17 }, { id: 45, puesto_id: 15, actividad_id: 9 }],
+        [A(16, diaria), A(17, diaria), A(9, cuandoAplica)], [{ id: 275, marca_id: 11, actividad_puesto_id: 161 }, { id: 271, marca_id: 11, actividad_puesto_id: 45 }]);
+    const r: any = await diagnosticarCumplimientoActividades(db as any, P);
+    const t = r.turnos[0];
+    assert.equal(t.genera_fila, true);
+    assert.equal(t.esperadas, 2);
+    assert.equal(t.realizadas, 1);
+    assert.equal(t.actividades.find((a: any) => a.actividad_puesto_id === 45).motivo, "«Cuando aplica» no cuenta");
+});
+
+test("diagnóstico: dice por qué un turno no genera fila", async () => {
+    const libre: any = await diagnosticarCumplimientoActividades(fakeDiag([mc({ tipo_turno: "L" })], [], [], []) as any, P);
+    assert.match(libre.turnos[0].motivo, /día libre/);
+    const sinActs: any = await diagnosticarCumplimientoActividades(fakeDiag([mc()], [{ id: 45, puesto_id: 15, actividad_id: 9 }], [A(9, cuandoAplica)], []) as any, P);
+    assert.equal(sinActs.turnos[0].genera_fila, false);
+    assert.match(sinActs.turnos[0].motivo, /ninguna actividad/);
+    const otraPlaza: any = await diagnosticarCumplimientoActividades(fakeDiag([mc()], [], [], []) as any, { ...P, plazaId: 999 });
+    assert.match(otraPlaza.aviso, /plaza 999/);
+    const antes: any = await diagnosticarCumplimientoActividades(fakeDiag([mc()], [], [], []) as any, { ...P, env: { CUMPLIMIENTO_ACTIVIDADES_DESDE: "2026-12-11" } });
+    assert.match(antes.turnos[0].motivo, /anterior a la vigencia/);
+});
+
+test("diagnóstico: si falla la lectura de ejecuciones lo informa en vez de ocultarlo", async () => {
+    const db: any = fakeDiag([mc()], [{ id: 161, puesto_id: 15, actividad_id: 16 }], [A(16, diaria)], []);
+    db.e_actividades_puesto_plaza.findMany = async () => { throw new Error("Unknown argument marca_id"); };
+    const r: any = await diagnosticarCumplimientoActividades(db, P);
+    assert.match(r.lectura_ejecuciones.error, /marca_id/);
+});
+
+test("una entrada con tardía (TARD) sí es un turno trabajado; una ausencia con motivo no", async () => {
+    assert.equal(turnoSeTrabaja({ is_dia_excepcion: false, motivo_ausente: "TARD" }), true);
+    assert.equal(turnoSeTrabaja({ is_dia_excepcion: false, motivo_ausente: " tard " }), true);
+    assert.equal(turnoSeTrabaja({ is_dia_excepcion: false, motivo_ausente: "Incapacidad" }), false);
+    assert.equal(base([marca(1, "D", { motivo_ausente: "TARD" })], [act(1, diaria)]).length, 1);
+    const db = fakeDiag([mc({ motivo_ausente: "TARD" })], [{ id: 161, puesto_id: 15, actividad_id: 16 }], [A(16, diaria)], []);
+    const r: any = await diagnosticarCumplimientoActividades(db as any, P);
+    assert.equal(r.turnos[0].genera_fila, true);
 });

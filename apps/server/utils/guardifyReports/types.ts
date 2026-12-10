@@ -17,6 +17,8 @@ export type GuardifyReportModule = {
     defaultSort: string;
     /** Trae TODAS las filas del periodo (y del alcance); la búsqueda, el orden y la paginación los aplica el manejador. */
     load: (db: ReportDataAccess, p: ReportParams) => Promise<OutRow[]>;
+    /** Opcional: explicación paso a paso de por qué (no) salen filas, para `?debug=1`. `plazaId` viene de `f.plaza_id=`. */
+    diagnose?: (db: ReportDataAccess, p: ReportParams, plazaId: number | null) => Promise<unknown>;
     /** Si el reporte se puede exportar como formulario (un documento por registro): cómo entregar cada registro estructurado. */
     form?: GuardifyFormModule;
 };

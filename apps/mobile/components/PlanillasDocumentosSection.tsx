@@ -9,7 +9,8 @@ import { ThemedText } from './ThemedText';
 import { ThemedView } from './ThemedView';
 import RecordAudioButton from './RecordAudioButton';
 import PlanillasDocsLoginModal from './PlanillasDocsLoginModal';
-import { ManualAudioPlayer, ManualImageViewer, ManualVideoPlayer } from './ManualFilePreview';
+import { ManualAudioPlayer, ManualVideoPlayer } from './ManualFilePreview';
+import ImagenAdaptable from './ImagenAdaptable';
 import { deleteFile, saveFile, type StoredFileType } from '@/hooks/fileStorage';
 import { descargarArchivoDocumento, fetchDocumentosEmpleado, tokenPlanillasDocsVigente } from '@/hooks/planillasDocumentos';
 import {
@@ -311,6 +312,7 @@ function DocumentoCard({
   const acciones = accionesDisponibles(vista);
   const anulado = !vista.activo && vista.anulado != null;
   const ETIQUETAS: Record<AccionDoc, string> = { validar: 'Validar', rechazar: 'Rechazar', fijar: 'Fijar', liberar: 'Liberar', anular: 'Anular' };
+  const ICONOS_ACCION: Record<AccionDoc, React.ComponentProps<typeof Ionicons>['name']> = { validar: 'checkmark-circle-outline', rechazar: 'close-circle-outline', fijar: 'lock-closed-outline', liberar: 'lock-open-outline', anular: 'ban-outline' };
 
   return (
     <View style={styles.doc}>
@@ -342,13 +344,12 @@ function DocumentoCard({
 
       {!anulado ? (
         <View style={styles.botones}>
-          <TouchableOpacity style={styles.botonSecundario} onPress={onEditar} accessibilityRole="button">
-            <Ionicons name="create-outline" size={16} color="#007AFF" />
-            <ThemedText style={styles.botonSecundarioTexto}>Editar</ThemedText>
+          <TouchableOpacity style={styles.botonIcono} onPress={onEditar} accessibilityRole="button" accessibilityLabel="Editar">
+            <Ionicons name="create-outline" size={20} color="#007AFF" />
           </TouchableOpacity>
           {acciones.map((a) => (
-            <TouchableOpacity key={a} style={a === 'rechazar' || a === 'anular' ? styles.botonSecundario : styles.botonPrimarioChico} onPress={() => onAccion(a)} accessibilityRole="button">
-              <ThemedText style={a === 'rechazar' || a === 'anular' ? styles.botonPeligroTexto : styles.botonPrimarioTexto}>{ETIQUETAS[a]}</ThemedText>
+            <TouchableOpacity key={a} style={styles.botonIcono} onPress={() => onAccion(a)} accessibilityRole="button" accessibilityLabel={ETIQUETAS[a]}>
+              <Ionicons name={ICONOS_ACCION[a]} size={20} color={a === 'rechazar' || a === 'anular' ? '#B71C1C' : '#007AFF'} />
             </TouchableOpacity>
           ))}
         </View>
@@ -404,7 +405,7 @@ function ArchivoDocumento({ archivo, documentoId, empleadoId, refreshAccessToken
           <TouchableOpacity onPress={() => void descargar()}><ThemedText style={styles.enlace}>Reintentar</ThemedText></TouchableOpacity>
         </View>
       ) : null}
-      {uri && tipo === 'image' ? <ManualImageViewer imageUrl={uri} /> : null}
+      {uri && tipo === 'image' ? <ImagenAdaptable uri={uri} /> : null}
       {uri && tipo === 'video' ? <ManualVideoPlayer sourceUrl={uri} /> : null}
       {uri && tipo === 'audio' ? <ManualAudioPlayer sourceUrl={uri} label={archivo.nombre} /> : null}
       {uri && tipo === 'archivo' ? (
@@ -658,12 +659,13 @@ const styles = StyleSheet.create({
   doc: { borderTopWidth: 1, borderTopColor: '#EEE', paddingTop: 10, marginTop: 10 },
   docTitulo: { fontSize: 15, fontWeight: '800', color: '#000' },
   docSubtipo: { fontSize: 13, color: '#444', marginBottom: 4 },
-  campo: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, paddingVertical: 2 },
-  campoEtiqueta: { fontSize: 13, fontWeight: '700', color: '#333', marginTop: 8 },
-  campoValor: { fontSize: 13, color: '#000', flexShrink: 1, textAlign: 'right' },
+  campo: { paddingVertical: 2 },
+  campoEtiqueta: { fontSize: 14, fontWeight: '700', color: '#000', marginTop: 8 },
+  campoValor: { fontSize: 14, fontWeight: '400', color: '#333' },
   archivo: { marginTop: 6 },
   archivoNombre: { fontSize: 13, color: '#222' },
-  botones: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10, alignItems: 'center' },
+  botones: { flexDirection: 'row', flexWrap: 'nowrap', justifyContent: 'center', alignItems: 'center', gap: 8, marginTop: 10, width: '100%' },
+  botonIcono: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F2F2F2', borderRadius: 8, paddingVertical: 10 },
   botonPrimario: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#007AFF', borderRadius: 10, paddingVertical: 12 },
   botonPrimarioChico: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#007AFF', borderRadius: 8, paddingVertical: 8, paddingHorizontal: 14 },
   botonPrimarioTexto: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },

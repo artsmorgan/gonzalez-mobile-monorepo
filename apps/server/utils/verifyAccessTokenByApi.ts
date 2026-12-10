@@ -11,6 +11,17 @@ type VerifyTokenResponse = {
     message: string;
 };
 
+/**
+ * Versión que declara la app: la cabecera `X-App-Version` o, en las URLs que no pueden mandar cabeceras (imágenes, audio, video y archivos con `?token=`),
+ * el parámetro `app_version` (el mismo que lee el middleware). Sin esto, esos archivos quedaban sin versión y el equipo se cortaba con 403.
+ */
+export function appVersionDeLaPeticion(req: { headers: { get(n: string): string | null }; nextUrl?: { searchParams: { get(n: string): string | null } } }): string | null {
+    const cabecera = (req.headers.get("x-app-version") ?? "").trim();
+    if (cabecera) return cabecera;
+    const enUrl = (req.nextUrl?.searchParams?.get("app_version") ?? "").trim();
+    return enUrl || null;
+}
+
 export async function verifyAccessTokenByApi(req: NextRequest): Promise<VerifyTokenResponse> {
     const serverUrl = process.env.SERVER_URL?.trim();
     const host = req.headers.get("host");
@@ -49,7 +60,7 @@ export async function verifyAccessTokenByApi(req: NextRequest): Promise<VerifyTo
     // Punto único para exigir que el equipo esté aprobado en Guardify (issues #149 y #150): en `off` (por defecto) no hace nada; en `observe`
     // solo registra; en `on` corta con 403 `device_not_approved|ESTADO|motivo`.
     if (result.valid) {
-        const denied = await guardifyDeviceGate({ payload: result.payload, route: req.nextUrl?.pathname, method: req.method, stage: "request", appVersion: req.headers.get("x-app-version") });
+        const denied = await guardifyDeviceGate({ payload: result.payload, route: req.nextUrl?.pathname, method: req.method, stage: "request", appVersion: appVersionDeLaPeticion(req) });
         if (denied) return { valid: false, expired: false, payload: null, message: denied };
         // Permisos de Guardify (fase 3 de roles): las escrituras de cada pantalla exigen su permiso. En `off` (por defecto) no hace nada; en `on`
         // corta con 403 `permission_denied|<permiso>`, que la app trata como falta de permiso SIN cerrar la sesión.

@@ -149,10 +149,10 @@ export function ManualAudioPlayer({ sourceUrl, label }: { sourceUrl: string; lab
 }
 
 // Image viewer that adjusts container based on image dimensions
-export function ManualImageViewer({ imageUrl }: { imageUrl: string }) {
+export function ManualImageViewer({ imageUrl, maxWidth }: { imageUrl: string; /** Ancho disponible del contenedor; sin él se usa el de la pantalla menos el padding de un modal. */ maxWidth?: number }) {
   const [containerStyle, setContainerStyle] = useState<any>(styles.viewerImage);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const maxContainerWidth = Dimensions.get('window').width - 64; // Ancho máximo del contenedor (pantalla - padding del modal)
+  const maxContainerWidth = maxWidth && maxWidth > 0 ? maxWidth : Dimensions.get('window').width - 64; // Ancho máximo del contenedor (el indicado o pantalla - padding del modal)
 
   const handleImageLoad = (event: any) => {
     const { width, height } = event.nativeEvent.source;
@@ -179,6 +179,11 @@ export function ManualImageViewer({ imageUrl }: { imageUrl: string }) {
           containerHeight = 180;
           containerWidth = containerHeight * aspectRatio;
         }
+      }
+      // Con un ancho indicado, la imagen nunca se sale de su contenedor: si se pasó, se reduce conservando la proporción.
+      if (maxWidth && maxWidth > 0 && containerWidth > maxWidth) {
+        containerWidth = maxWidth;
+        containerHeight = maxWidth / aspectRatio;
       }
 
       setContainerStyle({

@@ -361,7 +361,7 @@
     "name": "MonitoreApp",
     "created_at": "2026-12-09T00:00:00Z",
     "title": "Tu sesión y tus acciones sin conexión más seguras, documentos en el checklist de supervisión y mejoras en Producto no conforme",
-    "description": "Si la señal falla al renovar tu sesión, ya no vuelves al inicio de sesión; si una acción guardada sin conexión no tiene permiso, solo se quita esa y se te avisa una vez. El checklist de supervisión muestra y guarda los documentos de Planillas del colaborador (con sus archivos), Producto no conforme se filtra y muestra por puesto, los incidentes dicen quién los reportó y las notificaciones indican el turno y la persona.",
+    "description": "Si la señal falla al renovar tu sesión, ya no vuelves al inicio de sesión; si una acción guardada sin conexión no tiene permiso, solo se quita esa y se te avisa una vez. El checklist de supervisión muestra y guarda los documentos de Planillas del colaborador (con sus archivos, que se ven y descargan sin errores), Producto no conforme se filtra y muestra por puesto, los incidentes dicen quién los reportó y las notificaciones indican el turno y la persona.",
     "notas": [
       {
         "title": "No se pierden acciones válidas sin conexión",
@@ -373,11 +373,19 @@
       },
       {
         "title": "Documentos del colaborador en el checklist de supervisión",
-        "description": "Los carnés y licencias que había antes en el checklist se reemplazaron por los documentos de Planillas del colaborador. Lo que registras queda guardado en la evaluación, con sus archivos, y puedes verlo en la lista del módulo: las imágenes se ven, el audio y el video se reproducen y los archivos se descargan al abrir el documento."
+        "description": "Los carnés y licencias que había antes en el checklist se reemplazaron por los documentos de Planillas del colaborador. Lo que registras queda guardado en la evaluación, con sus archivos, y puedes verlo en la lista del módulo: las imágenes se ven y se ajustan al tamaño de su recuadro, el audio y el video se reproducen y los demás archivos se descargan al tocarlos. Los archivos que se descargan son solo para verlos y se borran del teléfono al confirmar o descartar el checklist."
+      },
+      {
+        "title": "Descarga de archivos de documentos sin errores",
+        "description": "Los archivos de los documentos del colaborador y los que subes en el checklist ya se descargan y se abren sin el error de acceso («403») que aparecía en algunos equipos."
+      },
+      {
+        "title": "Aviso claro al confirmar el checklist",
+        "description": "Si el servidor tarda en responder al confirmar un checklist con cambios en documentos, la app espera más tiempo y, si aun así falla, te dice la causa real en lugar de «Sesión expirada»."
       },
       {
         "title": "Formulario de cambios más claro",
-        "description": "El formulario para registrar cambios en los documentos tiene el mismo estilo que el resto de la aplicación: textos ordenados y botones de ancho completo para guardar o cancelar."
+        "description": "El formulario para registrar cambios en los documentos tiene el mismo estilo que el resto de la aplicación: cada dato muestra su título en negrita y el valor debajo, y las acciones de cada documento son botones con ícono, en una sola línea y repartidos a lo ancho."
       },
       {
         "title": "Producto no conforme por puesto",

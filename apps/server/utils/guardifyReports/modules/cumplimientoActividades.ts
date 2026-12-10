@@ -1,4 +1,4 @@
-import { calcularCumplimientoActividades, type FilaActividades } from "../../actividades/cumplimiento";
+import { calcularCumplimientoActividades, diagnosticarCumplimientoActividades, type FilaActividades } from "../../actividades/cumplimiento";
 import { ubicacionTextos } from "../enrich";
 import type { OutRow } from "../listing";
 import type { ScopeItem } from "../scope";
@@ -51,4 +51,5 @@ export const cumplimientoActividades: GuardifyReportModule = {
         const hoy = hoyEnZona();
         return buildCumplimientoActividadesRows(db, p.from, p.to, p.scope, hoy);
     },
+    diagnose: (db, p, plazaId) => diagnosticarCumplimientoActividades(db as any, { desde: p.from, hasta: p.to, hoy: hoyEnZona(), plazaId }),
 };

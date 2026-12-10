@@ -68,6 +68,8 @@ de las filas** (`^[a-z][a-z0-9_]*$`): `f.<columna>` o `f.<columna>.<operador>`. 
 - `options?dimension=<col>` acepta cualquier columna de las filas (si no, `400 unsupported_filter`), aplica los filtros
   recibidos **excepto los de la propia columna**, y admite `q` (contiene, sin tildes) y `limit` (por defecto y tope 200).
 - Los filtros se aplican en memoria después de la caché por (módulo, periodo, alcance).
+- **Diagnóstico** (`?debug=1`, solo `cumplimiento_actividades` por ahora): la tabla responde `{ debug: {…} }` en vez de las filas, con el mismo acceso por llave y sin cambiar datos. Con `f.plaza_id=<id>` explica esa plaza: la variable de vigencia, los turnos del periodo (y por qué cada uno genera o no fila), qué actividades del puesto se esperan y por qué, y qué devuelve la lectura de ejecuciones marcadas (incluido el error si falla). Sirve para entender por qué una plaza no aparece o sus realizadas salen en 0.
+
 
 ### Alcance por estructura
 
@@ -177,7 +179,7 @@ la tabla se puede llenar o corregir sin tocar el código.
 
 Una fila por **plaza y día** (`fecha`) con las actividades **esperadas** según su frecuencia y las **realizadas**. Columnas: `plaza_id`, `turnos`, `esperadas`, `realizadas`, `cumplidas`, `faltantes`, `estado` (`Cumplido`, `Parcial`, `Sin ejecutar`, `En curso` el día de hoy), más la estructura (`empresa`… `puesto`). El % del tablero sale de `/aggregate`: `sum(cumplidas)` entre `sum(esperadas)` filtrando `estado` ≠ `En curso`.
 
-- **Esperadas**: por cada turno (marca) de la plaza ese día, las actividades del puesto cuya frecuencia ocurre ese día y que aplican al tipo de turno (D/M/N). «Cuando aplica» no cuenta. Solo cuentan los turnos en los que el empleado **puede marcar Ingreso y Salida** (respuesta del cliente): no esperan nada los días **libres** (tipo `L` o marca sin datos), los de **día de excepción** ni los de **ausencia con motivo**.
+- **Esperadas**: por cada turno (marca) de la plaza ese día, las actividades del puesto cuya frecuencia ocurre ese día y que aplican al tipo de turno (D/M/N). «Cuando aplica» no cuenta. Solo cuentan los turnos en los que el empleado **puede marcar Ingreso y Salida** (respuesta del cliente): no esperan nada los días **libres** (tipo `L` o marca sin datos), los de **día de excepción** ni los de **ausencia con motivo** (una entrada con **tardía**, motivo `TARD`, no es ausencia: el turno cuenta).
 - **Realizadas**: ejecuciones marcadas en ese turno, a mano o al llenar un formulario (cuentan igual, respuesta del cliente). Al marcar, la app guarda `marca_id`, `marcada_por` y `marcada_at` en `e_actividades_puesto_plaza`.
 - **Desde cuándo** (respuesta del cliente: a partir de la fecha de despliegue): no hay filas de días anteriores. El primer día que cuenta es la variable de entorno `CUMPLIMIENTO_ACTIVIDADES_DESDE` (`AAAA-MM-DD`) o, si no existe, el día de la primera ejecución guardada con turno. Mientras no haya ninguna ejecución con turno ni la variable, el reporte sale vacío. Para fijar la fecha exacta del despliegue, define la variable.
 - Requiere la migración `20261201120001_actividad_marca` de dynamic-api **antes** de desplegar el servidor.

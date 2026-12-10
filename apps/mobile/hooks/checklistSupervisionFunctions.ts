@@ -1,5 +1,6 @@
 import { apiServer } from '../utils/apiServer';
-import authedFetch from './authedFetch';
+import authedFetch, { getLastAuthedFailure } from './authedFetch';
+import { failureUserMessage } from './apiFailure';
 import { readStoredPlanillasToken } from './planillasTokenStorage';
 import { hydrateChecklistEvaluationImagesForApi } from './checklistSupervisionEvaluationFiles';
 import { hydrateArticulosPuestoFilesForApi } from '@/utils/articuloMantenimientoFiles';
@@ -217,11 +218,19 @@ export async function createChecklistSupervision({
         headers: buildChecklistHeaders(resolvedPlanillasToken),
         body: JSON.stringify(payload),
       },
+      // Al guardar, el servidor aplica uno por uno los cambios de los documentos en Planillas y sube sus archivos: puede pasar de los 30 s normales.
+      timeoutMs: payload.documentos_planillas ? 180_000 : 60_000,
       refreshAccessToken: refresh,
       logout: doLogout,
     });
 
-    if (!response) return { status: false, message: 'Sesión expirada' };
+    if (!response) {
+      // `null` no siempre es una sesión vencida: también es red caída o plazo agotado. Se avisa la causa real (antes todo salía como «Sesión expirada»).
+      const falla = getLastAuthedFailure();
+      if (falla?.kind === 'timeout') return { status: false, message: 'El servidor tardó demasiado en responder. Revisa el listado: el checklist pudo haberse guardado antes de reintentar.' };
+      if (falla && falla.kind !== 'session_expired' && falla.kind !== 'forbidden' && falla.kind !== 'session_revoked') return { status: false, message: failureUserMessage(falla.kind) };
+      return { status: false, message: 'Sesión expirada' };
+    }
 
     const data: any = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.message || `HTTP error! status: ${response.status}`);

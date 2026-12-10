@@ -260,6 +260,19 @@ describe("manejador", () => {
         handleGuardifyReport(new Request(`http://x/api/guardify/reports/${path}`, { headers }), path.split("?")[0]!.split("/")[0]!, kind, deps);
     const q = `from=${BASE.from}&to=${BASE.to}`;
 
+    it("?debug=1 devuelve el diagnóstico del reporte (con la plaza del filtro) y sin él responde lo de siempre", async () => {
+        let recibido: unknown = "nada";
+        const conDiag: GuardifyReportModule = { ...mk("diag", true), diagnose: async (_db, _p, plazaId) => { recibido = plazaId; return { ok: true }; } };
+        const dd = { ...deps, registry: { diag: conDiag, con: mk("con", true) } };
+        const get = (path: string) => handleGuardifyReport(new Request(`http://x/api/guardify/reports/${path}`, { headers: { authorization: `Bearer ${KEY}` } }), path.split("?")[0]!, "rows", dd);
+        const r = await get(`diag?${q}&debug=1&f.plaza_id=2247`);
+        assert.equal(r.status, 200);
+        assert.deepEqual(await r.json(), { debug: { ok: true } });
+        assert.equal(recibido, 2247);
+        assert.equal(((await (await get(`diag?${q}`)).json()) as any).total, 3);
+        assert.equal(((await (await get(`con?${q}&debug=1`)).json()) as any).total, 3);
+        assert.equal((await handleGuardifyReport(new Request(`http://x?${q}&debug=1`), "diag", "rows", dd)).status, 401);
+    });
     it("exige la llave, y 503 si la API no está configurada", async () => {
         assert.equal((await call(`con?${q}`, {})).status, 401);
         assert.equal((await handleGuardifyReport(new Request("http://x"), "con", "rows", { ...deps, env: {} })).status, 503);

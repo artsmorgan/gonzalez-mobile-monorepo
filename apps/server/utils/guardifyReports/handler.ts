@@ -64,6 +64,13 @@ export async function handleGuardifyReport(req: Request, modulo: string, kind: "
         const dimension = sp.get("dimension") ?? "";
         if (p.scope !== null && !mod.supportsScope) throw new ScopeUnsupportedError();
 
+        // `?debug=1` (solo la tabla): explica por qué un periodo o una plaza no genera filas. Mismo acceso con llave; no cambia ningún dato.
+        if (kind === "rows" && sp.get("debug") === "1" && mod.diagnose) {
+            const filtroPlaza = p.filters.find((f) => f.col === "plaza_id" && f.op === "eq");
+            const plazaId = filtroPlaza ? Number(filtroPlaza.values[0]) : NaN;
+            log(200, { debug: true }, auth.user);
+            return json({ debug: await mod.diagnose(deps.getDb(), p, Number.isFinite(plazaId) ? plazaId : null) });
+        }
         const all = await loadRowsCached(mod, p, deps);
         if (kind === "options") {
             // La dimensión debe ser una columna de las filas (sin filas no hay nada que validar).
