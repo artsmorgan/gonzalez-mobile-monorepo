@@ -1,0 +1,9 @@
+[
+  { "codigo_puesto": "{{PUESTO_A}}", "nombre_actividad": "Frecuencia que no existe", "descripcion_actividad": "Prueba de frecuencia inválida.", "fecha_inicio": "01-12-2026", "frecuencia": "cada rato", "tipos_turno": "D" },
+  { "codigo_puesto": "{{PUESTO_A}}", "nombre_actividad": "Fecha que no existe", "descripcion_actividad": "Prueba de fecha inválida.", "fecha_inicio": "31-02-2026", "frecuencia": "diaria", "tipos_turno": "D" },
+  { "codigo_puesto": "{{PUESTO_A}}", "nombre_actividad": "Sin descripción", "descripcion_actividad": "", "fecha_inicio": "01-12-2026", "frecuencia": "diaria", "tipos_turno": "D" },
+  { "codigo_puesto": "{{PUESTO_A}}", "nombre_actividad": "Turno inválido", "descripcion_actividad": "Prueba de tipo de turno inválido.", "fecha_inicio": "01-12-2026", "frecuencia": "diaria", "tipos_turno": "X" },
+  { "codigo_puesto": "PUESTO-QUE-NO-EXISTE", "nombre_actividad": "Puesto inexistente", "descripcion_actividad": "Prueba de código de puesto desconocido.", "fecha_inicio": "01-12-2026", "frecuencia": "diaria", "tipos_turno": "D" },
+  { "codigo_puesto": "{{PUESTO_A}}", "nombre_actividad": "Datos contradictorios", "descripcion_actividad": "Misma actividad con frecuencia diaria.", "fecha_inicio": "01-12-2026", "frecuencia": "diaria", "tipos_turno": "D" },
+  { "codigo_puesto": "{{PUESTO_B}}", "nombre_actividad": "Datos contradictorios", "descripcion_actividad": "Misma actividad con frecuencia diaria.", "fecha_inicio": "01-12-2026", "frecuencia": "semanal", "tipos_turno": "D" }
+]

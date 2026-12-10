@@ -1,144 +1,230 @@
-import { PrismaClient } from "@prisma/client";
-import { toZonedTime } from "date-fns-tz";
+import { NextRequest } from "next/server";
 
-const prisma = new PrismaClient();
+import { callDynamicPrisma } from "./callDynamicPrisma";
+import { prisma } from "./prismaClient";
+import { actividadAplicaAlTurno, loadTiposTurnoByActividad } from "./actividadTipoTurno";
+import { esCuandoAplica, finVigenciaCuandoAplica, vigenteCuandoAplica } from "./frecuenciaCuandoAplica";
+import { ocurreEnDia } from "./actividadFrecuencia";
+import { ensureEjecucion, vecesRealizadaEnTurno } from "./actividades/ejecucion";
+import { aPared } from "./zonaHoraria";
+import { puestoPorId } from "./proveedorDatos/estructura";
 
-export async function getActivities(marcaDia: any) {
+export async function getActivities(req: NextRequest, id: number) {
     try {
-        const actividades_bd = await prisma.e_actividad_corpo.findMany({
-            where: {
-                puesto_id: marcaDia.puesto_id, // ← el valor que buscas
-                OR: [
-                    { plaza_id: marcaDia.plaza_id }, // ← coincide con el valor
-                    { plaza_id: null }        // ← o es nulo
-                ]
-            }
+        const marcaDia = await prisma.c_marca_dia.findUnique({ where: { id } });
+        if (!marcaDia) {
+            return { status: false, message: "Marca no encontrada" };
+        }
+
+        const fechaMarca = marcaDia.fecha instanceof Date ? marcaDia.fecha : new Date(marcaDia.fecha);
+        const now = aPared(new Date());
+
+        if (!marcaDia.hora_entrada_digitada) {
+            return { status: false, message: "Hora de entrada digitada no establecida" };
+        }
+
+        // `hora_entrada_digitada` ya trae fecha + hora reales del marcado de ingreso, a diferencia de
+        // `hora_inicio` (solo la hora programada, combinada con la fecha de la marca): si el ingreso se
+        // marca antes de la hora programada, usar `hora_inicio` producía una ventana `[shiftStart, now]`
+        // inválida (shiftStart > now) que nunca encontraba el registro recién creado y generaba uno
+        // duplicado en la siguiente consulta.
+        const shiftStart = marcaDia.hora_entrada_digitada instanceof Date
+            ? marcaDia.hora_entrada_digitada
+            : new Date(marcaDia.hora_entrada_digitada);
+
+        const actividadesPuesto = await callDynamicPrisma({
+            req,
+            data: {
+                action: "GET",
+                table: "e_actividades_puesto",
+                operation: "findMany",
+                where: { puesto_id: marcaDia.puesto_id },
+            },
         });
 
-        const actividades = [];
-        for (const actividad of actividades_bd) {
-            let add = false;
-            switch (actividad.frecuencia) {
-                case "Semanal":
-                    add = esSemanal(actividad.fecha_inicio, marcaDia.fecha);
-                    break;
-                case "Quincenal":
-                    add = esQuincenal(actividad.fecha_inicio, marcaDia.fecha);
-                    break;
-                case "Mensual":
-                    add = esMensual(actividad.fecha_inicio, marcaDia.fecha);
-                    break;
-                case "Bimensual":
-                    add = esBimensual(actividad.fecha_inicio, marcaDia.fecha);
-                    break;
-                case "Trimestral":
-                    add = esTrimestral(actividad.fecha_inicio, marcaDia.fecha);
-                    break;
-                case "Semestral":
-                    add = esSemestral(actividad.fecha_inicio, marcaDia.fecha);
-                    break;
-                case "Anual":
-                    add = esAnual(actividad.fecha_inicio, marcaDia.fecha);
-                    break;
-                default:
-                    add = true;
+        const actividadIds = Array.from(
+            new Set((Array.isArray(actividadesPuesto) ? actividadesPuesto : []).map((item: any) => Number(item.actividad_id)).filter(Boolean))
+        );
+        if (actividadIds.length === 0) return { status: true, actividades: [] };
+
+        const actividadesBd = await callDynamicPrisma({
+            req,
+            data: {
+                action: "GET",
+                table: "e_actividades",
+                operation: "findMany",
+                where: { id: { in: actividadIds } },
+            },
+        });
+        const actividadById = new Map<number, any>((Array.isArray(actividadesBd) ? actividadesBd : []).map((a: any) => [Number(a.id), a]));
+        const tiposTurnoPorActividad = await loadTiposTurnoByActividad(req, actividadIds);
+
+        const actividades: any[] = [];
+        for (const actividadPuesto of Array.isArray(actividadesPuesto) ? actividadesPuesto : []) {
+            const actividad = actividadById.get(Number(actividadPuesto.actividad_id));
+            if (!actividad) continue;
+            let is_today = false;
+
+            const fechaInicio = actividad.fecha_inicio instanceof Date
+                ? actividad.fecha_inicio
+                : new Date(actividad.fecha_inicio);
+
+            const fechaFin = actividad.fecha_fin
+                ? (actividad.fecha_fin instanceof Date ? actividad.fecha_fin : new Date(actividad.fecha_fin))
+                : null;
+
+            // Una actividad con tipos de turno (uno o varios: D, M, N) solo aplica al turno de la marca actual.
+            // Sin tipos en `c_actividades_tipo_turno` se usa el valor único anterior y, sin ninguno, no se restringe.
+            if (!actividadAplicaAlTurno(tiposTurnoPorActividad.get(Number(actividad.id)) ?? [], actividad.tipo_turno, marcaDia.tipo_turno)) {
+                continue;
             }
 
-            if (add) {
-                const fecha_inicio = new Date(marcaDia.fecha);
-                fecha_inicio.setHours(marcaDia.hora_inicio.getHours(), marcaDia.hora_inicio.getMinutes(), marcaDia.hora_inicio.getSeconds(), marcaDia.hora_inicio.getMilliseconds());
-                const fecha_fin = toZonedTime(new Date(), "America/Costa_Rica");
+            // «Cuando aplica» (#229): no se repite ni tiene esperado. Dentro de su vigencia se muestra siempre en el turno, con UNA fila abierta
+            // (sin marcar) a la vez: así se puede marcar cada vez que hace falta, sin arrastrar pendientes de turnos anteriores.
+            const cuandoAplica = esCuandoAplica(actividad.frecuencia);
+            is_today = cuandoAplica
+                ? vigenteCuandoAplica(fechaInicio, fechaMarca, finVigenciaCuandoAplica(actividad.frecuencia, fechaFin))
+                : ocurreEnDia({ fechaInicio, fechaFin, frecuencia: actividad.frecuencia, dia: fechaMarca.toISOString().slice(0, 10) });
 
-                let marcada = await prisma.e_actividad_corpo_marcada.findFirst({
-                    where: {
-                        actividadCorpo_id: actividad.id,
-                        created_at: {
-                            gte: fecha_inicio,
-                            lte: fecha_fin
-                        }
+            let pendiente = false;
+            let registro: any = null;
+
+            if (is_today) {
+                registro = await ensureEjecucion(req, {
+                    actividadPuestoId: actividadPuesto.id,
+                    plazaId: Number(marcaDia.plaza_id),
+                    cuandoAplica,
+                    desde: shiftStart.toISOString(),
+                    hasta: now.toISOString(),
+                    ahora: now.toISOString(),
+                });
+            } else if (cuandoAplica) {
+                // Fuera de su vigencia no se muestra ni queda como pendiente.
+                continue;
+            } else {
+                registro = await callDynamicPrisma({
+                    req,
+                    data: {
+                        action: "GET",
+                        table: "e_actividades_puesto_plaza",
+                        operation: "findFirst",
+                        where: { actividad_puesto_id: actividadPuesto.id, plaza_id: marcaDia.plaza_id, marcada: false },
+                        orderBy: { id: "asc" },
                     }
                 });
-
-                if (!marcada) {
-                    marcada = await prisma.e_actividad_corpo_marcada.create({
-                        data: {
-                            actividadCorpo_id: actividad.id,
-                            empleado_id: marcaDia.empleadoFijo_id,
-                            bitacora: "-",
-                            marcada: actividad.es_revision_equipo,
-                            created_at: fecha_fin,
-                            updated_at: fecha_fin
-                        }
-                    });
+                if (registro) {
+                    pendiente = true;
                 }
+            }
 
-                const es_revision_equipo = actividad.es_revision_equipo;
+            if (!registro) continue;
 
-                const inventario = [];
-                if (es_revision_equipo) {
-                    const equipo = await prisma.e_actividad_corpo_equipo.findFirst({
-                        where: {
-                            actividadCorpo_id: actividad.id,
-                        }
-                    });
-                    if (equipo) {
-                        const equipo_items = JSON.parse(equipo.reglas);
-                        for (const item of equipo_items) {
-                            const articulo = await prisma.n_articulo_corpo_puesto.findFirst({ where: { id: item.id } });
-                            if (articulo) {
-                                const item_add: { id: number, nombre: string, reglas: { nombre: string, valor: string }[], revision_equipo: { id: number, es_correcto: boolean, motivo_incorrecto: string } | null } = {
-                                    id: articulo.id,
-                                    nombre: articulo.nombre,
-                                    reglas: [],
-                                    revision_equipo: null
-                                }
-                                for (const regla of item.reglas as { nombre: string, valor: string }[]) {
-                                    item_add.reglas.push({ nombre: regla.nombre, valor: regla.valor });
-                                }
+            // «Cuando aplica» se puede hacer varias veces en el turno: se cuenta cuántas para mostrarlo (la lista solo trae la fila abierta).
+            const veces_realizada = cuandoAplica
+                ? await vecesRealizadaEnTurno(req, { actividadPuestoId: actividadPuesto.id, plazaId: Number(marcaDia.plaza_id), desde: shiftStart.toISOString() })
+                : 0;
 
-                                let revision_equipo: { id: number, marcada: boolean, es_correcto: boolean, motivo_incorrecto: string } | null = null;
-                                let corpo_revision_equipo = await prisma.e_actividad_corpo_revision_equipo.findFirst({ where: { actividadCorpoEquipo_id: equipo.id, articulo_id: articulo.id, created_at: { gte: fecha_inicio, lte: fecha_fin } } });
-                                if (!corpo_revision_equipo) {
-                                    corpo_revision_equipo = await prisma.e_actividad_corpo_revision_equipo.create({
-                                        data: {
-                                            actividadCorpoEquipo_id: equipo.id,
-                                            empleado_id: marcaDia.empleadoFijo_id,
-                                            articulo_id: articulo.id,
-                                            es_correcto: false,
-                                            motivo_incorrecto: "",
-                                            marcada: false,
-                                            created_at: fecha_fin,
-                                            updated_at: fecha_fin
-                                        }
-                                    });
-                                }
-
-                                revision_equipo = {
-                                    id: corpo_revision_equipo.id,
-                                    marcada: corpo_revision_equipo.marcada,
-                                    es_correcto: corpo_revision_equipo.es_correcto,
-                                    motivo_incorrecto: corpo_revision_equipo.motivo_incorrecto
-                                };
-                                item_add.revision_equipo = revision_equipo;
-                                inventario.push(item_add);
-                            }
-                        }
-                    }
+            const es_revision_equipo = Boolean(actividad.es_revision_equipo);
+            let articlesParsed: any[] = [];
+            // Para actividades de tipo Inventario: siempre refrescar artículos del puesto y actualizar el registro
+            // (tanto si el registro se acaba de crear como si ya existía al recargar la ventana).
+            if (es_revision_equipo) {
+                if (!marcaDia.puesto_id) {
+                    continue;
                 }
-
-                console.log(inventario);
-
-                actividades.push({
-                    id: actividad.id,
-                    nombre_actividad: actividad.nombre_actividad,
-                    descripcion_actividad: actividad.descripcion_actividad,
-                    frecuencia: actividad.frecuencia,
-                    is_revision_equipo: es_revision_equipo,
-                    is_marcada: marcada.marcada,
-                    inventario: inventario
+                const articlesFromPuesto = await buildArticlesFromPuesto(req, marcaDia.puesto_id);
+                let existingParsed: any[] = [];
+                try {
+                    existingParsed = registro.articles ? (typeof registro.articles === "string" ? JSON.parse(registro.articles) : registro.articles) : [];
+                } catch {
+                    existingParsed = [];
+                }
+                if (!Array.isArray(existingParsed)) existingParsed = [];
+                // Clave compuesta tipo:id para no mezclar Plan y Asignado que pueden compartir id
+                const existingByKey = new Map<string, any>(
+                    existingParsed.map((a: any) => [`${String(a?.tipo ?? "")}:${Number(a?.id)}`, a])
+                );
+                articlesParsed = (Array.isArray(articlesFromPuesto) ? articlesFromPuesto : []).map((item: any) => {
+                    const key = `${String(item?.tipo ?? "")}:${Number(item?.id)}`;
+                    const existing = existingByKey.get(key);
+                    if (!existing) return { ...item };
+                    return {
+                        ...item,
+                        cantidad_real: existing.cantidad_real !== undefined ? existing.cantidad_real : item.cantidad_real,
+                        estado: existing.estado !== undefined && existing.estado !== "" ? existing.estado : item.estado,
+                        observaciones: existing.observaciones !== undefined ? existing.observaciones : item.observaciones,
+                        marcada: existing.marcada !== undefined ? existing.marcada : item.marcada,
+                        file_name: existing.file_name !== undefined ? existing.file_name : item.file_name,
+                    };
+                });
+                // Persistir en BD siempre (creación o invocación del registro) para que al recargar se vea actualizado
+                console.log("Actualizando artículos en la actividad", registro.id);
+                await callDynamicPrisma({
+                    req,
+                    data: {
+                        action: "UPDATE",
+                        table: "e_actividades_puesto_plaza",
+                        where: { id: registro.id },
+                        data: { articles: JSON.stringify(articlesParsed), updated_at: now.toISOString() },
+                        returning: false,
+                    },
                 });
             }
+
+            const inventario = es_revision_equipo
+                ? (Array.isArray(articlesParsed) ? articlesParsed : []).map((item: any) => ({
+                    id: Number(item.id),
+                    nombre: String(item.nombre || "Artículo"),
+                    tipo: String(item.tipo || ""),
+                    cantidad_requerida: Number(item.cantidad_requerida || 0),
+                    cantidad_real: Number(item.cantidad_real || 0),
+                    estado: String(item.estado || "Bueno"),
+                    observaciones: String(item.observaciones || ""),
+                    reglas: [],
+                    revision_equipo: {
+                        id: Number(registro.id),
+                        marcada: Boolean(item.marcada),
+                        es_correcto: String(item.estado || "Bueno") === "Bueno",
+                        motivo_incorrecto: String(item.observaciones || ""),
+                        imagen_adjunta: item.file_name || null,
+                    },
+                }))
+                : [];
+
+            let frecuencia = "";
+            let scheduleTimes: string[] = [];
+            try {
+                const frecuencia_json = JSON.parse(actividad.frecuencia);
+                frecuencia = frecuencia_json.title || "";
+                if (Array.isArray(frecuencia_json.schedule)) {
+                    scheduleTimes = (frecuencia_json.schedule as unknown[])
+                        .filter((x): x is string => typeof x === "string" && /^\d{2}:\d{2}$/.test(String(x).trim()))
+                        .map((x) => String(x).trim());
+                }
+            } catch (error: unknown) {
+                const errorMessage = error instanceof Error ? error.message : "Error desconocido";
+                console.log(errorMessage);
+            }
+
+            actividades.push({
+                id: registro.id,
+                nombre_actividad: actividad.nombre_actividad,
+                descripcion_actividad: actividad.descripcion_actividad,
+                frecuencia,
+                ...(scheduleTimes.length > 0 ? { schedule: scheduleTimes } : {}),
+                is_revision_equipo: es_revision_equipo,
+                is_marcada: Boolean(registro.marcada),
+                is_pendiente: pendiente,
+                es_cuando_aplica: cuandoAplica,
+                veces_realizada,
+                // #240: tipo de formulario (null = actividad normal) y el registro que la cumplió.
+                tipo_formulario: actividad.tipo_formulario ?? null,
+                ...(registro.registro_id ? { registro_tabla: registro.registro_tabla ?? null, registro_id: Number(registro.registro_id) } : {}),
+                inventario,
+                imagen_adjunta: registro.file_name || null
+            });
         }
+
 
         return { status: true, actividades };
     }
@@ -149,7 +235,155 @@ export async function getActivities(marcaDia: any) {
     }
 }
 
+/**
+ * Obtiene los artículos del puesto con la misma lógica que GET /api/entrega-puestos
+ * (combo -> plan directo sin duplicados -> asignados/entrega; luego último mantenimiento por artículo).
+ */
+async function buildArticlesFromPuesto(_req: NextRequest, puestoId: number) {
+    const articulos_return: any[] = [];
 
+    const puesto = await puestoPorId(puestoId);
+    if (!puesto || !puesto.id) return articulos_return;
+    const corpoId = puesto.sucursal_id;
+
+    // 1) Artículos del combo del puesto (si existe) — igual que entrega-puestos
+    if (puesto.comboArticulosCP_id) {
+        const combo_articulo_cp = await prisma.e_estructura_combo_articulo_cp.findUnique({
+            where: { id: puesto.comboArticulosCP_id },
+        });
+        if (combo_articulo_cp && combo_articulo_cp.id) {
+            const articulos_combo_articulo_cp = await prisma.e_estructura_articulo_corpo_puesto_plan.findMany({
+                where: { combo_id: combo_articulo_cp.id },
+            });
+            const articulosComboArray = Array.isArray(articulos_combo_articulo_cp) ? articulos_combo_articulo_cp : [];
+            for (const articulo of articulosComboArray) {
+                let art_bd = null;
+                if (articulo.articuloCP_id) {
+                    art_bd = await prisma.n_articulo_corpo_puesto.findUnique({
+                        where: { id: articulo.articuloCP_id },
+                    });
+                }
+                const cantidad = Number(articulo.cantidad) || 0;
+                articulos_return.push({
+                    id: articulo.id,
+                    nombre: art_bd ? art_bd.nombre : "Artículo inidentificable",
+                    tipo: "Plan",
+                    marca: "",
+                    serie: "",
+                    modelo: "",
+                    cantidad_requerida: cantidad,
+                    cantidad_real: cantidad,
+                    estado: "Bueno",
+                    observaciones: "",
+                    marcada: false,
+                    file_name: null,
+                });
+            }
+        }
+    }
+
+    // 2) Plan directo del puesto (evitar duplicados por id) — igual que entrega-puestos
+    const planOr: { puesto_id?: number; corpo_id?: number }[] = [{ puesto_id: puestoId }];
+    if (corpoId != null) planOr.push({ corpo_id: corpoId });
+    const articulos_puesto_plan = await prisma.e_estructura_articulo_corpo_puesto_plan.findMany({
+        where: {
+            OR: planOr,
+            id: { notIn: articulos_return.map((a: any) => a.id) },
+        },
+    });
+    const articulosPlanArray = Array.isArray(articulos_puesto_plan) ? articulos_puesto_plan : [];
+    for (const articulo of articulosPlanArray) {
+        let art_bd = null;
+        if (articulo.articuloCP_id) {
+            art_bd = await prisma.n_articulo_corpo_puesto.findUnique({
+                where: { id: articulo.articuloCP_id },
+            });
+        }
+        const cantidad = Number(articulo.cantidad) || 0;
+        articulos_return.push({
+            id: articulo.id,
+            nombre: art_bd ? art_bd.nombre : "Artículo inidentificable",
+            tipo: "Plan",
+            marca: "",
+            serie: "",
+            modelo: "",
+            cantidad_requerida: cantidad,
+            cantidad_real: cantidad,
+            estado: "Bueno",
+            observaciones: "",
+            marcada: false,
+            file_name: null,
+        });
+    }
+
+    // 3) Asignados del puesto (entrega) — mismo where que entrega-puestos: OR puesto_id / corpo_id
+    const entregaOr: { puesto_id?: number; corpo_id?: number }[] = [{ puesto_id: puestoId }];
+    if (corpoId != null) entregaOr.push({ corpo_id: corpoId });
+    const articulos_puesto_entrega = await prisma.e_estructura_articulo_corpo_puesto_entrega.findMany({
+        where: { OR: entregaOr },
+    });
+    const articulosEntregaArray = Array.isArray(articulos_puesto_entrega) ? articulos_puesto_entrega : [];
+    for (const articulo of articulosEntregaArray) {
+        let art_bd = null;
+        if (articulo.nomencladorArticuloCP_id) {
+            art_bd = await prisma.n_articulo_corpo_puesto.findUnique({
+                where: { id: articulo.nomencladorArticuloCP_id },
+            });
+        }
+        articulos_return.push({
+            id: articulo.id,
+            nombre: art_bd ? art_bd.nombre : "Artículo inidentificable",
+            tipo: "Asignado",
+            marca: articulo.marca || "",
+            serie: articulo.serie || "",
+            modelo: articulo.modelo || "",
+            cantidad_requerida: 1,
+            cantidad_real: 1,
+            estado: "Bueno",
+            observaciones: "",
+            marcada: false,
+            file_name: null,
+        });
+    }
+
+    // 4) Adjuntar último mantenimiento a cada artículo — mismo criterio que entrega-puestos
+    const planIds = articulos_return.filter((a: any) => a.tipo === "Plan").map((a: any) => a.id);
+    const asignadoIds = articulos_return.filter((a: any) => a.tipo === "Asignado").map((a: any) => a.id);
+    if (planIds.length > 0 || asignadoIds.length > 0) {
+        const or: any[] = [];
+        if (planIds.length) or.push({ articulo_plan_id: { in: planIds } });
+        if (asignadoIds.length) or.push({ articulo_asignado_id: { in: asignadoIds } });
+        const mantenimientos = await callDynamicPrisma({
+            req: _req,
+            data: {
+                action: "GET",
+                table: "c_articulo_mantenimiento",
+                operation: "findMany",
+                where: { OR: or },
+                orderBy: { id: "desc" },
+                select: { articulo_plan_id: true, articulo_asignado_id: true, estado: true, cantidad_real: true },
+            },
+        });
+        const mantenimientosArray = Array.isArray(mantenimientos) ? mantenimientos : [];
+        const latestByPlanId = new Map<number, any>();
+        const latestByAsignadoId = new Map<number, any>();
+        for (const m of mantenimientosArray) {
+            if (m.articulo_plan_id && !latestByPlanId.has(m.articulo_plan_id)) latestByPlanId.set(m.articulo_plan_id, m);
+            if (m.articulo_asignado_id && !latestByAsignadoId.has(m.articulo_asignado_id)) latestByAsignadoId.set(m.articulo_asignado_id, m);
+        }
+        for (const a of articulos_return as any[]) {
+            const ultimo = a.tipo === "Plan" ? latestByPlanId.get(a.id) ?? null : a.tipo === "Asignado" ? latestByAsignadoId.get(a.id) ?? null : null;
+            if (ultimo) {
+                if (ultimo.estado === "Bueno" || ultimo.estado === "Malo" || ultimo.estado === "No está") a.estado = ultimo.estado;
+                if (typeof ultimo.cantidad_real === "number") a.cantidad_real = Math.max(0, ultimo.cantidad_real);
+            }
+        }
+    }
+
+    return articulos_return;
+}
+
+/*
 function esSemanal(fechaInicio: Date, fechaFin: Date) {
     // Convertimos ambas fechas a objetos Date (por si no lo son)
     const inicio = new Date(fechaInicio);
@@ -254,3 +488,4 @@ function esAnual(fechaInicio: Date, fechaFin: Date) {
     // Verificamos si es múltiplo de 360 días (~1 año)
     return diffDias % 360 === 0;
 }
+*/

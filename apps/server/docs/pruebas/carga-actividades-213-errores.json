@@ -1,0 +1,80 @@
+{
+  "modo": "validar",
+  "filas": [
+    {
+      "codigo_puesto": "0-CG-SEG",
+      "nombre_actividad": "PRUEBA 213 - ERR frecuencia",
+      "descripcion_actividad": "Frecuencia inválida: debe rechazarse",
+      "fecha_inicio": "10-12-2026",
+      "frecuencia": "quincenal",
+      "tipos_turno": "D"
+    },
+    {
+      "codigo_puesto": "0-CG-SEG",
+      "nombre_actividad": "PRUEBA 213 - ERR fecha",
+      "descripcion_actividad": "Fecha inexistente",
+      "fecha_inicio": "31-02-2026",
+      "frecuencia": "diaria",
+      "tipos_turno": "D"
+    },
+    {
+      "codigo_puesto": "0-CG-SEG",
+      "nombre_actividad": "PRUEBA 213 - ERR fin anterior",
+      "descripcion_actividad": "Fin anterior al inicio",
+      "fecha_inicio": "10-12-2026",
+      "frecuencia": "diaria",
+      "tipos_turno": "D",
+      "fecha_fin": "01-12-2026"
+    },
+    {
+      "codigo_puesto": "0-CG-SEG",
+      "nombre_actividad": "PRUEBA 213 - ERR sin turno",
+      "descripcion_actividad": "Sin tipos de turno",
+      "fecha_inicio": "10-12-2026",
+      "frecuencia": "diaria",
+      "tipos_turno": ""
+    },
+    {
+      "codigo_puesto": "0-CG-SEG",
+      "nombre_actividad": "PRUEBA 213 - ERR turno",
+      "descripcion_actividad": "Tipo de turno inexistente",
+      "fecha_inicio": "10-12-2026",
+      "frecuencia": "diaria",
+      "tipos_turno": "X"
+    },
+    {
+      "codigo_puesto": "0-CG-SEG",
+      "nombre_actividad": "PRUEBA 213 - ERR horario",
+      "descripcion_actividad": "Horario inválido",
+      "fecha_inicio": "10-12-2026",
+      "frecuencia": "diaria",
+      "tipos_turno": "D",
+      "horarios": "25:00"
+    },
+    {
+      "codigo_puesto": "0-CG-SEG",
+      "nombre_actividad": "PRUEBA 213 - ERR revisión",
+      "descripcion_actividad": "Revisión de equipo con valor inválido",
+      "fecha_inicio": "10-12-2026",
+      "frecuencia": "diaria",
+      "tipos_turno": "D",
+      "es_revision_equipo": "tal vez"
+    },
+    {
+      "codigo_puesto": "NO-EXISTE-999",
+      "nombre_actividad": "PRUEBA 213 - ERR puesto inexistente",
+      "descripcion_actividad": "Puesto que no existe",
+      "fecha_inicio": "10-12-2026",
+      "frecuencia": "diaria",
+      "tipos_turno": "D"
+    },
+    {
+      "codigo_puesto": "0-CG-SEG",
+      "nombre_actividad": "",
+      "descripcion_actividad": "Sin nombre",
+      "fecha_inicio": "10-12-2026",
+      "frecuencia": "diaria",
+      "tipos_turno": "D"
+    }
+  ]
+}
