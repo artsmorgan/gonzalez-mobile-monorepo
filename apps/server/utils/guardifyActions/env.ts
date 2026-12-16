@@ -19,7 +19,11 @@ export type ActionEnv = {
     /** Hora de la acción en ISO con la convención de la app (Costa Rica); si el cliente mandó una, esa. */
     nowIso: (horaAccion: Date | null) => string;
     /** `POST {PLANILLAS_URL}{path}` con el token de Planillas de la persona; devuelve el cuerpo de la respuesta. Lanza si Planillas responde con error HTTP. */
-    planillas: (path: string, body: Record<string, unknown>, token: string) => Promise<{ success?: boolean; data?: any }>;
+    /**
+     * Las acciones de Guardify no mandan cabeceras `X-Audit-*` (no hay equipo del guarda: #252). El cuarto parámetro queda para cuando una acción las tenga;
+     * si Planillas las rechaza, la llamada se repite sin ellas.
+     */
+    planillas: (path: string, body: Record<string, unknown>, token: string, cabecerasAuditoria?: Record<string, string>) => Promise<{ success?: boolean; data?: any }>;
     /** Último token de Planillas que la persona dejó guardado al entrar en la app (`a_mobile_token_for_planillas`), o `null` si no hay o venció. */
     tokenPlanillas: (empleadoId: number) => Promise<string | null>;
 };

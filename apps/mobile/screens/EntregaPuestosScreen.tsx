@@ -1155,6 +1155,9 @@ export default function EntregaPuestosScreen() {
                   marcaId: currentMarca.id,
                   id: localId,
                   type: 'create',
+                  // Equipo del puesto: puesto y hora de la acción, para sincronizarla en orden con las demás del mismo puesto.
+                  puesto_cola: currentMarca.puesto.id,
+                  hora_cola: horaAccion,
                 });
                 await AsyncStorage.setItem('entrega_puestos_actions', JSON.stringify(actions));
 

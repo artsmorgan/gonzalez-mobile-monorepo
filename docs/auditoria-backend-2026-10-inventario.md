@@ -1,9 +1,9 @@
 # Inventario de rutas de la API (generado)
 
 Generado con `scripts/auditRoutes.ts` (análisis estático, ver `utils/routeAudit.ts`). **No lo edites a mano**: vuelve a generarlo.
-«Alcance» = la ruta llama a un control de pertenencia del objeto (`authorizeSelfOrAdmin`, `authorizeMarcaAccess`, `authorizeReportesOperation`, `isSuperAdminEmpleado`).
+«Alcance» = la ruta llama a un control de pertenencia del objeto (`authorizeSelfOrAdmin`, `authorizeMarcaAccess`, `authorizeReportesOperation`, `isSuperAdminEmpleado`, `isAdminFor`).
 
-Total: 286 rutas; con verificación de sesión: 275; con control de alcance: 16.
+Total: 308 rutas; con verificación de sesión: 296; con control de alcance: 16.
 
 | Endpoint | Métodos | Autenticación | IDs de objeto (ruta / query / cuerpo) | BD directa | Identidad | Alcance |
 |---|---|---|---|---|---|---|
@@ -20,16 +20,16 @@ Total: 286 rutas; con verificación de sesión: 275; con control de alcance: 16.
 | `activities/created/[id]/puestos` | POST | verifyAccessTokenByApi | id / — / marca_id | sí | sí | no |
 | `activities/created/[id]/puestos/[puestoId]` | DELETE | verifyAccessTokenByApi | id, puestoId / — / — | no | sí | no |
 | `activities/created/puesto/[id]` | GET | verifyAccessTokenByApi | id / — / — | sí | no | no |
-| `activities/equipo/[id]` | PUT | verifyAccessTokenByApi | id / — / articulo_id | sí | no | no |
+| `activities/equipo/[id]` | PUT | verifyAccessTokenByApi | id / — / articulo_id | no | no | no |
 | `activities/equipo/[id]/get-image` | GET | delegada (API dinámica) | id / article_id / — | no | no | no |
 | `activities/marca/[id]` | GET, POST | verifyAccessTokenByApi | id / — / — | sí | no | no |
-| `agenda-minuta` | GET, POST | verifyAccessTokenByApi | — / empresa_id, cliente_id, division_id, contrato_id, corpo_id, puesto_id / empresa_id, cliente_id, division_id, contrato_id, corpo_id, puesto_id | sí | sí | no |
+| `agenda-minuta` | GET, POST | verifyAccessTokenByApi | — / empresa_id, cliente_id, division_id, contrato_id, corpo_id, puesto_id / empresa_id, cliente_id, division_id, contrato_id, corpo_id, puesto_id, marca_id | sí | sí | no |
 | `agenda-minuta/[id]` | PUT, DELETE | verifyAccessTokenByApi | id / — / — | no | sí | no |
 | `agenda-minuta/[id]/get-image/[name]` | GET | delegada (API dinámica) | id, name / — / — | no | no | no |
 | `agenda-minuta/[id]/image/[imageId]` | DELETE | verifyAccessTokenByApi | id, imageId / — / — | no | no | no |
 | `agenda-minuta/corpo/[corpo_id]` | GET | verifyAccessTokenByApi | corpo_id / — / — | no | no | no |
 | `apreciacion-vulnerabilidad` | GET, POST | verifyAccessTokenByApi | — / — / — | sí | sí | no |
-| `apreciacion-vulnerabilidad/[id]` | PUT, DELETE | verifyAccessTokenByApi | id / — / — | sí | sí | no |
+| `apreciacion-vulnerabilidad/[id]` | PUT, DELETE | verifyAccessTokenByApi | id / — / — | no | sí | no |
 | `apreciacion-vulnerabilidad/[id]/firma-solicitante` | PUT | verifyAccessTokenByApi | id / — / — | no | sí | no |
 | `apreciacion-vulnerabilidad/[id]/get-image/[image]` | GET | delegada (API dinámica) | id, image / — / — | no | no | no |
 | `apreciacion-vulnerabilidad/[id]/image/[imageId]` | DELETE | verifyAccessTokenByApi | id, imageId / — / — | no | no | no |
@@ -77,7 +77,10 @@ Total: 286 rutas; con verificación de sesión: 275; con control de alcance: 16.
 | `check-permissions` | GET | verifyAccessTokenByApi | — / id / — | sí | sí | sí |
 | `checklist-supervision` | GET, POST | verifyAccessTokenByApi | — / cliente_id, corpo_id, puesto_id / — | sí | no | no |
 | `checklist-supervision/[id]` | GET, PUT, DELETE | verifyAccessTokenByApi | id / — / — | no | no | no |
-| `checklist-supervision/[id]/get-image/[name]` | GET | delegada (API dinámica) | id, name / — / — | no | no | no |
+| `checklist-supervision/[id]/get-audio/[name]` | GET | verifyAccessTokenByApi | id, name / — / — | no | no | no |
+| `checklist-supervision/[id]/get-file/[name]` | GET | verifyAccessTokenByApi | id, name / — / — | no | no | no |
+| `checklist-supervision/[id]/get-image/[name]` | GET | verifyAccessTokenByApi | id, name / — / — | no | no | no |
+| `checklist-supervision/[id]/get-video/[name]` | GET | verifyAccessTokenByApi | id, name / — / — | no | no | no |
 | `complaints-master` | POST | verifyAccessTokenByApi | — / — / — | sí | sí | no |
 | `complaints-master/[id]` | PUT, DELETE | verifyAccessTokenByApi | id / — / empresa_id, cliente_id, contrato_id, corpo_id, puesto_id, plaza_id, division_id | no | sí | no |
 | `complaints-master/[id]/files/[fileId]` | DELETE | verifyAccessTokenByApi | id, fileId / — / — | no | no | no |
@@ -107,7 +110,7 @@ Total: 286 rutas; con verificación de sesión: 275; con control de alcance: 16.
 | `dynamic-prisma` | GET, POST | verifyAccessToken | — / — / — | no | no | no |
 | `dynamic-prisma/auth/login` | POST | **ninguna** | — / — / — | sí | no | no |
 | `dynamic-prisma/auth/logout` | POST | **ninguna** | — / — / — | sí | no | no |
-| `dynamic-prisma/auth/refresh-token` | POST | **ninguna** | — / — / — | sí | no | no |
+| `dynamic-prisma/auth/refresh-token` | POST | **ninguna** | — / — / — | no | no | no |
 | `dynamic-prisma/files` | POST, GET, DELETE | verifyAccessToken | — / — / — | no | no | no |
 | `dynamic-prisma/reportes` | POST | **ninguna** | — / — / — | no | no | no |
 | `empleados` | GET | verifyAccessTokenByApi | — / ids / — | sí | no | no |
@@ -126,7 +129,7 @@ Total: 286 rutas; con verificación de sesión: 275; con control de alcance: 16.
 | `evaluation/[id]/get-image/[image]` | GET | delegada (API dinámica) | id, image / — / — | no | no | no |
 | `evaluation/corpo/[id]` | GET | verifyAccessTokenByApi | id / — / — | sí | no | no |
 | `executives` | GET | verifyAccessTokenByApi | — / — / — | sí | no | no |
-| `general-induction-register` | GET, POST | verifyAccessTokenByApi | — / empresa_id, cliente_id, corpo_id / empresa_id, cliente_id, corpo_id, division_id, contrato_id, puesto_id | sí | sí | no |
+| `general-induction-register` | GET, POST | verifyAccessTokenByApi | — / empresa_id, cliente_id, corpo_id / empresa_id, cliente_id, corpo_id, division_id, contrato_id, puesto_id, marca_id | sí | sí | no |
 | `general-induction-register/[id]` | PUT, DELETE | verifyAccessTokenByApi | id / — / — | no | sí | no |
 | `general-induction-register/[id]/get-image/[image]` | GET | delegada (API dinámica) | id, image / — / — | no | no | no |
 | `general-induction-register/[id]/image/[imageId]` | DELETE | verifyAccessTokenByApi | id, imageId / — / — | no | no | no |
@@ -141,15 +144,17 @@ Total: 286 rutas; con verificación de sesión: 275; con control de alcance: 16.
 | `guardify/documents/dispatches/[id]/end` | POST | guardify-key | id / — / — | no | no | no |
 | `guardify/documents/preview` | POST | guardify-key | — / — / — | no | no | no |
 | `guardify/evidence` | GET | guardify-key | — / — / — | no | no | no |
+| `guardify/people/roles` | GET | guardify-key | — / — / — | no | no | no |
 | `guardify/reports/[modulo]` | GET | guardify-key | modulo / — / — | no | no | no |
 | `guardify/reports/[modulo]/aggregate` | GET | guardify-key | modulo / — / — | no | no | no |
 | `guardify/reports/[modulo]/forms` | GET | guardify-key | modulo / — / — | no | no | no |
+| `guardify/reports/[modulo]/forms/[id]/attachments/[attachmentId]` | GET | delegada (API dinámica) | modulo, id, attachmentId / — / — | no | no | no |
 | `guardify/reports/[modulo]/forms/ids` | GET | guardify-key | modulo / — / — | no | no | no |
 | `guardify/reports/[modulo]/options` | GET | guardify-key | modulo / — / — | no | no | no |
 | `guardify/structure` | GET | guardify-key | — / — / — | no | no | no |
 | `incidents` | GET, POST | verifyAccessTokenByApi | — / corpo_id / — | sí | sí | no |
 | `incidents/[id]` | PUT, DELETE | verifyAccessTokenByApi | id / — / — | sí | no | no |
-| `incidents/[id]/contributions` | GET, POST | verifyAccessTokenByApi | id / — / — | sí | no | no |
+| `incidents/[id]/contributions` | GET, POST | verifyAccessTokenByApi | id / — / — | no | no | no |
 | `incidents/[id]/contributions/[contributionId]` | PUT, DELETE | verifyAccessTokenByApi | id, contributionId / — / — | no | no | no |
 | `incidents/[id]/contributions/[contributionId]/files/[fileId]` | DELETE | verifyAccessTokenByApi | id, contributionId, fileId / — / — | no | no | no |
 | `incidents/[id]/contributions/[contributionId]/get-audio/[audio]` | GET | delegada (API dinámica) | id, contributionId, audio / — / — | no | no | no |
@@ -190,7 +195,7 @@ Total: 286 rutas; con verificación de sesión: 275; con control de alcance: 16.
 | `llaves/[id]` | PUT, DELETE | verifyAccessTokenByApi | id / — / — | sí | no | no |
 | `llaves/[id]/movimientos` | GET, POST | verifyAccessTokenByApi | id / — / — | sí | no | no |
 | `llaves/[id]/movimientos/[movId]` | PUT, DELETE | verifyAccessTokenByApi | id, movId / — / — | sí | no | no |
-| `lunch-time` | POST | verifyAccessTokenByApi | — / — / empleadoId, marca_id, empresa_id, cliente_id, division_id, contrato_id, corpo_id, puesto_id | sí | no | no |
+| `lunch-time` | POST | verifyAccessTokenByApi | — / — / empleadoId, marca_id, empresa_id, cliente_id, division_id, contrato_id, corpo_id, puesto_id | no | no | no |
 | `lunch-time/[id]` | GET | verifyAccessTokenByApi | id / — / — | sí | no | no |
 | `lunch-time/[id]/test-ending-time` | GET | verifyAccessTokenByApi | id / — / — | sí | sí | sí |
 | `lunch-time/horario/[id]/minutos-almuerzo` | PATCH | verifyAccessTokenByApi | id / — / — | sí | no | no |
@@ -201,54 +206,60 @@ Total: 286 rutas; con verificación de sesión: 275; con control de alcance: 16.
 | `mantenimiento-equipo/bulk-articulos` | POST | verifyAccessTokenByApi | — / — / — | no | no | no |
 | `mantenimiento-equipo/plantilla/get-file` | GET | verifyAccessTokenByApi | — / — / — | sí | no | no |
 | `mantenimiento-equipo/validar-puestos-codigos` | POST | verifyAccessTokenByApi | — / — / — | sí | no | no |
-| `mobile-versions` | GET | verifyAccessTokenByApi | — / — / — | no | no | no |
-| `mobile-versions/[version]` | GET | verifyAccessTokenByApi | version / — / — | no | no | no |
+| `mobile-versions` | GET | **ninguna** | — / — / — | no | no | no |
+| `mobile-versions/[version]` | GET | delegada (API dinámica) | version / — / — | no | no | no |
 | `modules-release` | GET | verifyAccessTokenByApi | — / — / — | no | no | no |
 | `modules-release/[id]` | PUT | verifyAccessTokenByApi | id / — / — | no | sí | sí |
 | `mutuos-acuerdos` | GET, POST | verifyAccessTokenByApi | — / — / — | sí | no | no |
 | `mutuos-acuerdos/[id]` | PATCH | verifyAccessTokenByApi | id / — / — | sí | no | no |
 | `mutuos-acuerdos/[id]/firma-ejecutivo` | PUT | verifyAccessTokenByApi | id / — / — | no | no | no |
 | `mutuos-acuerdos/[id]/reject` | PUT | verifyAccessTokenByApi | id / — / — | no | no | no |
-| `mutuos-acuerdos/corpo/[corpo_id]` | GET | verifyAccessTokenByApi | corpo_id / — / — | sí | no | no |
+| `mutuos-acuerdos/corpo/[corpo_id]` | GET | verifyAccessTokenByApi | corpo_id / — / — | no | no | no |
 | `mutuos-acuerdos/marcas` | GET | verifyAccessTokenByApi | — / empleado_id / — | sí | no | no |
 | `nomenclators/[tipo]` | GET, POST | verifyAccessTokenByApi | tipo / articulo_id / — | no | sí | sí |
 | `nomenclators/[tipo]/[id]` | GET, PUT, DELETE | verifyAccessTokenByApi | tipo, id / — / — | no | sí | sí |
 | `nomenclators/coordinadores-ejecutivos/options` | GET | verifyAccessTokenByApi | — / — / — | no | no | no |
 | `nomenclators/empleados-ejecutivos/options` | GET | verifyAccessTokenByApi | — / — / — | no | no | no |
 | `nomenclators/tipos-mantenimiento-articulos/options` | GET | verifyAccessTokenByApi | — / — / — | no | no | no |
-| `non-conforming-product` | POST | verifyAccessTokenByApi | — / — / cliente_id, corpo_id, empresa_id, division_id, contrato_id, puesto_id | sí | sí | no |
+| `non-conforming-product` | POST | verifyAccessTokenByApi | — / — / cliente_id, corpo_id, empresa_id, division_id, contrato_id, puesto_id, marca_id | sí | sí | no |
 | `non-conforming-product/[id]` | PUT, DELETE | verifyAccessTokenByApi | id / — / cliente_id, corpo_id, empresa_id, division_id, contrato_id, puesto_id | no | sí | no |
 | `non-conforming-product/[id]/archivo/[archivoId]` | DELETE | verifyAccessTokenByApi | id, archivoId / — / — | no | no | no |
 | `non-conforming-product/[id]/get-audio/[audio]` | GET | delegada (API dinámica) | id, audio / — / — | no | no | no |
 | `non-conforming-product/[id]/get-file/[file]` | GET | delegada (API dinámica) | id, file / — / — | no | no | no |
 | `non-conforming-product/[id]/get-image/[image]` | GET | delegada (API dinámica) | id, image / — / — | no | no | no |
 | `non-conforming-product/[id]/get-video/[video]` | GET | delegada (API dinámica) | id, video / — / — | no | no | no |
-| `non-conforming-product/corpo/[corpo_id]` | GET | verifyAccessTokenByApi | corpo_id / — / — | no | no | no |
+| `non-conforming-product/corpo/[corpo_id]` | GET | verifyAccessTokenByApi | corpo_id / puesto_id / — | no | no | no |
 | `non-conforming-product/types` | GET | verifyAccessTokenByApi | — / — / — | no | no | no |
 | `notification` | GET, POST | verifyAccessTokenByApi | — / — / — | sí | no | no |
 | `notification/plaza/[id]` | GET | verifyAccessTokenByApi | id / — / — | sí | no | no |
 | `opening-closing-position` | POST | verifyAccessTokenByApi | — / — / marca_id, cliente_id, corpo_id, puesto_id, division_id, empresa_id, contrato_id | sí | sí | no |
-| `opening-closing-position/[id]` | PUT, DELETE | verifyAccessTokenByApi | id / — / cliente_id, corpo_id, puesto_id, division_id, empresa_id, contrato_id | sí | sí | no |
+| `opening-closing-position/[id]` | PUT, DELETE | verifyAccessTokenByApi | id / — / cliente_id, corpo_id, puesto_id, division_id, empresa_id, contrato_id | no | sí | no |
 | `opening-closing-position/[id]/get-image/[image]` | GET | delegada (API dinámica) | id, image / — / — | no | no | no |
 | `opening-closing-position/[id]/image/[imageId]` | DELETE | verifyAccessTokenByApi | id, imageId / — / — | no | no | no |
 | `opening-closing-position/corpo/[corpo_id]` | GET | verifyAccessTokenByApi | corpo_id / — / — | sí | no | no |
 | `password/check-recovery-password-token` | GET | delegada (API dinámica) | — / — / — | sí | no | no |
 | `password/forgot-password` | POST | **ninguna** | — / — / — | sí | no | no |
-| `password/recover-password/[token]` | PUT | delegada (API dinámica) | token / — / — | sí | no | no |
+| `password/recover-password/[token]` | PUT | delegada (API dinámica) | token / — / — | no | no | no |
 | `permit-request` | GET, POST | verifyAccessTokenByApi | — / — / — | sí | no | no |
 | `permit-request/[id]` | PUT, DELETE | verifyAccessTokenByApi | id / — / — | no | sí | no |
-| `permit-request/[id]/file` | GET | verifyAccessTokenByApi | id / — / — | sí | no | no |
-| `permit-request/[id]/get-audio/[audio]` | GET | verifyAccessTokenByApi | id, audio / — / — | sí | no | no |
+| `permit-request/[id]/file` | GET | verifyAccessTokenByApi | id / — / — | no | no | no |
+| `permit-request/[id]/get-audio/[audio]` | GET | verifyAccessTokenByApi | id, audio / — / — | no | no | no |
 | `permit-request/[id]/get-file/[file]` | GET | verifyAccessTokenByApi | id, file / — / — | sí | no | no |
-| `permit-request/[id]/get-image/[image]` | GET | verifyAccessTokenByApi | id, image / — / — | sí | no | no |
-| `permit-request/[id]/get-video/[video]` | GET | verifyAccessTokenByApi | id, video / — / — | sí | no | no |
+| `permit-request/[id]/get-image/[image]` | GET | verifyAccessTokenByApi | id, image / — / — | no | no | no |
+| `permit-request/[id]/get-video/[video]` | GET | verifyAccessTokenByApi | id, video / — / — | no | no | no |
 | `permit-request/[id]/reject` | PUT | verifyAccessTokenByApi | id / — / — | no | sí | no |
 | `permit-request/corpo/[corpo_id]` | GET | verifyAccessTokenByApi | corpo_id / — / — | no | no | no |
 | `permit-request/plazas` | GET | verifyAccessTokenByApi | — / — / — | sí | no | no |
-| `permit-request/turnos` | GET | verifyAccessTokenByApi | — / plaza_id / — | sí | no | no |
+| `permit-request/turnos` | GET | verifyAccessTokenByApi | — / plaza_id / — | no | no | no |
 | `physical-minute-agenda` | POST | **ninguna** | — / — / — | no | no | no |
 | `physical-minute-agenda/[id]` | PUT, DELETE | **ninguna** | id / — / — | no | no | no |
 | `physical-minute-agenda/corpo/[corpo_id]` | GET | **ninguna** | corpo_id / — / — | no | no | no |
+| `planillas-documentos/empleados/[id]` | GET | verifyAccessTokenByApi | id / — / — | no | no | no |
+| `planillas-documentos/empleados/[id]/[doc]/archivos/[archivoId]` | GET | verifyAccessTokenByApi | id, doc, archivoId / — / — | no | no | no |
+| `planillas-documentos/login` | POST | verifyAccessTokenByApi | — / — / — | no | no | no |
+| `pnc-automatico/revision` | POST, GET | pnc-key | — / — / — | no | no | no |
+| `pnc-automatico/rondas` | POST | pnc-key | — / — / — | no | no | no |
+| `pnc-automatico/simulacion-supervision` | POST | pnc-key | — / — / — | no | no | no |
 | `puestos/[id]/notas` | GET, POST | verifyAccessTokenByApi | id / puesto_id / marca_id, empleado_id, categoria_id, empresa_id, cliente_id, division_id, contrato_id, corpo_id | sí | no | no |
 | `puestos/[id]/notas/[id-nota]` | GET, PUT, DELETE | verifyAccessTokenByApi | id, id-nota / — / marca_id, categoria_id, empleado_id, empresa_id, cliente_id, division_id, contrato_id, corpo_id | sí | sí | no |
 | `puestos/[id]/notas/[id-nota]/changes` | GET | verifyAccessTokenByApi | id, id-nota / — / — | sí | no | no |
@@ -256,9 +267,10 @@ Total: 286 rutas; con verificación de sesión: 275; con control de alcance: 16.
 | `puestos/[id]/notas/[id-nota]/images/[imageId]` | DELETE | verifyAccessTokenByApi | id, id-nota, imageId / — / — | no | no | no |
 | `puestos/[id]/ubicacion` | GET, PUT | verifyAccessTokenByApi | id / — / — | sí | sí | no |
 | `puestos/corpo/[id]` | GET | verifyAccessTokenByApi | id / — / — | sí | no | no |
+| `puestos/mis-puestos` | GET | verifyAccessTokenByApi | — / — / — | sí | sí | no |
 | `puestos/notas/[id]/get-image/[image]` | GET | verifyAccessTokenByApi | id, image / — / — | no | no | no |
-| `puestos/notas/puesto/[puesto_id]` | GET | verifyAccessTokenByApi | puesto_id / — / — | sí | no | no |
-| `puestos/notas/send-email` | POST | verifyAccessTokenByApi | — / — / puesto_id | sí | no | no |
+| `puestos/notas/puesto/[puesto_id]` | GET | verifyAccessTokenByApi | puesto_id / — / — | no | no | no |
+| `puestos/notas/send-email` | POST | verifyAccessTokenByApi | — / — / puesto_id | no | no | no |
 | `push/register` | POST | verifyAccessTokenByApi | — / — / — | no | sí | no |
 | `push/send` | POST | verifyAccessTokenByApi | — / — / — | no | no | no |
 | `push/unregister` | POST | verifyAccessTokenByApi | — / — / — | no | sí | no |
@@ -283,10 +295,20 @@ Total: 286 rutas; con verificación de sesión: 275; con control de alcance: 16.
 | `traslado-plaza/[id]/get-file/[name]` | GET | delegada (API dinámica) | id, name / — / — | no | no | no |
 | `traslado-plaza/[id]/upload-file` | PUT | verifyAccessTokenByApi | id / — / — | sí | sí | no |
 | `uploads/visitors/[id]/cedula` | GET | delegada (API dinámica) | id / — / — | no | no | no |
+| `vacation-request` | GET, POST | verifyAccessTokenByApi | — / — / — | sí | no | no |
+| `vacation-request/[id]` | PUT, DELETE | verifyAccessTokenByApi | id / — / — | no | sí | no |
+| `vacation-request/[id]/file` | GET | verifyAccessTokenByApi | id / — / — | no | no | no |
+| `vacation-request/[id]/get-audio/[audio]` | GET | verifyAccessTokenByApi | id, audio / — / — | no | no | no |
+| `vacation-request/[id]/get-file/[file]` | GET | verifyAccessTokenByApi | id, file / — / — | no | no | no |
+| `vacation-request/[id]/get-image/[image]` | GET | verifyAccessTokenByApi | id, image / — / — | no | no | no |
+| `vacation-request/[id]/get-video/[video]` | GET | verifyAccessTokenByApi | id, video / — / — | no | no | no |
+| `vacation-request/[id]/reject` | PUT | verifyAccessTokenByApi | id / — / — | no | sí | no |
+| `vacation-request/turnos` | GET | verifyAccessTokenByApi | — / plaza_id / — | no | no | no |
 | `vehicles` | GET, POST | verifyAccessTokenByApi | — / corpo_id / marca_id, corpo_id, puesto_id, empresa_id, cliente_id, division_id, contrato_id, puesto_salida_id | sí | sí | no |
 | `vehicles/[id]` | PUT, DELETE | verifyAccessTokenByApi | id / — / marca_id, corpo_id, puesto_id, empresa_id, cliente_id, division_id, contrato_id, puesto_salida_id | sí | sí | no |
 | `vehicles/[id]/attachment` | DELETE | verifyAccessTokenByApi | id / — / — | no | no | no |
 | `vehicles/[id]/get-image` | GET | delegada (API dinámica) | id / — / — | no | no | no |
+| `version-servidor` | GET | verifyAccessTokenByApi | — / — / — | no | no | no |
 | `visitors` | GET, POST | verifyAccessTokenByApi | — / corpo_id / marca_id, corpo_id, puesto_id, puesto_salida_id | sí | sí | no |
 | `visitors/[id]` | PUT, DELETE | verifyAccessTokenByApi | id / — / corpo_id, puesto_id, puesto_salida_id | sí | sí | no |
 | `visitors/categories` | GET | delegada (API dinámica) | — / — / — | no | no | no |

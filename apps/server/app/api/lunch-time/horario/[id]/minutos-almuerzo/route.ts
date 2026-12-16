@@ -3,10 +3,11 @@ import { prisma } from "../../../../../../utils/prismaClient";
 import { verifyAccessTokenByApi } from "../../../../../../utils/verifyAccessTokenByApi";
 import { reportError } from "../../../../../../utils/reportError";
 import axios from "axios";
+import { cabecerasDePeticion, conAuditoriaPlanillas } from "../../../../../../utils/auditoriaPlanillas";
 
 export async function PATCH(req: NextRequest, context: { params: Promise<{ id: string }> }) {
     try {
-        const { valid, expired, message } = await verifyAccessTokenByApi(req);
+        const { valid, expired, message, payload } = await verifyAccessTokenByApi(req);
 
         if (!valid) {
             return NextResponse.json(
@@ -51,12 +52,14 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
 
         const bodyUpdateHorario = { minutos_almuerzo: minutosAlmuerzo };
 
-        const planillasResponse = await axios.put(`${process.env.PLANILLAS_URL}/horarios/${horarioId}/minutos-almuerzo`, bodyUpdateHorario, { 
+        const auditoria = cabecerasDePeticion(req, payload, "e_horario", "UPDATE", (m) => console.warn("[lunch-time/minutos-almuerzo] sin cabeceras X-Audit:", m));
+        const planillasResponse = await conAuditoriaPlanillas(auditoria, (extra) => axios.put(`${process.env.PLANILLAS_URL}/horarios/${horarioId}/minutos-almuerzo`, bodyUpdateHorario, { 
             headers: {
                 "Authorization": `Bearer ${planillasToken}`,
-                "Content-Type": "application/json"
+                "Content-Type": "application/json",
+                ...extra
             }
-        });
+        }), (e) => reportError(req, "api/lunch-time/horario/[id]/minutos-almuerzo", "PATCH", 400, `Planillas rechazó las cabeceras X-Audit: ${e instanceof Error ? e.message : e}`));
   
         if (!planillasResponse.data.success) {
           await reportError(req, "api/lunch-time/horario/[id]/minutos-almuerzo", "PATCH", 500, "Error al actualizar los minutos de alimentación");

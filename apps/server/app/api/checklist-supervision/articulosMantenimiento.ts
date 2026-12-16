@@ -8,6 +8,8 @@ import { sendNotificationByRole } from "../../../utils/sendNotification";
 import { createReport, updateReport, resolveMarcaModeloSerieFromArticuloEstructura } from "../../../utils/createReporteArticuloMantenimiento";
 import { uploadArticuloMantenimientoFiles } from "../../../utils/uploadArticuloMantenimientoFiles";
 import { puestoPorId, sucursalPorId } from "../../../utils/proveedorDatos/estructura";
+import { aPared } from "../../../utils/zonaHoraria";
+import { claveArticulo, conCandadoArticulos, decidirCambioArticulo, normalizarHoraAccion } from "../../../utils/equipoPuesto/reglaEquipoPuesto";
 
 export function articuloIncomingTimestamp(articulo: any, fallbackAccion: Date): Date {
   if (articulo?.created_at != null && String(articulo.created_at).trim()) {
@@ -44,6 +46,20 @@ export type ProcessChecklistArticulosOpts = {
  * y notificar si un artículo pasa de Bueno a otro estado.
  */
 export async function processChecklistSupervisionArticulosMantenimiento(
+  opts: ProcessChecklistArticulosOpts
+): Promise<void> {
+  // Candado por artículo: leer el último mantenimiento, decidir y escribir no puede intercalarse con otra petición del mismo artículo.
+  let claves: string[] = [];
+  try {
+    const lista = typeof opts.articulos_puesto === "string" ? JSON.parse(opts.articulos_puesto) : opts.articulos_puesto;
+    if (Array.isArray(lista)) claves = lista.map((a: any) => claveArticulo(a?.tipo, a?.id));
+  } catch {
+    /* si no se puede leer la lista, el proceso interno la vuelve a intentar y registra el error */
+  }
+  return conCandadoArticulos(claves, () => processChecklistSupervisionArticulosMantenimientoSinCandado(opts));
+}
+
+async function processChecklistSupervisionArticulosMantenimientoSinCandado(
   opts: ProcessChecklistArticulosOpts
 ): Promise<void> {
   const {
@@ -98,9 +114,16 @@ export async function processChecklistSupervisionArticulosMantenimiento(
       for (const articulo of articulos_puesto_array) {
         const articulo_desc = `- ${articulo.cantidad_real} de ${articulo.cantidad_requerida} unidades de "${articulo.nombre}" (Estado: ${articulo.estado})\n`;
 
-        const incomingTs = articuloIncomingTimestamp(articulo, accionAt);
+        // La hora de la acción llega como instante real: se pasa a hora de pared para comparar y guardar (mismo criterio que la base).
+        const horaAccion = normalizarHoraAccion(articuloIncomingTimestamp(articulo, accionAt));
+        if (!horaAccion.ok && horaAccion.motivo === "adelantada") {
+          // Hora muy adelantada: el checklist se guarda, pero no se toca el equipo del puesto.
+          console.warn(`[equipo-puesto] checklist: hora de acción adelantada (${horaAccion.instante?.toISOString()}); se omite el artículo ${articulo.id}.`);
+          continue;
+        }
+        const incomingTs = horaAccion.ok ? horaAccion.pared : aPared(new Date());
         const cantidadNec = cantidadNecesariaFromArticulo(articulo);
-        const serverNow = new Date();
+        const serverNow = incomingTs;
         const estado_actual = String(articulo.estado || "").trim();
 
         const isPlanTipo =
@@ -121,11 +144,9 @@ export async function processChecklistSupervisionArticulosMantenimiento(
           },
         });
 
-        if (last_mantenimiento?.updated_at) {
-          const lastUpMs = new Date(last_mantenimiento.updated_at).getTime();
-          if (!isNaN(lastUpMs) && incomingTs.getTime() < lastUpMs) {
-            continue;
-          }
+        // Más viejo que el último mantenimiento: no crea ni modifica nada de ese artículo.
+        if (decidirCambioArticulo(last_mantenimiento, estado_actual, incomingTs).accion === "descartar") {
+          continue;
         }
 
         const mantenimientoFiles = Array.isArray(articulo.mantenimiento_files)
@@ -133,7 +154,7 @@ export async function processChecklistSupervisionArticulosMantenimiento(
           : [];
 
         const pushCreate = async () => {
-          const ts = articuloIncomingTimestamp(articulo, accionAt);
+          const ts = incomingTs;
           const { marca, modelo, serie } = await resolveMarcaModeloSerieFromArticuloEstructura(
             req,
             articulo,

@@ -14,7 +14,6 @@ import ImagenAdaptable from './ImagenAdaptable';
 import { deleteFile, saveFile, type StoredFileType } from '@/hooks/fileStorage';
 import { descargarArchivoDocumento, fetchDocumentosEmpleado, tokenPlanillasDocsVigente } from '@/hooks/planillasDocumentos';
 import {
-  accionesDisponibles,
   agregarCambio,
   archivosLocalesDe,
   camposVisibles,
@@ -23,7 +22,6 @@ import {
   tipoDeArchivo,
   tituloDelDocumento,
   vistaDelDocumento,
-  type AccionDoc,
   type ArchivoDoc,
   type ArchivoLocalDoc,
   type CambioDoc,
@@ -62,7 +60,6 @@ export default function PlanillasDocumentosSection({ empleadoId, value, onChange
   const [loginVisible, setLoginVisible] = useState(false);
   const loginResolver = useRef<((ok: boolean) => void) | null>(null);
   const [editando, setEditando] = useState<DocPlanillas | null>(null);
-  const [motivoPara, setMotivoPara] = useState<{ doc: DocPlanillas; accion: 'rechazar' | 'anular' } | null>(null);
   const valueRef = useRef(value);
   valueRef.current = value;
 
@@ -168,29 +165,6 @@ export default function PlanillasDocumentosSection({ empleadoId, value, onChange
     Alert.alert('Cambio registrado', AVISO_CAMBIO);
   };
 
-  const pedirAccion = async (doc: DocPlanillas, accion: AccionDoc) => {
-    if (!(await asegurarToken())) return;
-    if (accion === 'rechazar' || accion === 'anular') {
-      setMotivoPara({ doc, accion });
-      return;
-    }
-    const texto = { validar: 'validar', fijar: 'fijar', liberar: 'liberar' }[accion];
-    Alert.alert('Confirmar', `¿Seguro que quieres ${texto} este documento?`, [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Sí, continuar', onPress: () => registrar({ tipo: accion, documentoId: doc.id }) },
-    ]);
-  };
-
-  const confirmarMotivo = (motivo: string) => {
-    const m = motivoPara;
-    if (!m) return;
-    setMotivoPara(null);
-    Alert.alert('Confirmar', `¿Seguro que quieres ${m.accion === 'rechazar' ? 'rechazar' : 'anular'} este documento?`, [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Sí, continuar', onPress: () => registrar({ tipo: m.accion, documentoId: m.doc.id, motivo }) },
-    ]);
-  };
-
   const abrirEdicion = async (doc: DocPlanillas) => {
     if (!(await asegurarToken())) return;
     setEditando(doc);
@@ -238,7 +212,7 @@ export default function PlanillasDocumentosSection({ empleadoId, value, onChange
     <ThemedView style={styles.card}>
       <View style={styles.encabezado}>
         <ThemedText style={styles.titulo}>Documentos del empleado (Planillas)</ThemedText>
-        <TouchableOpacity style={styles.botonSecundario} onPress={deshacer} accessibilityRole="button">
+        <TouchableOpacity style={[styles.botonSecundario, styles.botonAnchoCompleto]} onPress={deshacer} accessibilityRole="button">
           <Ionicons name="arrow-undo" size={16} color="#B71C1C" />
           <ThemedText style={styles.botonPeligroTexto}>Deshacer cambios</ThemedText>
         </TouchableOpacity>
@@ -271,7 +245,6 @@ export default function PlanillasDocumentosSection({ empleadoId, value, onChange
           logout={logout}
           obtenerToken={asegurarToken}
           onEditar={() => void abrirEdicion(doc)}
-          onAccion={(a) => void pedirAccion(doc, a)}
           onQuitarCambios={() => {
             const propios = value.cambios.filter((c) => c.documentoId === doc.id);
             void descartarCambios(propios);
@@ -286,7 +259,6 @@ export default function PlanillasDocumentosSection({ empleadoId, value, onChange
         onCancel={() => setEditando(null)}
         onGuardar={guardarEdicion}
       />
-      <MotivoModal visible={!!motivoPara} titulo={motivoPara?.accion === 'rechazar' ? 'Motivo del rechazo' : 'Motivo de la anulación'} onCancel={() => setMotivoPara(null)} onAceptar={confirmarMotivo} />
       <PlanillasDocsLoginModal visible={loginVisible} refreshAccessToken={refreshAccessToken} logout={logout} onSuccess={() => cerrarLogin(true)} onDismiss={() => cerrarLogin(false)} />
     </ThemedView>
   );
@@ -295,7 +267,7 @@ export default function PlanillasDocumentosSection({ empleadoId, value, onChange
 // ---------------------------------------------------------------------------------------------------------------------------------
 
 function DocumentoCard({
-  doc, cambios, empleadoId, refreshAccessToken, logout, obtenerToken, onEditar, onAccion, onQuitarCambios,
+  doc, cambios, empleadoId, refreshAccessToken, logout, obtenerToken, onEditar, onQuitarCambios,
 }: {
   doc: DocPlanillas;
   cambios: CambioDoc[];
@@ -304,15 +276,11 @@ function DocumentoCard({
   logout: () => Promise<unknown>;
   obtenerToken: () => Promise<string | null>;
   onEditar: () => void;
-  onAccion: (a: AccionDoc) => void;
   onQuitarCambios: () => void;
 }) {
   const vista = useMemo(() => vistaDelDocumento(doc, cambios), [doc, cambios]);
   const titulo = tituloDelDocumento(vista);
-  const acciones = accionesDisponibles(vista);
   const anulado = !vista.activo && vista.anulado != null;
-  const ETIQUETAS: Record<AccionDoc, string> = { validar: 'Validar', rechazar: 'Rechazar', fijar: 'Fijar', liberar: 'Liberar', anular: 'Anular' };
-  const ICONOS_ACCION: Record<AccionDoc, React.ComponentProps<typeof Ionicons>['name']> = { validar: 'checkmark-circle-outline', rechazar: 'close-circle-outline', fijar: 'lock-closed-outline', liberar: 'lock-open-outline', anular: 'ban-outline' };
 
   return (
     <View style={styles.doc}>
@@ -347,11 +315,6 @@ function DocumentoCard({
           <TouchableOpacity style={styles.botonIcono} onPress={onEditar} accessibilityRole="button" accessibilityLabel="Editar">
             <Ionicons name="create-outline" size={20} color="#007AFF" />
           </TouchableOpacity>
-          {acciones.map((a) => (
-            <TouchableOpacity key={a} style={styles.botonIcono} onPress={() => onAccion(a)} accessibilityRole="button" accessibilityLabel={ETIQUETAS[a]}>
-              <Ionicons name={ICONOS_ACCION[a]} size={20} color={a === 'rechazar' || a === 'anular' ? '#B71C1C' : '#007AFF'} />
-            </TouchableOpacity>
-          ))}
         </View>
       ) : null}
     </View>
@@ -415,31 +378,6 @@ function ArchivoDocumento({ archivo, documentoId, empleadoId, refreshAccessToken
         </TouchableOpacity>
       ) : null}
     </View>
-  );
-}
-
-function MotivoModal({ visible, titulo, onCancel, onAceptar }: { visible: boolean; titulo: string; onCancel: () => void; onAceptar: (motivo: string) => void }) {
-  const [motivo, setMotivo] = useState('');
-  useEffect(() => { if (!visible) setMotivo(''); }, [visible]);
-  return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <View style={styles.backdrop}>
-        <ThemedView style={styles.modalTarjeta}>
-          <View style={styles.modalEncabezado}>
-            <ThemedText style={[styles.modalTitulo, { flex: 1 }]}>{titulo}</ThemedText>
-            <TouchableOpacity onPress={onCancel} style={styles.modalCerrar} accessibilityLabel="Cerrar"><Ionicons name="close" size={22} color="#000" /></TouchableOpacity>
-          </View>
-          <View style={styles.modalCuerpoContenido}>
-            <ThemedText style={styles.etiqueta}>Motivo</ThemedText>
-            <TextInput style={[styles.campoTexto, { minHeight: 100, textAlignVertical: 'top' }]} value={motivo} onChangeText={setMotivo} placeholder="Escribe el motivo" placeholderTextColor="#999" multiline />
-          </View>
-          <View style={styles.modalPie}>
-            <TouchableOpacity style={[styles.modalBotonPrimario, !motivo.trim() && { opacity: 0.5 }]} disabled={!motivo.trim()} onPress={() => onAceptar(motivo.trim())}><ThemedText style={styles.modalBotonTexto}>Aceptar</ThemedText></TouchableOpacity>
-            <TouchableOpacity style={[styles.modalBotonPrimario, { backgroundColor: '#6c757d' }]} onPress={onCancel}><ThemedText style={styles.modalBotonTexto}>Cancelar</ThemedText></TouchableOpacity>
-          </View>
-        </ThemedView>
-      </View>
-    </Modal>
   );
 }
 
@@ -619,9 +557,9 @@ function EdicionModal({ doc, previo, onCancel, onGuardar }: { doc: DocPlanillas 
                 </View>
               ))}
               <View style={styles.accionesArchivo}>
-                <TouchableOpacity style={styles.botonArchivo} onPress={() => void elegirArchivo()}><Ionicons name="attach" size={16} color="#007AFF" /><ThemedText style={styles.botonArchivoTexto}>Adjuntar archivo</ThemedText></TouchableOpacity>
-                <TouchableOpacity style={styles.botonArchivo} onPress={() => void abrirCamara()}><Ionicons name="camera-outline" size={16} color="#007AFF" /><ThemedText style={styles.botonArchivoTexto}>Tomar foto</ThemedText></TouchableOpacity>
-                <RecordAudioButton onRecorded={(uri) => agregar({ uri, name: `grabacion_${Date.now()}.m4a`, mimeType: 'audio/m4a' })} buttonStyle={styles.botonArchivo} textStyle={styles.botonArchivoTexto} />
+                <TouchableOpacity style={styles.botonArchivo} onPress={() => void elegirArchivo()} accessibilityRole="button" accessibilityLabel="Adjuntar archivo"><Ionicons name="attach" size={22} color="#007AFF" /></TouchableOpacity>
+                <TouchableOpacity style={styles.botonArchivo} onPress={() => void abrirCamara()} accessibilityRole="button" accessibilityLabel="Tomar foto"><Ionicons name="camera-outline" size={22} color="#007AFF" /></TouchableOpacity>
+                <RecordAudioButton variant="icon" iconSize={24} onRecorded={(uri) => agregar({ uri, name: `grabacion_${Date.now()}.m4a`, mimeType: 'audio/m4a' })} buttonStyle={styles.botonArchivo} />
               </View>
             </View>
           </ScrollView>
@@ -648,7 +586,8 @@ function EdicionModal({ doc, previo, onCancel, onGuardar }: { doc: DocPlanillas 
 
 const styles = StyleSheet.create({
   card: { borderWidth: 1, borderColor: '#E0E0E0', borderRadius: 10, padding: 12, marginVertical: 10, backgroundColor: '#FFFFFF' },
-  encabezado: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
+  encabezado: { flexDirection: 'column', alignItems: 'stretch', gap: 8 },
+  botonAnchoCompleto: { alignSelf: 'stretch', justifyContent: 'center', width: '100%' },
   titulo: { fontSize: 16, fontWeight: '900', color: '#000', marginBottom: 6 },
   aviso: { fontSize: 14, lineHeight: 20, color: '#333', marginBottom: 12 },
   nota: { fontSize: 13, color: '#555', marginVertical: 6 },
@@ -694,8 +633,8 @@ const styles = StyleSheet.create({
   campoFechaTexto: { fontSize: 15, color: '#000' },
   campoFechaVacio: { fontSize: 15, color: '#999' },
   archivoFila: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, paddingHorizontal: 10, borderWidth: 1, borderColor: '#E0E0E0', borderRadius: 8, backgroundColor: '#F8F9FA', marginBottom: 6 },
-  accionesArchivo: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 6 },
-  botonArchivo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1, borderColor: '#007AFF', borderRadius: 8, paddingVertical: 8, paddingHorizontal: 12, backgroundColor: '#FFFFFF' },
+  accionesArchivo: { flexDirection: 'row', flexWrap: 'nowrap', justifyContent: 'center', alignItems: 'stretch', gap: 8, marginTop: 6, width: '100%' },
+  botonArchivo: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1, borderColor: '#007AFF', borderRadius: 8, paddingVertical: 8, paddingHorizontal: 12, backgroundColor: '#FFFFFF' },
   botonArchivoTexto: { color: '#007AFF', fontSize: 14, fontWeight: '700', textAlign: 'center' },
   camaraBarra: { position: 'absolute', bottom: 30, left: 0, right: 0, flexDirection: 'row', justifyContent: 'space-evenly' },
 });

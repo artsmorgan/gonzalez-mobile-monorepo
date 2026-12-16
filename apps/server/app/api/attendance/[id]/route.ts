@@ -21,7 +21,7 @@ import { guardifyFeatureOn } from "../../../../utils/guardifyFlags";
 import { reportError } from "../../../../utils/reportError"; import { pncTardiaSinRelevoDesdeRuta } from "../../../../utils/pnc/pncAutomaticoDeps";
 import { conflictBody, extractPlanillasConflict } from "../../../../utils/planillasConflict";
 
-import { auditUpdateFields } from "../../../../utils/auditFields";
+import { auditUpdateFields } from "../../../../utils/auditFields"; import { cabecerasDePeticion, conAuditoriaPlanillas } from "../../../../utils/auditoriaPlanillas";
 import { resolvePuestoHierarchy } from "../../../../utils/resolvePuestoHierarchy";
 const getUsuarioInsercion = async (req: NextRequest, id: number) => {
     const empleado = await prisma.c_empleado.findUnique({ where: { id } });
@@ -243,7 +243,8 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
                 console.log("Procedemos a marcar entrada");
                 let planillasResponse;
                 try {
-                    planillasResponse = await axios.post(`${process.env.PLANILLAS_URL}/marcas/entrada`, {
+                    const auditoria = cabecerasDePeticion(req, payload, "c_marca_dia", "UPDATE", (m) => console.warn("[attendance/entrada] sin cabeceras X-Audit:", m));
+                    planillasResponse = await conAuditoriaPlanillas(auditoria, (extra) => axios.post(`${process.env.PLANILLAS_URL}/marcas/entrada`, {
                         marca_id: marcaDia.id,
                         hora_entrada: `${time_split[0]}:${time_split[1]}`,
                         empleado_codigo: empleado.cedula,
@@ -251,9 +252,10 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
                     }, {
                         headers: {
                             "Authorization": `Bearer ${planillasToken}`,
-                            "Content-Type": "application/json"
+                            "Content-Type": "application/json",
+                            ...extra
                         }
-                    });
+                    }), (e) => reportError(req, "api/attendance/[id]", "PUT", 400, `Planillas rechazó las cabeceras X-Audit (entrada): ${e instanceof Error ? e.message : e}`));
                 } catch (planillasError) {
                     // Planillas responde 409 cuando la marca no se puede marcar (p. ej. día libre o sin turno asignado): se devuelve su `message` tal cual.
                     const conflict = extractPlanillasConflict(planillasError);
@@ -428,12 +430,14 @@ try {
 
     let planillasResponse;
     try {
-        planillasResponse = await axios.post(`${process.env.PLANILLAS_URL}/marcas/salida`, bodyPlanillas, {
+        const auditoria = cabecerasDePeticion(req, payload, "c_marca_dia", "UPDATE", (m) => console.warn("[attendance/salida] sin cabeceras X-Audit:", m));
+        planillasResponse = await conAuditoriaPlanillas(auditoria, (extra) => axios.post(`${process.env.PLANILLAS_URL}/marcas/salida`, bodyPlanillas, {
             headers: {
                 "Authorization": `Bearer ${planillasToken}`,
-                "Content-Type": "application/json"
+                "Content-Type": "application/json",
+                ...extra
             }
-        });
+        }), (e) => reportError(req, "api/attendance/[id]", "PUT", 400, `Planillas rechazó las cabeceras X-Audit (salida): ${e instanceof Error ? e.message : e}`));
     } catch (planillasError) {
         // 409 de Planillas: la marca no se puede marcar. Se devuelve su `message` (la ruta lo responde con HTTP 409).
         const conflict = extractPlanillasConflict(planillasError);

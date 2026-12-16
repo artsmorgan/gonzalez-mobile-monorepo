@@ -16,6 +16,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { deniedResponse, denialKey, friendlyPermissionResponse, notifyIfPermissionDenied, recentDenial } from './permissionDeniedNotice';
 import { headersFromStamp, isStampId, takeStampFromBody } from './evidenceQueue';
 import { DENIED_STAMPS_KEY, addDeniedStamp } from './permissionRejectedQueue';
+import { AppState } from 'react-native';
+import { debeExigirUbicacion } from './ubicacionAccionCore';
+import { exigirUbicacionParaAccion } from './ubicacionAccion';
 
 /** Anota el identificador de sello de una acción denegada (uno a la vez: leer-modificar-escribir). Nunca lanza. */
 let denialWrites: Promise<void> = Promise.resolve();
@@ -109,8 +112,15 @@ export function installEvidenceFetch(): void {
     let nextInit = init;
     try {
       const apiBase = String(apiServer() ?? '').replace(/\/+$/, '');
+      // Issue #252: antes de guardar algo la app exige el GPS encendido. Se omite en los reenvíos de la cola sin conexión (ya llevan el sello de cuando se
+      // hicieron) y con la app en segundo plano (no hay a quién avisar).
+      const esReenvio = typeof init?.body === 'string' && takeStampFromBody(init.body).stamp !== undefined;
+      if (debeExigirUbicacion({ url: requestUrl(input), apiBase, method: requestMethod(input, init), esReenvioDeCola: esReenvio, appActiva: AppState.currentState === 'active' })) {
+        await exigirUbicacionParaAccion();
+      }
       nextInit = await withEvidenceHeaders(input, init, apiBase);
-    } catch {
+    } catch (e) {
+      if (e instanceof Error && e.name === 'UbicacionApagadaError') throw e;
       nextInit = init;
     }
     // Una escritura que el servidor ya negó por falta de permiso no se vuelve a enviar durante un rato (la cola sin conexión la reintentaba en

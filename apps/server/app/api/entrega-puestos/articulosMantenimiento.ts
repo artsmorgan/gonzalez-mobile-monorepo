@@ -3,6 +3,8 @@ import { NextRequest } from "next/server";
 import { callDynamicPrisma } from "../../../utils/callDynamicPrisma";
 import { createReport, updateReport, resolveMarcaModeloSerieFromArticuloEstructura } from "../../../utils/createReporteArticuloMantenimiento";
 import { uploadArticuloMantenimientoFiles } from "../../../utils/uploadArticuloMantenimientoFiles";
+import { aPared } from "../../../utils/zonaHoraria";
+import { claveArticulo, conCandadoArticulos, decidirCambioArticulo, normalizarHoraAccion } from "../../../utils/equipoPuesto/reglaEquipoPuesto";
 import {
   sanitizeArticulosPuestoForPersistence,
   stripMantenimientoFilesFromArticulosPuesto,
@@ -46,6 +48,23 @@ export async function processEntregaPuestosArticulosMantenimiento(
   accionAt: Date,
   context?: { puesto_id?: number; corpo_id?: number },
 ): Promise<ProcessEntregaArticulosResult> {
+  // Candado por artículo: leer el último mantenimiento, decidir y escribir no puede intercalarse con otra petición del mismo artículo.
+  let claves: string[] = [];
+  try {
+    const lista = typeof articulos_puesto === "string" ? JSON.parse(articulos_puesto) : articulos_puesto;
+    if (Array.isArray(lista)) claves = lista.map((a: any) => claveArticulo(a?.tipo, a?.id));
+  } catch {
+    /* si la lista no se puede leer, el proceso interno lo registra y devuelve el resultado vacío */
+  }
+  return conCandadoArticulos(claves, () => processEntregaPuestosArticulosMantenimientoSinCandado(req, articulos_puesto, accionAt, context));
+}
+
+async function processEntregaPuestosArticulosMantenimientoSinCandado(
+  req: NextRequest,
+  articulos_puesto: any,
+  accionAt: Date,
+  context?: { puesto_id?: number; corpo_id?: number },
+): Promise<ProcessEntregaArticulosResult> {
   const empty: ProcessEntregaArticulosResult = {
     articulos_puesto_stored: sanitizeArticulosPuestoForPersistence(articulos_puesto),
     send_notification: false,
@@ -74,8 +93,15 @@ export async function processEntregaPuestosArticulosMantenimiento(
       const articulo_desc = `- ${articulo.cantidad_real} de ${articulo.cantidad_requerida} unidades de "${articulo.nombre}" (Estado: ${articulo.estado})\n`;
       const newEst = String(articulo.estado ?? "").trim();
       const cantidadNec = cantidadNecesariaFromArticulo(articulo);
-      const serverNow = new Date();
-      const incomingTs = articuloIncomingTimestamp(articulo, accionAt);
+      // La hora de la acción llega como instante real: se pasa a hora de pared para comparar y guardar (mismo criterio que la base).
+      const horaAccion = normalizarHoraAccion(articuloIncomingTimestamp(articulo, accionAt));
+      if (!horaAccion.ok && horaAccion.motivo === "adelantada") {
+        // Hora muy adelantada: la entrega se guarda, pero no se toca el equipo del puesto.
+        console.warn(`[equipo-puesto] entrega: hora de acción adelantada (${horaAccion.instante?.toISOString()}); se omite el artículo ${articulo.id}.`);
+        continue;
+      }
+      const incomingTs = horaAccion.ok ? horaAccion.pared : aPared(new Date());
+      const serverNow = incomingTs;
       const plan = isPlanTipo(articulo.tipo);
       const whereByTipo = plan ? { articulo_plan_id: articulo.id } : { articulo_asignado_id: articulo.id };
 
@@ -90,11 +116,9 @@ export async function processEntregaPuestosArticulosMantenimiento(
         },
       });
 
-      if (last_mantenimiento?.updated_at) {
-        const lastUpMs = new Date(last_mantenimiento.updated_at).getTime();
-        if (!isNaN(lastUpMs) && incomingTs.getTime() < lastUpMs) {
-          continue;
-        }
+      // Más viejo que el último mantenimiento: no crea ni modifica nada de ese artículo.
+      if (decidirCambioArticulo(last_mantenimiento, newEst, incomingTs).accion === "descartar") {
+        continue;
       }
 
       const mantenimientoFiles = Array.isArray(articulo.mantenimiento_files)
@@ -102,7 +126,7 @@ export async function processEntregaPuestosArticulosMantenimiento(
         : [];
 
       const pushCreate = async () => {
-        const ts = articuloIncomingTimestamp(articulo, accionAt);
+        const ts = incomingTs;
         const { marca, modelo, serie } = await resolveMarcaModeloSerieFromArticuloEstructura(
           req,
           articulo,

@@ -13,6 +13,7 @@ import {
     cantidadNecesariaFromArticulo,
 } from "../../checklist-supervision/articulosMantenimiento";
 import { aPared } from "../../../../utils/zonaHoraria";
+import { claveArticulo, conCandadoArticulos, decidirCambioArticulo, normalizarHoraAccion } from "../../../../utils/equipoPuesto/reglaEquipoPuesto";
 import { empleadoPorId } from "../../../../utils/proveedorDatos/personas";
 import { reportError } from "../../../../utils/reportError"; import { pncDeInventarioDesdeRuta } from "../../../../utils/pnc/pncAutomaticoDeps"; import { textoRegistro } from "../../../../utils/pnc/inventario";
 
@@ -329,6 +330,19 @@ async function evaluateAndNotifyArticles(
     accionAtMs: number,
     estructuraContext?: { puestoId?: number | null; sucursalId?: number | null },
 ) {
+    // Candado por artículo: leer el último mantenimiento, decidir y escribir no puede intercalarse con otra petición del mismo artículo.
+    const claves = Array.isArray(articles) ? articles.map((a: any) => claveArticulo(a?.tipo, a?.id)) : [];
+    return conCandadoArticulos(claves, () => evaluateAndNotifyArticlesSinCandado(req, articles, corpoId, actividadNombre, accionAtMs, estructuraContext));
+}
+
+async function evaluateAndNotifyArticlesSinCandado(
+    req: NextRequest,
+    articles: any[],
+    corpoId: number,
+    actividadNombre: string,
+    accionAtMs: number,
+    estructuraContext?: { puestoId?: number | null; sucursalId?: number | null },
+) {
     if (!Array.isArray(articles) || articles.length === 0) return;
 
     const articulosReporte: any[] = [];
@@ -341,7 +355,14 @@ async function evaluateAndNotifyArticles(
         if (!id || !tipo) continue;
 
         const accionAt = new Date(accionAtMs);
-        const incomingTs = articuloIncomingTimestamp(art, accionAt);
+        // La hora de la acción llega como instante real: se pasa a hora de pared para comparar y guardar (mismo criterio que la base).
+        const horaAccion = normalizarHoraAccion(articuloIncomingTimestamp(art, accionAt));
+        if (!horaAccion.ok && horaAccion.motivo === "adelantada") {
+            // Hora muy adelantada: la actividad se marca, pero no se toca el equipo del puesto.
+            console.warn(`[equipo-puesto] actividad: hora de acción adelantada (${horaAccion.instante?.toISOString()}); se omite el artículo ${id}.`);
+            continue;
+        }
+        const incomingTs = horaAccion.ok ? horaAccion.pared : aPared(new Date());
         const cantidad_requerida = cantidadNecesariaFromArticulo(art);
         const cantidad_real = Number(art?.cantidad_real || 0);
 
@@ -356,15 +377,12 @@ async function evaluateAndNotifyArticles(
             },
         });
 
-        if (last_mantenimiento?.updated_at) {
-            const lastUpMs = new Date(last_mantenimiento.updated_at).getTime();
-            if (!isNaN(lastUpMs) && incomingTs.getTime() < lastUpMs) {
-                continue;
-            }
-        }
-
         const estado_actual = String(art?.estado || "Bueno");
-        const serverNow = aPared(new Date());
+        // Más viejo que el último mantenimiento: no crea ni modifica nada de ese artículo.
+        if (decidirCambioArticulo(last_mantenimiento, estado_actual, incomingTs).accion === "descartar") {
+            continue;
+        }
+        const serverNow = incomingTs;
         const observaciones = String(art?.observaciones || "");
         const marca = art?.marca || "";
         const modelo = art?.modelo || "";

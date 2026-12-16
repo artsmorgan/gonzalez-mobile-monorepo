@@ -68,6 +68,12 @@ export async function marcasDelDia(db: Db, f: FiltroMarcas): Promise<MarcaDia[]>
     return (await db.c_marca_dia.findMany({ where, select: MARCA_CAMPOS, orderBy: [{ fecha: "asc" }, { id: "asc" }], take: f.max ?? 100000 })) as MarcaDia[];
 }
 
+/** Marcas por lista de ids (solo id y fecha). */
+export async function marcasPorIds(db: Db, ids: number[]): Promise<Array<{ id: number; fecha: Date | string }>> {
+    if (!ids.length) return [];
+    return (await db.c_marca_dia.findMany({ where: { id: { in: ids } }, select: { id: true, fecha: true } })) as Array<{ id: number; fecha: Date | string }>;
+}
+
 /**
  * La marca inmediatamente anterior de la misma plaza: la de un día anterior o, el mismo día, la que empezó antes. Sirve para saber si el turno anterior
  * siguió hasta la llegada del siguiente (relevo). `null` si no hay.

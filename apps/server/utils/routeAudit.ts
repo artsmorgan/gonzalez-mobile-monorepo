@@ -78,7 +78,7 @@ export type RouteFacts = {
     bodyIds: string[];
     /** Usa la identidad del token (`payload.id`) para algo además de validar. */
     usesIdentity: boolean;
-    /** Llama a un control de alcance sobre el objeto (`authorizeSelfOrAdmin`, `authorizeMarcaAccess`, `authorizeReportesOperation`, `isSuperAdminEmpleado`). */
+    /** Llama a un control de alcance sobre el objeto (`authorizeSelfOrAdmin`, `authorizeMarcaAccess`, `authorizeReportesOperation`, `isSuperAdminEmpleado`, `isAdminFor`). */
     objectScope: boolean;
     writes: boolean;
 };
@@ -111,7 +111,7 @@ export function analyzeRoute(file: string, source: string): RouteFacts {
         queryIds,
         bodyIds: [...bodyIds],
         usesIdentity: /\bpayload\??\.(id|sessionId)\b|\bauth\.empleadoId\b/.test(code),
-        objectScope: /\b(authorizeSelfOrAdmin|authorizeMarcaAccess|authorizeReportesOperation|isSuperAdminEmpleado|handleActionDetail|handleActionExecute|autorizarGestionManual)\s*\(/.test(code),
+        objectScope: /\b(authorizeSelfOrAdmin|authorizeMarcaAccess|authorizeReportesOperation|isSuperAdminEmpleado|isAdminFor|handleActionDetail|handleActionExecute|autorizarGestionManual)\s*\(/.test(code),
         writes: methods.some((m) => m !== "GET"),
     };
 }

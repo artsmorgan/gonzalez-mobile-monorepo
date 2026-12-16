@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { cabecerasDePeticion, conAuditoriaPlanillas } from "../../../../../utils/auditoriaPlanillas";
 import { verifyAccessTokenByApi } from "../../../../../utils/verifyAccessTokenByApi";
 import { prisma } from "../../../../../utils/prismaClient";
 import axios from "axios";
@@ -84,7 +85,8 @@ export async function PUT(
             );
         }
 
-        const planillasResponse = await axios.post(
+        const auditoria = cabecerasDePeticion(req, payload, "c_accion_personal", "CREATE", (m) => console.warn("[traslado-plaza/upload-file] sin cabeceras X-Audit:", m));
+        const planillasResponse = await conAuditoriaPlanillas(auditoria, (extra) => axios.post(
             `${planillasUrl}/acciones/${accionId}/archivo`,
             {
                 archivo_base64: file_base64,
@@ -96,9 +98,10 @@ export async function PUT(
                 headers: {
                     Authorization: `Bearer ${planillasToken}`,
                     "Content-Type": "application/json",
+                    ...extra,
                 },
             }
-        );
+        ), (e) => reportError(req, "api/traslado-plaza/[id]/upload-file", "PUT", 400, `Planillas rechazó las cabeceras X-Audit: ${e instanceof Error ? e.message : e}`));
 
         if (!planillasResponse.data?.success) {
             await reportError(req, "api/traslado-plaza/[id]/upload-file", "PUT", 500, "Error al subir el archivo");

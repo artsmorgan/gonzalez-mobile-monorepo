@@ -12,6 +12,7 @@ import { reportError } from "../../../../utils/reportError";
 import { auditCreateFields, auditUpdateFields } from "../../../../utils/auditFields";
 import { aPared } from "../../../../utils/zonaHoraria";
 import { horaDePared } from "../../../../utils/horaAccion";
+import { normalizarHoraAccion } from "../../../../utils/equipoPuesto/reglaEquipoPuesto";
 export async function PUT(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
     const { valid, expired, message, payload } = await verifyAccessTokenByApi(req);
@@ -83,6 +84,15 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
         return NextResponse.json({ status: false, message: "hora_accion inválida" }, { status: 400 });
       }
       actionTime = horaDePared(parsed); // hora de pared (ver `horaDePared`)
+      const tope = normalizarHoraAccion(parsed);
+      if (!tope.ok && tope.motivo === "adelantada") {
+        // Hora muy adelantada: no se toca el equipo del puesto (un reloj desajustado dejaría este registro como «el último» para siempre).
+        console.warn(`[equipo-puesto] mantenimiento ${id}: hora de acción adelantada (${tope.instante?.toISOString()}); se omite.`);
+        return NextResponse.json({
+          status: true,
+          message: "Registro omitido: la hora de la acción está adelantada respecto al servidor",
+        }, { status: 200 });
+      }
     }
 
     const planId = articulo_plan_id != null ? Number(articulo_plan_id) : null;
@@ -168,6 +178,27 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
         }
       });
       return NextResponse.json({ status: true, message: "Registro de mantenimiento creado correctamente" }, { status: 200 });
+    }
+
+    // Solo el último mantenimiento de cada artículo se modifica: uno anterior se descarta (el historial no se reescribe).
+    {
+      const whereArticulo: any = existing.articulo_plan_id
+        ? { articulo_plan_id: existing.articulo_plan_id }
+        : existing.articulo_asignado_id
+          ? { articulo_asignado_id: existing.articulo_asignado_id }
+          : null;
+      if (whereArticulo) {
+        const ultimo = await callDynamicPrisma({
+          req,
+          data: { action: "GET", table: "c_articulo_mantenimiento", operation: "findFirst", where: whereArticulo, orderBy: [{ updated_at: "desc" }, { id: "desc" }] },
+        });
+        if (ultimo?.id && Number(ultimo.id) !== Number(existing.id)) {
+          return NextResponse.json({
+            status: true,
+            message: "Registro omitido: no es el último mantenimiento de este artículo",
+          }, { status: 200 });
+        }
+      }
     }
 
     // Evitar sobrescribir con acciones más antiguas que el último update del registro existente

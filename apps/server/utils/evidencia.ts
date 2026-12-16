@@ -21,7 +21,7 @@ import { aPared } from "./zonaHoraria";
 export const FIRMA_VERSION = 1;
 
 export type AccionEvidencia = "CREATE" | "UPDATE";
-export type UbicacionOrigen = "firma" | "cabecera" | "denegada" | "sin_datos" | "guardify";
+export type UbicacionOrigen = "firma" | "cabecera" | "denegada" | "sin_datos" | "sin_gps" | "guardify";
 
 /** Campos que entran en la firma, en este orden (ver la especificación). `null` se firma como cadena vacía. */
 export type CamposFirmados = {
@@ -238,6 +238,9 @@ export function construirEvidencia(base: { tabla: string; registroId: number; ac
             origen = "cabecera";
         } else if (String(h["x-evidence-perm"] ?? "").toLowerCase() === "denied") {
             origen = "denegada";
+        } else if (Number.isFinite(hAt) && hAt > 0) {
+            // La app mandó su hora pero no coordenadas: el GPS estaba encendido y no dio posición (#252). Latitud y longitud quedan en null (nunca 0,0).
+            origen = "sin_gps";
         }
     }
     if (firma && origen !== "firma") capturadoMs = firma.timestamp;
@@ -333,7 +336,7 @@ export const TABLAS_CON_EVIDENCIA: ReadonlySet<string> = new Set([
     "c_encuesta_cliente", "e_registro_entrega_puesto", "c_evaluacion_empleado", "c_incidente", "e_llave", "e_llavero", "c_maestro_quejas",
     "c_articulo_mantenimiento", "e_manual_puesto", "e_mutuos_acuerdos", "c_notas_voz", "c_producto_no_conforme", "e_registro_capacitaciones",
     "c_registro_induccion_general", "c_registro_induccion_recorrido", "c_vehiculos_corporativos", "e_registro_personas",
-    "c_bitacora_vehiculo_detenido", "c_solicitud_permiso", "c_empleado_almuerzo", "e_registro_vehiculos",
+    "c_bitacora_vehiculo_detenido", "c_solicitud_permiso", "c_solicitud_vacaciones", "c_empleado_almuerzo", "e_registro_vehiculos",
 ]);
 
 export type RegistroEvidenciaParams = {

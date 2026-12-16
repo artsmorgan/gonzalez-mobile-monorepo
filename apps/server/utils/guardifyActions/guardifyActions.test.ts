@@ -1367,10 +1367,10 @@ describe("API de acciones: evidencia «Guardify», firmas, errores tipados y can
             await a;
             assert.equal(f.planillasCalls.length, 1);
         });
-        it("el candado de la carga es POR PERSONA y tipo (como dice su comentario), no uno solo para todas", () => {
+        it("el candado de la carga es POR PERSONA y tipo, salvo las actividades (#213): ahí es uno por tipo, porque dos personas con la misma carga la duplicarían", () => {
             const fuente = fs.readFileSync(path.join(__dirname, "handler.ts"), "utf8");
-            assert.match(fuente, /conCandado\(`import:\$\{tipo\}:\$\{actor\.id\}`/);
-            assert.equal(/conCandado\(`import:\$\{tipo\}`/.test(fuente), false);
+            assert.match(fuente, /tipo === "actividades-puesto" \? `import:\$\{tipo\}` : `import:\$\{tipo\}:\$\{actor\.id\}`/);
+            assert.match(fuente, /conCandado\(llaveCandado,/);
         });
         it("si el almacén no responde, no se ejecuta nada (503 sin code)", async () => {
             const caido: IdempotencyStore = { reservar: async () => { throw new Error("sin base"); }, leer: async () => null, completar: async () => undefined, liberar: async () => undefined };

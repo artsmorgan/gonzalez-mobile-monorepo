@@ -154,6 +154,7 @@ import OpportunityMatrixScreen from './screens/OpportunityMatrixScreen';
 import ProcessIndicatorMatrixScreen from './screens/ProcessIndicatorMatrixScreen';
 import MonthlyWorkRoleScreen from './screens/MonthlyWorkRoleScreen';
 import PermitRequestScreen from './screens/PermitRequestScreen';
+import VacationRequestScreen from './screens/VacationRequestScreen';
 import AttendanceControlScreen from './screens/AttendanceControlScreen';
 import OpeningClosingPositionScreen from './screens/OpeningClosingPositionScreen';
 import TrasladoPlazasScreen from './screens/TrasladoPlazasScreen';
@@ -263,6 +264,7 @@ import {
   HIERARCHY_UPDATE_OVERLAY_SHOW_EVENT,
 } from './hooks/backgroundMainStructureDownload';
 import { getEmbeddedAppVersionInfo } from './hooks/appVariant';
+import { ejecutarColasEquipoOrdenadas, puedeEjecutarAccionEquipo } from './hooks/colaEquipoPuesto';
 
 /**
  * `participantes` (agenda minuta) es un JSON-string con `firma` por elemento, guardado como
@@ -536,6 +538,7 @@ export type RootStackParamList = {
   ProcessIndicatorMatrix: undefined;
   MonthlyWorkRole: undefined;
   PermitRequest: undefined;
+  VacationRequest: undefined;
   AttendanceControl: undefined;
   OpeningClosingPosition: undefined;
   TrasladoPlazas: undefined;
@@ -646,6 +649,7 @@ function RootNavigator() {
       <Stack.Screen name="ProcessIndicatorMatrix" component={ProcessIndicatorMatrixScreen} />
       <Stack.Screen name="MonthlyWorkRole" component={MonthlyWorkRoleScreen} />
       <Stack.Screen name="PermitRequest" component={PermitRequestScreen} />
+      <Stack.Screen name="VacationRequest" component={VacationRequestScreen} />
       <Stack.Screen name="AttendanceControl" component={AttendanceControlScreen} />
       <Stack.Screen name="OpeningClosingPosition" component={OpeningClosingPositionScreen} />
       <Stack.Screen name="TrasladoPlazas" component={TrasladoPlazasScreen} />
@@ -1182,6 +1186,13 @@ function AppContent() {
           for (const runCheck of parallelChecks) {
             await runCheck();
           }
+          // Las acciones que esperaban su turno (equipo del puesto) se envían por vueltas, de la más antigua a la más reciente de cada puesto.
+          await ejecutarColasEquipoOrdenadas([
+            checkEntregaPuestosActionsCache,
+            checkActivitiesActionsCache,
+            checkChecklistSupervisionActionsCache,
+            checkArticuloMantenimientoActionsCache,
+          ]);
 
           // Llaves → movimientos llave → llaveros → movimientos llavero (dependencias), luego evaluaciones/corporativos al final
           await checkLlavesActionsCache();
@@ -3249,6 +3260,8 @@ function AppContent() {
       try {
         console.log('action', action);
         if (action.type !== 'update' && action.type !== 'create') continue;
+        // Equipo del puesto: solo se envía la acción más antigua pendiente de su puesto (las demás esperan su turno).
+        if (!(await puedeEjecutarAccionEquipo('mantenimiento', action))) continue;
 
         const isCreate = action.type === 'create';
         const url = isCreate
@@ -3859,6 +3872,8 @@ function AppContent() {
 
       const action = queue[0];
       let success = false;
+      // Equipo del puesto: si hay una acción más antigua del mismo puesto en otra cola, esta espera a la siguiente vuelta.
+      if (!(await puedeEjecutarAccionEquipo('checklist', action))) return;
 
       try {
         if (action.type === 'create') {
@@ -4414,6 +4429,11 @@ function AppContent() {
     let i = 0;
     while (i < actions.length) {
       const action = actions[i];
+      // Equipo del puesto: solo se envía la acción más antigua pendiente de su puesto (las demás esperan su turno).
+      if (!(await puedeEjecutarAccionEquipo('activities', action))) {
+        i++;
+        continue;
+      }
       try {
         let result: { status: boolean; message?: string } | null = null;
 
@@ -8816,6 +8836,8 @@ function AppContent() {
     for (const action of [...actions]) {
       try {
         if (action.type !== 'create' || !action.requestData) continue;
+        // Equipo del puesto: solo se envía la acción más antigua pendiente de su puesto (las demás esperan su turno).
+        if (!(await puedeEjecutarAccionEquipo('entrega', action))) continue;
 
         const hydratedFirmaRecibe = await hydrateSignatureRef(action.requestData?.firma_recibe);
         const hydratedFirmaEntrega = await hydrateSignatureRef(action.requestData?.firma_entrega);

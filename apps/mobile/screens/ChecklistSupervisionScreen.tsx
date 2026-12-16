@@ -59,7 +59,7 @@ import {
 import { prioritizePlanByArticuloNomencladorId } from '@/hooks/prioritizePlanByArticuloNomencladorId';
 import ArticuloMantenimientoArchivosModal from '@/components/ArticuloMantenimientoArchivosModal';
 import type { ArticuloMantenimientoPendingFile } from '@/utils/articuloMantenimientoFiles';
-import { serializeArticulosPuestoForStorage } from '@/utils/articuloMantenimientoFiles';
+import { borrarArchivosDeAccionDescartada, serializeArticulosPuestoForStorage } from '@/utils/articuloMantenimientoFiles';
 import { convertDateTimestampToLocalString } from '@/hooks/convertDateTimestampToLocalString';
 import { deleteFile, getLocalFileDisplayUri, saveFile, persistSignatureRef, hydrateSignatureRef, deleteSignatureLocalRef, resolveStoredSignatureDisplayUri } from '@/hooks/fileStorage';
 import {
@@ -3420,8 +3420,11 @@ export default function ChecklistSupervisionScreen() {
             requestData: requestDataOffline,
           };
           const uidx = actions.findIndex((a: any) => a.type === 'update' && a.id === editing.id);
-          if (uidx !== -1) actions[uidx] = entry;
-          else actions.push(entry);
+          if (uidx !== -1) {
+            // La acción anterior se reemplaza: sus archivos que la nueva ya no usa se borran del teléfono.
+            await borrarArchivosDeAccionDescartada(actions[uidx]?.requestData?.articulos_puesto, requestDataOffline.articulos_puesto);
+            actions[uidx] = entry;
+          } else actions.push(entry);
           await AsyncStorage.setItem('checklist_supervision_actions', JSON.stringify(actions));
 
           // Actualizar cache (lista en estado solo incluye el puesto del filtro)
@@ -3580,8 +3583,11 @@ export default function ChecklistSupervisionScreen() {
             requestData: requestDataOffline,
           };
           const existingIdx = actions.findIndex((a: any) => a.type === 'create' && a.id_local === localId);
-          if (existingIdx !== -1) actions[existingIdx] = entry;
-          else actions.push(entry);
+          if (existingIdx !== -1) {
+            // La acción anterior se reemplaza: sus archivos que la nueva ya no usa se borran del teléfono.
+            await borrarArchivosDeAccionDescartada(actions[existingIdx]?.requestData?.articulos_puesto, requestDataOffline.articulos_puesto);
+            actions[existingIdx] = entry;
+          } else actions.push(entry);
           await AsyncStorage.setItem('checklist_supervision_actions', JSON.stringify(actions));
 
           // Agregar a cache
@@ -3697,7 +3703,11 @@ export default function ChecklistSupervisionScreen() {
               const actions = actionsStr ? JSON.parse(actionsStr) : [];
               const cleaned = actions.filter((a: any) => {
                 if (a.type === 'update_supervisor_firma' && Number(a.id) === Number(it.id)) return false;
-                if (a.type === 'update' && Number(a.id) === Number(it.id)) return false;
+                if (a.type === 'update' && Number(a.id) === Number(it.id)) {
+                  // La actualización pendiente se descarta: sus archivos locales ya no sirven.
+                  void borrarArchivosDeAccionDescartada(a?.requestData?.articulos_puesto);
+                  return false;
+                }
                 return true;
               });
               cleaned.push({
@@ -3719,9 +3729,11 @@ export default function ChecklistSupervisionScreen() {
               const actionsStr = await AsyncStorage.getItem('checklist_supervision_actions');
               const actions = actionsStr ? JSON.parse(actionsStr) : [];
               const updatedActions = actions.filter((a: any) => {
-                if (a.type === 'create' && a.id_local === it.id_local) return false;
-                if (a.type === 'update' && a.id_local === it.id_local) return false;
-                return true;
+                const descartada =
+                  (a.type === 'create' && a.id_local === it.id_local) || (a.type === 'update' && a.id_local === it.id_local);
+                // La acción pendiente se descarta sin enviarse: sus archivos locales ya no sirven.
+                if (descartada) void borrarArchivosDeAccionDescartada(a?.requestData?.articulos_puesto);
+                return !descartada;
               });
               await AsyncStorage.setItem('checklist_supervision_actions', JSON.stringify(updatedActions));
 

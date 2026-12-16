@@ -4,6 +4,7 @@ import { callDynamicPrisma } from "../../../../../utils/callDynamicPrisma";
 import { prisma } from "../../../../../utils/prismaClient";
 import { uploadDynamicFiles } from "../../../../../utils/callDynamicFilesApi";
 import { createReport, updateReport, resolveMarcaModeloSerieFromArticuloEstructura } from "../../../../../utils/createReporteArticuloMantenimiento";
+import { claveArticulo, conCandadoArticulos, normalizarHoraAccion } from "../../../../../utils/equipoPuesto/reglaEquipoPuesto";
 import { sendNotificationByRole } from "../../../../../utils/sendNotification";
 import { empleadoPorId } from "../../../../../utils/proveedorDatos/personas";
 import { reportError } from "../../../../../utils/reportError"; import { horaDePared } from "../../../../../utils/horaAccion";
@@ -129,14 +130,21 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
         }
 
         console.log("Llegamos a la evaluación y notificación");
-        await evaluateAndNotify(
-            req,
-            selected,
-            actividad_marcada.plaza_id,
-            actividad?.nombre_actividad || "actividad",
-            nowIso,
-            { puestoId: actividadPuesto.puesto_id },
-        );
+        const horaAccionEquipo = hora_accion ? normalizarHoraAccion(hora_accion) : null;
+        if (horaAccionEquipo && !horaAccionEquipo.ok && horaAccionEquipo.motivo === "adelantada") {
+            // Hora muy adelantada: la revisión se guarda, pero no se toca el equipo del puesto.
+            console.warn(`[equipo-puesto] revisión de equipo: hora de acción adelantada (${horaAccionEquipo.instante?.toISOString()}); se omite el artículo ${articuloId}.`);
+        } else {
+            // Candado por artículo: leer el último mantenimiento, decidir y escribir no puede intercalarse con otra petición del mismo artículo.
+            await conCandadoArticulos([claveArticulo(selected?.tipo, selected?.id)], () => evaluateAndNotify(
+                req,
+                selected,
+                actividad_marcada.plaza_id,
+                actividad?.nombre_actividad || "actividad",
+                nowIso,
+                { puestoId: actividadPuesto.puesto_id },
+            ));
+        }
         console.log("Evaluación y notificación completada");
         if (allReviewed) {
             const relatedActividadPuestos = await callDynamicPrisma({
@@ -198,7 +206,7 @@ async function evaluateAndNotify(
                 table: "c_articulo_mantenimiento",
                 operation: "findFirst",
                 where: { articulo_plan_id: id },
-                orderBy: { fecha_solucion: "desc" },
+                orderBy: { updated_at: "desc" },
             },
         });
     } else {
@@ -209,7 +217,7 @@ async function evaluateAndNotify(
                 table: "c_articulo_mantenimiento",
                 operation: "findFirst",
                 where: { articulo_asignado_id: id },
-                orderBy: { fecha_solucion: "desc" },
+                orderBy: { updated_at: "desc" },
             },
         });
     }

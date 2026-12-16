@@ -405,8 +405,10 @@ export async function handleImport(req: Request, tipo: string, deps: ActionDeps)
         // «aplicar» escribe en Planillas: la clave de idempotencia es OBLIGATORIA (issue #197). `validar` no escribe y no la necesita.
         const clave = readIdempotencyKey(req, body?.idempotencyKey);
         if (clave === null || !claveValida(clave)) return err("invalid_request", "Falta la clave de idempotencia (obligatoria en «aplicar») o no es válida (16 a 128 caracteres visibles, sin espacios).");
-        // Candado por persona y tipo de carga: una carga larga de una persona no bloquea las de las demás.
-        const aplicar = () => conCandado(`import:${tipo}:${actor.id}`, correr, deps, env);
+        // Candado por persona y tipo de carga: una carga larga de una persona no bloquea las de las demás. Excepción (#213): las actividades se deduplican
+        // por nombre dentro del puesto, y dos personas que aplican la misma carga a la vez las crearían dos veces; ahí el candado es uno por tipo de carga.
+        const llaveCandado = tipo === "actividades-puesto" ? `import:${tipo}` : `import:${tipo}:${actor.id}`;
+        const aplicar = () => conCandado(llaveCandado, correr, deps, env);
         if (!deps.idempotency) return await aplicar();
         return await conIdempotencia(clave, { store: deps.idempotency(env), ambito: `imports:${tipo}:aplicar`, recurso: "-", actorId: actor.id, onStoreError: "fail", errorBody: idemErrorBody }, aplicar);
     } catch (e) {

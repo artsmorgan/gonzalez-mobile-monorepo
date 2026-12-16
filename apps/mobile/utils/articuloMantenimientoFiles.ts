@@ -1,4 +1,4 @@
-import { getFile } from '@/hooks/fileStorage';
+import { deleteFile, getFile } from '@/hooks/fileStorage';
 
 /** Metadatos persistidos en caché (sin base64). `name` = ruta en expo-file o nombre en servidor. */
 export type ArticuloMantenimientoArchivoCacheRef = {
@@ -211,6 +211,43 @@ export function serializeArticulosPuestoForStorage(
     return row;
   });
   return JSON.stringify(rows);
+}
+
+/** Nombres de los archivos locales (expo-files) que referencia un `articulos_puesto` guardado en una acción. */
+export function localFileNamesDeArticulosPuesto(raw: unknown): string[] {
+  let lista: any = raw;
+  if (typeof raw === 'string') {
+    try {
+      lista = JSON.parse(raw || '[]');
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(lista)) return [];
+  const nombres = new Set<string>();
+  for (const art of lista) {
+    for (const f of Array.isArray(art?.mantenimiento_files) ? art.mantenimiento_files : []) {
+      const n = String(f?.localFileName ?? '').trim();
+      if (n) nombres.add(n);
+    }
+  }
+  return Array.from(nombres);
+}
+
+/**
+ * Borra los archivos locales que dejó una acción reemplazada o descartada sin enviarse. Los que la acción nueva (`vigente`) sigue usando se conservan.
+ * Nunca falla: un archivo ya borrado o ausente se ignora.
+ */
+export async function borrarArchivosDeAccionDescartada(anterior: unknown, vigente?: unknown): Promise<void> {
+  const enUso = new Set(vigente == null ? [] : localFileNamesDeArticulosPuesto(vigente));
+  for (const nombre of localFileNamesDeArticulosPuesto(anterior)) {
+    if (enUso.has(nombre)) continue;
+    try {
+      await deleteFile(nombre);
+    } catch {
+      /* ya borrado o sin archivo local */
+    }
+  }
 }
 
 /** Elimina base64 de entradas en `mantenimiento_files` (defensa al leer caché legacy). */

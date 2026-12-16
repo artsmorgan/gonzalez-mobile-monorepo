@@ -97,121 +97,119 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
             tiposByArticuloId.set(t.articulo_id, list);
         }
 
-        // Mantenimientos (últimos 8) + movimientos por artículo
-        const planItems = await Promise.all(
-            planRows.map(async (p) => {
-                const articuloNomencladorId = p.articuloCP_id ?? null;
-                const articuloNombre = p.n_articulo_corpo_puesto?.nombre ?? "Desconocido";
+        // Mantenimientos (últimos 8 por artículo) + movimientos: UNA consulta por tabla para todo el puesto (antes eran dos consultas por artículo),
+        // y el reparto por artículo se hace en memoria. Los mantenimientos se limitan a los más recientes del puesto (MAX_FILAS_MANTENIMIENTO).
+        const planIds = planRows.map((p: any) => p.id);
+        const asignadoIds = asignadosRows.map((a: any) => a.id);
+        const condicionesArticulo: any[] = [];
+        if (planIds.length > 0) condicionesArticulo.push({ articulo_plan_id: { in: planIds } });
+        if (asignadoIds.length > 0) condicionesArticulo.push({ articulo_asignado_id: { in: asignadoIds } });
 
-                const mantenimientos = await callDynamicPrisma({
+        const MAX_FILAS_MANTENIMIENTO = 2000;
+        const MANTENIMIENTOS_POR_ARTICULO = 8;
+        const [mantenimientosPuesto, movimientosPuesto] = condicionesArticulo.length === 0
+            ? [[], []]
+            : await Promise.all([
+                callDynamicPrisma({
                     req,
                     data: {
                         action: "GET",
                         table: "c_articulo_mantenimiento",
                         operation: "findMany",
-                        where: { articulo_plan_id: p.id },
+                        where: { OR: condicionesArticulo },
                         include: {
                             c_archivos_adjuntos_articulo_mantenimiento: {
                                 select: { id: true, name: true, original_name: true, type: true, extension: true },
                             },
                         },
                         orderBy: { id: "desc" },
-                        take: 8
-                    }
-                });
-
-                const movimientos = await callDynamicPrisma({
+                        take: MAX_FILAS_MANTENIMIENTO,
+                    },
+                }),
+                callDynamicPrisma({
                     req,
                     data: {
                         action: "GET",
                         table: "c_movimientos_articulo_mantenimiento",
                         operation: "findMany",
-                        where: { articulo_plan_id: p.id },
-                        orderBy: { id: "desc" }
-                    }
-                });
-
-                const ultimo = mantenimientos[0] ?? null;
-                return {
-                    key: `plan-${p.id}`,
-                    source: "plan" as const,
-                    estructura_id: p.id,
-                    puesto_id: p.puesto_id ?? null,
-                    articulo_nomenclador_id: articuloNomencladorId,
-                    articulo_nombre: articuloNombre,
-                    tipo: "Plan de puesto",
-                    // e_estructura_articulo_corpo_puesto_plan no tiene marca/serie. Se exponen desde el último mantenimiento si existe.
-                    marca: ultimo?.marca ?? null,
-                    modelo: ultimo?.modelo ?? null,
-                    serie: ultimo?.serie_placa ?? null,
-                    cantidad_plan: p.cantidad ?? null,
-                    tipos_mantenimiento: articuloNomencladorId ? tiposByArticuloId.get(articuloNomencladorId) ?? [] : [],
-                    mantenimientos,
-                    movimientos,
-                    // Igual que dynamic-prisma/main-structure: estos campos apuntan al registro más reciente completo
-                    ultimo_mantenimiento: ultimo ?? null,
-                    ultimo_registro_mantenimiento: ultimo ?? null,
-                };
-            })
-        );
-
-        const asignadoItems = await Promise.all(
-            asignadosRows.map(async (a: any) => {
-                const articuloNomencladorId = a.nomencladorArticuloCP_id ?? null;
-                const articuloNombre = a.n_articulo_corpo_puesto?.nombre ?? "Desconocido";
-
-                const mantenimientos = await callDynamicPrisma({
-                    req,
-                    data: {
-                        action: "GET",
-                        table: "c_articulo_mantenimiento",
-                        operation: "findMany",
-                        where: { articulo_asignado_id: a.id },
-                        include: {
-                            c_archivos_adjuntos_articulo_mantenimiento: {
-                                select: { id: true, name: true, original_name: true, type: true, extension: true },
-                            },
-                        },
+                        where: { OR: condicionesArticulo },
                         orderBy: { id: "desc" },
-                        take: 8
-                    }
-                });
+                    },
+                }),
+            ]);
 
-                const movimientos = await callDynamicPrisma({
-                    req,
-                    data: {
-                        action: "GET",
-                        table: "c_movimientos_articulo_mantenimiento",
-                        operation: "findMany",
-                        where: { articulo_asignado_id: a.id },
-                        orderBy: { id: "desc" }
-                    }
-                });
+        const porArticulo = (filas: any, campo: "articulo_plan_id" | "articulo_asignado_id", limite?: number) => {
+            const mapa = new Map<number, any[]>();
+            for (const fila of Array.isArray(filas) ? filas : []) {
+                const clave = Number(fila?.[campo]);
+                if (!Number.isFinite(clave) || clave <= 0) continue;
+                const lista = mapa.get(clave) ?? [];
+                if (limite == null || lista.length < limite) lista.push(fila);
+                mapa.set(clave, lista);
+            }
+            return mapa;
+        };
+        const mantenimientosPlan = porArticulo(mantenimientosPuesto, "articulo_plan_id", MANTENIMIENTOS_POR_ARTICULO);
+        const mantenimientosAsignado = porArticulo(mantenimientosPuesto, "articulo_asignado_id", MANTENIMIENTOS_POR_ARTICULO);
+        const movimientosPlan = porArticulo(movimientosPuesto, "articulo_plan_id");
+        const movimientosAsignado = porArticulo(movimientosPuesto, "articulo_asignado_id");
 
-                const ultimo = mantenimientos[0] ?? null;
-                return {
-                    key: `asignado-${a.id}`,
-                    source: "asignado" as const,
-                    estructura_id: a.id,
-                    puesto_id: a.puesto_id ?? null,
-                    articulo_nomenclador_id: articuloNomencladorId,
-                    articulo_nombre: articuloNombre,
-                    tipo: "Asignado al puesto",
-                    // Mantener la misma lógica que main-structure: para asignados se toman de la tabla base
-                    // (marca/serie/modelo provienen de `e_estructura_articulo_corpo_puesto_entrega`).
-                    marca: a.marca ?? null,
-                    modelo: a.modelo ?? null,
-                    serie: a.serie ?? null,
-                    cantidad_plan: null,
-                    tipos_mantenimiento: articuloNomencladorId ? tiposByArticuloId.get(articuloNomencladorId) ?? [] : [],
-                    mantenimientos,
-                    movimientos,
-                    // Igual que dynamic-prisma/main-structure: estos campos apuntan al registro más reciente completo
-                    ultimo_mantenimiento: ultimo ?? null,
-                    ultimo_registro_mantenimiento: ultimo ?? null,
-                };
-            })
-        );
+        const planItems = planRows.map((p: any) => {
+            const articuloNomencladorId = p.articuloCP_id ?? null;
+            const articuloNombre = p.n_articulo_corpo_puesto?.nombre ?? "Desconocido";
+            const mantenimientos = mantenimientosPlan.get(Number(p.id)) ?? [];
+            const movimientos = movimientosPlan.get(Number(p.id)) ?? [];
+            const ultimo = mantenimientos[0] ?? null;
+            return {
+                key: `plan-${p.id}`,
+                source: "plan" as const,
+                estructura_id: p.id,
+                puesto_id: p.puesto_id ?? null,
+                articulo_nomenclador_id: articuloNomencladorId,
+                articulo_nombre: articuloNombre,
+                tipo: "Plan de puesto",
+                // e_estructura_articulo_corpo_puesto_plan no tiene marca/serie. Se exponen desde el último mantenimiento si existe.
+                marca: ultimo?.marca ?? null,
+                modelo: ultimo?.modelo ?? null,
+                serie: ultimo?.serie_placa ?? null,
+                cantidad_plan: p.cantidad ?? null,
+                tipos_mantenimiento: articuloNomencladorId ? tiposByArticuloId.get(articuloNomencladorId) ?? [] : [],
+                mantenimientos,
+                movimientos,
+                // Igual que dynamic-prisma/main-structure: estos campos apuntan al registro más reciente completo
+                ultimo_mantenimiento: ultimo ?? null,
+                ultimo_registro_mantenimiento: ultimo ?? null,
+            };
+        });
+
+        const asignadoItems = asignadosRows.map((a: any) => {
+            const articuloNomencladorId = a.nomencladorArticuloCP_id ?? null;
+            const articuloNombre = a.n_articulo_corpo_puesto?.nombre ?? "Desconocido";
+            const mantenimientos = mantenimientosAsignado.get(Number(a.id)) ?? [];
+            const movimientos = movimientosAsignado.get(Number(a.id)) ?? [];
+            const ultimo = mantenimientos[0] ?? null;
+            return {
+                key: `asignado-${a.id}`,
+                source: "asignado" as const,
+                estructura_id: a.id,
+                puesto_id: a.puesto_id ?? null,
+                articulo_nomenclador_id: articuloNomencladorId,
+                articulo_nombre: articuloNombre,
+                tipo: "Asignado al puesto",
+                // Mantener la misma lógica que main-structure: para asignados se toman de la tabla base
+                // (marca/serie/modelo provienen de `e_estructura_articulo_corpo_puesto_entrega`).
+                marca: a.marca ?? null,
+                modelo: a.modelo ?? null,
+                serie: a.serie ?? null,
+                cantidad_plan: null,
+                tipos_mantenimiento: articuloNomencladorId ? tiposByArticuloId.get(articuloNomencladorId) ?? [] : [],
+                mantenimientos,
+                movimientos,
+                // Igual que dynamic-prisma/main-structure: estos campos apuntan al registro más reciente completo
+                ultimo_mantenimiento: ultimo ?? null,
+                ultimo_registro_mantenimiento: ultimo ?? null,
+            };
+        });
 
         const baseUrl = req.nextUrl.origin;
         const mapFilesWithUrl = (mantenimientos: any[], base: string) =>

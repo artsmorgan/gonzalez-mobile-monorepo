@@ -11,6 +11,7 @@ import { sendNotificationByEmployee, sendNotificationByPlaza } from "../sendNoti
 import type { ActionEnv } from "./env";
 import { makeActionEnv } from "./envFactory";
 import { aPared } from "../zonaHoraria";
+import { conAuditoriaPlanillas } from "../auditoriaPlanillas";
 
 /** Almacén de claves de idempotencia de las acciones: tabla `c_clave_idempotencia` de la API dinámica, por el mismo `call` de la acción. */
 export const actionIdempotencyStore = (env: ActionEnv): IdempotencyStore => dynamicIdempotencyStore(env.call);
@@ -28,7 +29,7 @@ export function buildActionEnv(req: NextRequest, route: string, method: string, 
             sendNotificationByEmployee,
             sendNotificationByPlaza,
             prisma,
-            planillasPost: async (path, body, token) => (await axios.post(`${process.env.PLANILLAS_URL}${path}`, body, { headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, timeout: PLANILLAS_TIMEOUT_MS })).data,
+            planillasPost: async (path, body, token, cabecerasAuditoria) => (await conAuditoriaPlanillas(cabecerasAuditoria ?? {}, (extra) => axios.post(`${process.env.PLANILLAS_URL}${path}`, body, { headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...extra }, timeout: PLANILLAS_TIMEOUT_MS }), (e) => reportError(req, route, method, 400, `Planillas rechazó las cabeceras X-Audit: ${e instanceof Error ? e.message : e}`))).data,
             ahoraPared: () => aPared(new Date()),
         },
         req,

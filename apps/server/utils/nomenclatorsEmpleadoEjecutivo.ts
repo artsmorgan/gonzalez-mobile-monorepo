@@ -1,5 +1,8 @@
 import { NextRequest } from "next/server";
 import axios from "axios";
+import { cabecerasDePeticion, conAuditoriaPlanillas } from "./auditoriaPlanillas";
+import { verifyAccessTokenByApi } from "./verifyAccessTokenByApi";
+import { reportError } from "./reportError";
 import { prisma } from "./prismaClient";
 import { empleadoPorId } from "./proveedorDatos/personas";
 
@@ -188,6 +191,17 @@ async function findEjecutivoById(_req: NextRequest, ejecutivoId: number) {
     return prisma.n_ejecutivo_cuenta.findUnique({ where: { id: ejecutivoId } });
 }
 
+/** Cabeceras de evidencia (#252) para las escrituras de ejecutivo de cuenta: salen de la persona autenticada y del equipo de la petición. */
+async function cabecerasEjecutivo(req: NextRequest, motivo: string): Promise<Record<string, string>> {
+    try {
+        const { valid, payload } = await verifyAccessTokenByApi(req);
+        if (!valid) return {};
+        return cabecerasDePeticion(req, payload, "c_empleado", "UPDATE", (m) => console.warn(`[${motivo}] sin cabeceras X-Audit:`, m));
+    } catch {
+        return {};
+    }
+}
+
 export async function assignEmpleadoEjecutivo(
     req: NextRequest,
     empleado_id: number,
@@ -214,16 +228,18 @@ export async function assignEmpleadoEjecutivo(
         throw new Error("PLANILLAS_URL no configurado");
     }
 
-    const planillasResponse = await axios.put(
+    const auditoria = await cabecerasEjecutivo(req, "ejecutivo-cuenta/asignar");
+    const planillasResponse = await conAuditoriaPlanillas(auditoria, (extra) => axios.put(
         `${planillasUrl}/empleados/${empleado_id}/ejecutivo-cuenta`,
         { supervisor_id: ejecutivo_cuenta_id },
         {
             headers: {
                 Authorization: `Bearer ${token}`,
                 "Content-Type": "application/json",
+                ...extra,
             },
         }
-    );
+    ), (e) => reportError(req, "utils/nomenclatorsEmpleadoEjecutivo", "PUT", 400, `Planillas rechazó las cabeceras X-Audit (asignar ejecutivo): ${e instanceof Error ? e.message : e}`));
 
     if (!planillasResponse.data?.success) {
         throw new Error("Error al actualizar el ejecutivo de cuenta del empleado");
@@ -269,16 +285,18 @@ export async function removeEmpleadoEjecutivo(
         throw new Error("PLANILLAS_URL no configurado");
     }
 
-    const planillasResponse = await axios.put(
+    const auditoria = await cabecerasEjecutivo(req, "ejecutivo-cuenta/quitar");
+    const planillasResponse = await conAuditoriaPlanillas(auditoria, (extra) => axios.put(
         `${planillasUrl}/empleados/${empleado_id}/ejecutivo-cuenta`,
         { supervisor_id: null },
         {
             headers: {
                 Authorization: `Bearer ${token}`,
                 "Content-Type": "application/json",
+                ...extra,
             },
         }
-    );
+    ), (e) => reportError(req, "utils/nomenclatorsEmpleadoEjecutivo", "PUT", 400, `Planillas rechazó las cabeceras X-Audit (quitar ejecutivo): ${e instanceof Error ? e.message : e}`));
 
     if (!planillasResponse.data?.success) {
         throw new Error("Error al eliminar el ejecutivo de cuenta del empleado");

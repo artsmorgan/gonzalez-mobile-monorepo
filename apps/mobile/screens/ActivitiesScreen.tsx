@@ -2941,6 +2941,9 @@ export default function ActivitiesScreen() {
           (action: any) => action.activity_id === activity.id && action.type === 'update'
         );
 
+        // Equipo del puesto: la acción lleva su puesto para sincronizarse en orden con las demás del mismo puesto.
+        const puestoCola = activity.is_revision_equipo && currentPuestoId ? { puesto_cola: currentPuestoId } : {};
+
         const enqueueRevisionEquipoActions = () => {
           if (estado !== 'marcar' || !activity.is_revision_equipo || inventoryRows.length === 0) return;
           actions = actions.filter(
@@ -2971,6 +2974,7 @@ export default function ActivitiesScreen() {
               activity_id: activity.id,
               requestData: revisionReq,
               timestamp: horaAccionNumber,
+              ...puestoCola,
             });
           }
         };
@@ -2990,6 +2994,7 @@ export default function ActivitiesScreen() {
             activity_id: activity.id,
             requestData,
             timestamp: horaAccionNumber,
+            ...puestoCola,
           };
           enqueueRevisionEquipoActions();
           Alert.alert('Acción actualizada', 'La acción se sincronizará cuando recuperes la conexión.');
@@ -3000,6 +3005,7 @@ export default function ActivitiesScreen() {
             activity_id: activity.id,
             requestData,
             timestamp: horaAccionNumber,
+            ...puestoCola,
           });
           enqueueRevisionEquipoActions();
           Alert.alert('Guardado offline', 'La acción se sincronizará cuando recuperes la conexión.');

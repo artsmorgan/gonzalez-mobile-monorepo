@@ -15,7 +15,7 @@ producción están marcados «requiere infraestructura / proveedor» con la soli
 | 1 | Autorización por objeto (BOLA/IDOR) | **Parcial** | Se corrigieron 9 rutas y la de reportes (#169); quedan **210 rutas con IDs de objeto sin control de alcance** (113 de escritura, 55 descargas de archivos). Falta una decisión de negocio: ver §1. |
 | 2 | Cuenta de BD y permisos | **Requiere infraestructura / proveedor** | Del código sale que el servidor **escribe** en la BD (no es de solo lectura). Los *grants* reales no se ven desde el repo. Se retiró una escritura peligrosa. |
 | 3 | SQL y rendimiento | **Hallazgos documentados** | SQL crudo solo con texto fijo (sin inyección). Casi todas las listas se leen sin `take`/paginación. |
-| 4 | Validez de la sesión | **Hallazgos documentados** | Access JWT de 1 día sin consulta de revocación; refresh rotado pero no atómico. |
+| 4 | Validez de la sesión | **Hallazgos documentados** | Access JWT de 1 día sin consulta de revocación (queda). El refresh ya rota de forma atómica. |
 | 5 | Sincronización | **Parcial** | Autoría corregida (#176 y evidencia); idempotencia por clave en marcas y en la API de acciones de Guardify (`docs/idempotencia-servidor.md`); las demás altas siguen sin clave. |
 | 6 | Red API–BD | **Requiere infraestructura / proveedor** | Sin datos en el repo. Se comprobó que los logs y `reportError` no guardan secretos. |
 | 7 | Evidencia y firmas | **Corregido el autor; límites documentados** | El autor ya no lo decide el cliente. Ubicación y hora siguen siendo declaradas por el cliente. |
@@ -45,7 +45,7 @@ Todas con pruebas automáticas que fallaban antes (`apps/server/utils/backendAud
 general de alcance**. «Alcance» de una persona en este sistema son sus plazas (`c_empleado_plaza`: división, contrato, sucursal, puesto), y esa
 información vive en tablas de Planillas. Casi todas las rutas reciben un ID (`corpo_id`, `puesto_id`, `empleado_id`, `marcaId`…) y lo usan tal cual.
 
-Cifras del inventario (análisis estático): **286 rutas**, 275 verifican la sesión, 226 reciben algún ID de objeto y **16 tienen control de alcance**
+Cifras del inventario (análisis estático, regenerado el 16 dic 2026): **308 rutas**, 296 verifican la sesión y **16 tienen control de alcance**
 (las 9 de arriba más `reportes`, los controles previos de super administrador las dos rutas de acciones de Guardify, que comprueban al actor contra el registro, y las dos de edición de documentos, que comprueban el rol y la marca). Las 210 restantes con IDs, por familia (entre paréntesis, las que escriben):
 
 `job-manuals` 15 (7) · `incidents` 14 (6) · `activities` 11 (8) · `articulo-mantenimiento` 11 (6) · `corporate-vehicles` 11 (8) · `puestos` 10 (5) ·
@@ -107,7 +107,7 @@ objeto padre; (3) lecturas. Cada issue necesita primero la regla de alcance del 
 - **Límites y paginación:** hay 99 `findMany` en rutas y solo 5 archivos usan `take`. Las listas se leen completas (necesario para las cachés
   sin conexión de la app, pero sin tope en el servidor). Los reportes usan `take: 50_000`; el de ingresos de usuario (`refresh_token`) es solo para
   administrador desde #169 y se limita por rango de fechas. **Recomendación:** tope por defecto en las listas que no alimentan una caché, e índice por
-  `createdAt` en `refresh_token`.
+  `createdAt` en `refresh_token` (**hecho**: migración `20261216130001_refresh_token_created_at_idx` en la API dinámica, por aplicar).
 - **N+1:** `check-permissions` consulta división, plaza, categoría salarial y categoría de empleado **dentro de un bucle por plaza**. Es el ejemplo
   claro; no se cambió porque la salida depende de Planillas y no hay prueba de equivalencia. Recomendación: una consulta con `include`/`in`.
 - **Tiempos máximos:** no hay plazo por consulta en el servidor (la app ya tiene plazos, #172). Recomendación: `connect_timeout`/`pool_timeout` y límite
@@ -122,7 +122,7 @@ objeto padre; (3) lecturas. Cada issue necesita primero la regla de alcance del 
 | Credenciales antiguas | Un refresh revocado, de otro empleado, de otra sesión o vencido se rechaza (401/403) | Correcto. |
 | Verificación del access token | **Solo firma y expiración** (`verifyAccessToken`): no consulta `refresh_token` ni la revocación | **Un access token sigue válido hasta 1 día después de cerrar sesión o de revocar la sesión**, salvo que Guardify esté en `on` (revoca por `gsid`). |
 | Reuso de un refresh revocado | Se rechaza, pero **no revoca el resto de la familia** | Si lo roban y lo usan primero, el usuario legítimo queda fuera y el ladrón conserva la sesión nueva. |
-| Atomicidad | `findFirst` → `update revoked` → `create` sin transacción | Dos refrescos simultáneos con el mismo token pueden pasar ambos (carrera). Cambio propuesto en la API dinámica: `updateMany({ where: { id, revoked: false } })` y exigir `count === 1`. No se aplicó porque ese repo no tiene pruebas automáticas. |
+| Atomicidad | **Corregida** (`gonzalez-mobile-dynamic-api/utils/rotarRefreshToken.ts`): todo en una transacción; el token viejo se reclama con `updateMany({ revoked: false })` y solo una de dos renovaciones simultáneas lo logra; margen de gracia de 2 min para el rebote al login | Sin hallazgo. (Este punto figuraba como pendiente en la primera versión del documento.) |
 | Logout sin red | La app borra sus credenciales locales y el servidor no se entera hasta que haya red | La sesión del servidor sigue viva hasta vencer; mitigación: cola de «cerrar sesión pendiente» (propuesta). |
 
 ## 5. Sincronización

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { evaluateAppVersion } from "./utils/appVersionGate";
+import { cuerpo403DePrueba, debeForzar403 } from "./utils/forzar403";
 
 function withCorsHeaders(response: NextResponse): NextResponse {
   response.headers.set("Access-Control-Allow-Origin", "*");
@@ -26,6 +27,9 @@ export function middleware(request: NextRequest) {
     queryVersion: request.nextUrl.searchParams.get("app_version"),
   });
   if (gate.blocked) return withCorsHeaders(NextResponse.json(gate.body, { status: gate.status }));
+
+  // Interruptor de pruebas (#211): 403 que no viene de Guardify, apagado salvo FORZAR_403_PRUEBA=on y nunca en producción (ver utils/forzar403.ts).
+  if (debeForzar403(request.method, request.nextUrl.pathname)) return withCorsHeaders(NextResponse.json(cuerpo403DePrueba(), { status: 403 }));
 
   return withCorsHeaders(NextResponse.next());
 }

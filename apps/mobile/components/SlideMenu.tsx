@@ -442,6 +442,11 @@ export default function SlideMenu({ isVisible, onClose, onHomePress, onProfilePr
     navigation.navigate('PermitRequest');
   };
 
+  const handleVacationRequestPress = () => {
+    onClose();
+    navigation.navigate('VacationRequest');
+  };
+
   const handleAttendanceControlPress = () => {
     onClose();
     navigation.navigate('AttendanceControl');
@@ -558,6 +563,7 @@ export default function SlideMenu({ isVisible, onClose, onHomePress, onProfilePr
       case 'general-induction-register': return <Ionicons name="document-text" size={20} color={isActive ? '#007AFF' : '#000000'} />;
       case 'attendance-control': return <Ionicons name="people" size={20} color={isActive ? '#007AFF' : '#000000'} />;
       case 'permit-request': return <Ionicons name="document-text" size={20} color={isActive ? '#007AFF' : '#000000'} />;
+      case 'vacation-request': return <Ionicons name="sunny" size={20} color={isActive ? '#007AFF' : '#000000'} />;
       case 'opening-closing-position': return <Ionicons name="business" size={20} color={isActive ? '#007AFF' : '#000000'} />;
       case 'acta-entrega-productos': return <Ionicons name="clipboard" size={20} color={isActive ? '#007AFF' : '#000000'} />;
       case 'physical-minute-agenda': return <Ionicons name="document-text" size={20} color={isActive ? '#007AFF' : '#000000'} />;
@@ -1644,6 +1650,34 @@ export default function SlideMenu({ isVisible, onClose, onHomePress, onProfilePr
                   ]}
                 >
                   Solicitud de permiso
+                </ThemedText>
+              </TouchableOpacity>
+            )}
+
+            {/* Solicitud de vacaciones: solo con internet y visible sin turno activo (solo depende de que el módulo esté liberado). */}
+            {canSee('vacation-request', releaseAction('vacation-request')) && (
+              <TouchableOpacity
+                style={[
+                  styles.menuItem,
+                  isActiveRoute('VacationRequest') && styles.activeMenuItem
+                ]}
+                onPress={handleVacationRequestPress}
+              >
+                <ThemedText
+                  style={[
+                    styles.menuItemText,
+                    isActiveRoute('VacationRequest') && styles.activeMenuItemText
+                  ]}
+                >
+                  {getActionIcon('vacation-request', isActiveRoute('VacationRequest'))}
+                </ThemedText>
+                <ThemedText
+                  style={[
+                    styles.menuItemText,
+                    isActiveRoute('VacationRequest') && styles.activeMenuItemText
+                  ]}
+                >
+                  Solicitud de vacaciones
                 </ThemedText>
               </TouchableOpacity>
             )}

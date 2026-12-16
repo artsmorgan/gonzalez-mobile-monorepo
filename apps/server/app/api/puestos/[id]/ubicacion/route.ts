@@ -6,6 +6,7 @@ import { prisma } from "../../../../../utils/prismaClient";
 import { sendNotificationByPlaza } from "../../../../../utils/sendNotification";
 
 import axios from "axios";
+import { cabecerasDePeticion, conAuditoriaPlanillas } from "../../../../../utils/auditoriaPlanillas";
 import { resolvePuestoHierarchy } from "../../../../../utils/resolvePuestoHierarchy";
 import { aPared } from "../../../../../utils/zonaHoraria";
 import { puestoPorId } from "../../../../../utils/proveedorDatos/estructura";
@@ -136,12 +137,14 @@ export async function PUT(
         const latitud_anterior = puesto.coordenadas_gpslat;
         const longitud_anterior = puesto.coordenadas_gpslng;
         
-        const planillasResponse = await axios.put(`${process.env.PLANILLAS_URL}/puestos/${puestoId}/coordenadas`, bodyUpdatePuesto, { 
+        const auditoria = cabecerasDePeticion(req, payload, "e_estructura_puesto", "UPDATE", (m) => console.warn("[puestos/ubicacion] sin cabeceras X-Audit:", m));
+        const planillasResponse = await conAuditoriaPlanillas(auditoria, (extra) => axios.put(`${process.env.PLANILLAS_URL}/puestos/${puestoId}/coordenadas`, bodyUpdatePuesto, { 
             headers: {
                 "Authorization": `Bearer ${planillasToken}`,
-                "Content-Type": "application/json"
+                "Content-Type": "application/json",
+                ...extra
             }
-        });
+        }), (e) => reportError(req, "api/puestos/[id]/ubicacion", "PUT", 400, `Planillas rechazó las cabeceras X-Audit: ${e instanceof Error ? e.message : e}`));
 
         if (!planillasResponse.data.success) {
             await reportError(req, "api/puestos/[id]/ubicacion", "PUT", 500, "Error al actualizar la ubicación del puesto");

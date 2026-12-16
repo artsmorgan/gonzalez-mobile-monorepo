@@ -3,6 +3,7 @@ import { authorizeMarcaAccess, denialBody } from "../../../../../utils/objectAcc
 import { isAdminFor } from "../../../../../utils/isSuperAdminEmpleado";
 import { PERM_REGISTROS_DE_OTROS } from "../../../../../utils/guardifyPermissions";
 import { prisma } from "../../../../../utils/prismaClient";
+import { cabecerasDePeticion, conAuditoriaPlanillas } from "../../../../../utils/auditoriaPlanillas";
 import { verifyAccessTokenByApi } from "../../../../../utils/verifyAccessTokenByApi";
 import { reportError } from "../../../../../utils/reportError";
 import axios from "axios";
@@ -68,16 +69,18 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
             return NextResponse.json({ status: false, message: "Empleado no encontrado" }, { status: 404 });
         }
 
-        const planillasResponse = await axios.post(`${process.env.PLANILLAS_URL}/marcas/revertir`, {
+        const auditoria = cabecerasDePeticion(req, payload, "c_marca_dia", "UPDATE", (m) => console.warn("[attendance/revert-leaving] sin cabeceras X-Audit:", m));
+        const planillasResponse = await conAuditoriaPlanillas(auditoria, (extra) => axios.post(`${process.env.PLANILLAS_URL}/marcas/revertir`, {
             marca_id: marcaDia.id,
             tipo: "salida",
             empleado_codigo: empleado.cedula
         }, {
             headers: {
                 "Authorization": `Bearer ${planillasToken}`,
-                "Content-Type": "application/json"
+                "Content-Type": "application/json",
+                ...extra
             }
-        });
+        }), (e) => reportError(req, "api/attendance/[id]/revert-leaving", "PUT", 400, `Planillas rechazó las cabeceras X-Audit: ${e instanceof Error ? e.message : e}`));
 
         if (!planillasResponse.data.success) {
             await reportError(req, "api/attendance/[id]/revert-leaving", "PUT", 500, "Error al marcar la salida en Planillas");

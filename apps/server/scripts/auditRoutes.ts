@@ -35,7 +35,7 @@ if (require.main === module) {
     lines.push("# Inventario de rutas de la API (generado)");
     lines.push("");
     lines.push("Generado con `scripts/auditRoutes.ts` (análisis estático, ver `utils/routeAudit.ts`). **No lo edites a mano**: vuelve a generarlo.");
-    lines.push("«Alcance» = la ruta llama a un control de pertenencia del objeto (`authorizeSelfOrAdmin`, `authorizeMarcaAccess`, `authorizeReportesOperation`, `isSuperAdminEmpleado`).");
+    lines.push("«Alcance» = la ruta llama a un control de pertenencia del objeto (`authorizeSelfOrAdmin`, `authorizeMarcaAccess`, `authorizeReportesOperation`, `isSuperAdminEmpleado`, `isAdminFor`).");
     lines.push("");
     lines.push(`Total: ${facts.length} rutas; con verificación de sesión: ${facts.filter(verifiesCaller).length}; con control de alcance: ${facts.filter((f) => f.objectScope).length}.`);
     lines.push("");
