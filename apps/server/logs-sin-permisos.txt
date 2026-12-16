@@ -1,0 +1,539 @@
+
+> gonzalez-mobile@0.1.0 dev
+> next dev
+
+ ⚠ Warning: Next.js inferred your workspace root, but it may not be correct.
+ We detected multiple lockfiles and selected the directory of C:\Users\Usuario\package-lock.json as the root directory.
+ To silence this warning, set `outputFileTracingRoot` in your Next.js config, or consider removing one of the lockfiles if it's not needed.
+   See https://nextjs.org/docs/app/api-reference/config/next-config-js/output#caveats for more information.
+ Detected additional lockfiles: 
+   * C:\Users\Usuario\Documents\GitHub\gonzalez-mobile-monorepo\package-lock.json
+
+   ▲ Next.js 15.5.9
+   - Local:        http://localhost:3000
+   - Network:      http://172.24.160.1:3000
+   - Environments: .env
+   - Experiments (use with caution):
+     · serverActions
+     · middlewareClientMaxBodySize: "128mb"
+
+ ✓ Starting...
+ ✓ Ready in 14.3s
+ ✓ Compiled /middleware in 486ms (159 modules)
+ ○ Compiling /api/acta-entrega-productos ...
+ ✓ Compiled /api/acta-entrega-productos in 2.4s (579 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.acta-de-entrega-de-productos","route":"/api/acta-entrega-productos","method":"POST","role":"Custom","status":"ACTIVE"}}
+Expected property name or '}' in JSON at position 1 (line 1 column 2)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.acta-de-entrega-de-productos","route":"/api/acta-entrega-productos","method":"POST","role":"Custom","status":"ACTIVE"}}
+ POST /api/acta-entrega-productos 400 in 7348ms
+ ○ Compiling /api/acta-entrega-productos/[id]/image/[imageId] ...
+ ✓ Compiled /api/acta-entrega-productos/[id]/image/[imageId] in 1031ms (581 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.acta-de-entrega-de-productos","route":"/api/acta-entrega-productos/999999999/image/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.acta-de-entrega-de-productos","route":"/api/acta-entrega-productos/999999999/image/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/acta-entrega-productos/999999999/image/999999999 404 in 5921ms
+ ○ Compiling /api/acta-entrega-productos/[id] ...
+ ✓ Compiled /api/acta-entrega-productos/[id] in 572ms (583 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.acta-de-entrega-de-productos","route":"/api/acta-entrega-productos/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+Expected property name or '}' in JSON at position 1 (line 1 column 2)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.acta-de-entrega-de-productos","route":"/api/acta-entrega-productos/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+ PUT /api/acta-entrega-productos/999999999 400 in 5214ms
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.acta-de-entrega-de-productos","route":"/api/acta-entrega-productos/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.acta-de-entrega-de-productos","route":"/api/acta-entrega-productos/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/acta-entrega-productos/999999999 404 in 1230ms
+ ○ Compiling /api/agenda-minuta ...
+ ✓ Compiled /api/agenda-minuta in 1324ms (588 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"bitacora.agenda-minuta","route":"/api/agenda-minuta","method":"POST","role":"Custom","status":"ACTIVE"}}
+Expected property name or '}' in JSON at position 1 (line 1 column 2)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"bitacora.agenda-minuta","route":"/api/agenda-minuta","method":"POST","role":"Custom","status":"ACTIVE"}}
+ POST /api/agenda-minuta 400 in 4855ms
+ ○ Compiling /api/agenda-minuta/[id]/image/[imageId] ...
+ ✓ Compiled /api/agenda-minuta/[id]/image/[imageId] in 756ms (590 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"bitacora.agenda-minuta","route":"/api/agenda-minuta/999999999/image/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"bitacora.agenda-minuta","route":"/api/agenda-minuta/999999999/image/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/agenda-minuta/999999999/image/999999999 404 in 5718ms
+ ○ Compiling /api/agenda-minuta/[id] ...
+ ✓ Compiled /api/agenda-minuta/[id] in 867ms (592 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"bitacora.agenda-minuta","route":"/api/agenda-minuta/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+Expected property name or '}' in JSON at position 1 (line 1 column 2)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"bitacora.agenda-minuta","route":"/api/agenda-minuta/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+ PUT /api/agenda-minuta/999999999 400 in 6737ms
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"bitacora.agenda-minuta","route":"/api/agenda-minuta/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"bitacora.agenda-minuta","route":"/api/agenda-minuta/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/agenda-minuta/999999999 404 in 1267ms
+ ○ Compiling /api/apreciacion-vulnerabilidad ...
+ ✓ Compiled /api/apreciacion-vulnerabilidad in 1160ms (594 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.apreciacion-de-vulnerabilidad","route":"/api/apreciacion-vulnerabilidad","method":"POST","role":"Custom","status":"ACTIVE"}}
+Error in POST /api/apreciacion-vulnerabilidad: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.apreciacion-de-vulnerabilidad","route":"/api/apreciacion-vulnerabilidad","method":"POST","role":"Custom","status":"ACTIVE"}}
+ POST /api/apreciacion-vulnerabilidad 500 in 4584ms
+ ○ Compiling /api/apreciacion-vulnerabilidad/[id]/firma-solicitante ...
+ ✓ Compiled /api/apreciacion-vulnerabilidad/[id]/firma-solicitante in 962ms (596 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.apreciacion-de-vulnerabilidad","route":"/api/apreciacion-vulnerabilidad/999999999/firma-solicitante","method":"PUT","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.apreciacion-de-vulnerabilidad","route":"/api/apreciacion-vulnerabilidad/999999999/firma-solicitante","method":"PUT","role":"Custom","status":"ACTIVE"}}
+ PUT /api/apreciacion-vulnerabilidad/999999999/firma-solicitante 400 in 6282ms
+ ○ Compiling /api/apreciacion-vulnerabilidad/[id]/image/[imageId] ...
+ ✓ Compiled /api/apreciacion-vulnerabilidad/[id]/image/[imageId] in 1065ms (598 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.apreciacion-de-vulnerabilidad","route":"/api/apreciacion-vulnerabilidad/999999999/image/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.apreciacion-de-vulnerabilidad","route":"/api/apreciacion-vulnerabilidad/999999999/image/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/apreciacion-vulnerabilidad/999999999/image/999999999 404 in 6182ms
+ ○ Compiling /api/apreciacion-vulnerabilidad/[id] ...
+ ✓ Compiled /api/apreciacion-vulnerabilidad/[id] in 1522ms (600 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.apreciacion-de-vulnerabilidad","route":"/api/apreciacion-vulnerabilidad/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.apreciacion-de-vulnerabilidad","route":"/api/apreciacion-vulnerabilidad/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+ PUT /api/apreciacion-vulnerabilidad/999999999 404 in 7397ms
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.apreciacion-de-vulnerabilidad","route":"/api/apreciacion-vulnerabilidad/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.apreciacion-de-vulnerabilidad","route":"/api/apreciacion-vulnerabilidad/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/apreciacion-vulnerabilidad/999999999 404 in 1091ms
+ ○ Compiling /api/attendance-control ...
+ ✓ Compiled /api/attendance-control in 1591ms (602 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"asistencia.control-de-asistencia","route":"/api/attendance-control","method":"POST","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"asistencia.control-de-asistencia","route":"/api/attendance-control","method":"POST","role":"Custom","status":"ACTIVE"}}
+ POST /api/attendance-control 400 in 5508ms
+ ○ Compiling /api/attendance-control/[id]/employee-signature ...
+ ✓ Compiled /api/attendance-control/[id]/employee-signature in 3.9s (602 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"asistencia.control-de-asistencia","route":"/api/attendance-control/999999999/employee-signature","method":"PUT","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"asistencia.control-de-asistencia","route":"/api/attendance-control/999999999/employee-signature","method":"PUT","role":"Custom","status":"ACTIVE"}}
+ PUT /api/attendance-control/999999999/employee-signature 400 in 13684ms
+ ○ Compiling /api/attendance-control/[id]/images/[imageId] ...
+ ✓ Compiled /api/attendance-control/[id]/images/[imageId] in 1466ms (599 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"asistencia.control-de-asistencia","route":"/api/attendance-control/999999999/images/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"asistencia.control-de-asistencia","route":"/api/attendance-control/999999999/images/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/attendance-control/999999999/images/999999999 404 in 10977ms
+ ○ Compiling /api/attendance-control/[id]/refresh-colaboradores ...
+ ✓ Compiled /api/attendance-control/[id]/refresh-colaboradores in 2s (597 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"asistencia.control-de-asistencia","route":"/api/attendance-control/999999999/refresh-colaboradores","method":"POST","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"asistencia.control-de-asistencia","route":"/api/attendance-control/999999999/refresh-colaboradores","method":"POST","role":"Custom","status":"ACTIVE"}}
+ POST /api/attendance-control/999999999/refresh-colaboradores 404 in 8516ms
+ ○ Compiling /api/attendance-control/[id] ...
+ ✓ Compiled /api/attendance-control/[id] in 1240ms (596 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"asistencia.control-de-asistencia","route":"/api/attendance-control/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"asistencia.control-de-asistencia","route":"/api/attendance-control/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+ PUT /api/attendance-control/999999999 404 in 7344ms
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"asistencia.control-de-asistencia","route":"/api/attendance-control/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"asistencia.control-de-asistencia","route":"/api/attendance-control/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/attendance-control/999999999 404 in 1471ms
+ ○ Compiling /api/bitacora-vehiculo-detenido ...
+ ✓ Compiled /api/bitacora-vehiculo-detenido in 1886ms (595 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"bitacora.revision-de-vehiculos","route":"/api/bitacora-vehiculo-detenido","method":"POST","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"bitacora.revision-de-vehiculos","route":"/api/bitacora-vehiculo-detenido","method":"POST","role":"Custom","status":"ACTIVE"}}
+ POST /api/bitacora-vehiculo-detenido 400 in 5333ms
+ ○ Compiling /api/bitacora-vehiculo-detenido/[id]/image/[image] ...
+ ✓ Compiled /api/bitacora-vehiculo-detenido/[id]/image/[image] in 1170ms (595 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"bitacora.revision-de-vehiculos","route":"/api/bitacora-vehiculo-detenido/999999999/image/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"bitacora.revision-de-vehiculos","route":"/api/bitacora-vehiculo-detenido/999999999/image/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/bitacora-vehiculo-detenido/999999999/image/999999999 400 in 7090ms
+ ○ Compiling /api/bitacora-vehiculo-detenido/[id] ...
+ ✓ Compiled /api/bitacora-vehiculo-detenido/[id] in 1043ms (597 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"bitacora.revision-de-vehiculos","route":"/api/bitacora-vehiculo-detenido/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"bitacora.revision-de-vehiculos","route":"/api/bitacora-vehiculo-detenido/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+ PUT /api/bitacora-vehiculo-detenido/999999999 404 in 6815ms
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"bitacora.revision-de-vehiculos","route":"/api/bitacora-vehiculo-detenido/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"bitacora.revision-de-vehiculos","route":"/api/bitacora-vehiculo-detenido/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/bitacora-vehiculo-detenido/999999999 404 in 1041ms
+ ○ Compiling /api/checklist-supervision ...
+ ✓ Compiled /api/checklist-supervision in 2.1s (626 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.checklist-de-supervision","route":"/api/checklist-supervision","method":"POST","role":"Custom","status":"ACTIVE"}}
+Error in POST /api/checklist-supervision: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.checklist-de-supervision","route":"/api/checklist-supervision","method":"POST","role":"Custom","status":"ACTIVE"}}
+ POST /api/checklist-supervision 500 in 5593ms
+ ○ Compiling /api/checklist-supervision/[id] ...
+ ✓ Compiled /api/checklist-supervision/[id] in 1480ms (628 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.checklist-de-supervision","route":"/api/checklist-supervision/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+Error in PUT /api/checklist-supervision/[id]: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.checklist-de-supervision","route":"/api/checklist-supervision/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+ PUT /api/checklist-supervision/999999999 500 in 7859ms
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.checklist-de-supervision","route":"/api/checklist-supervision/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.checklist-de-supervision","route":"/api/checklist-supervision/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/checklist-supervision/999999999 404 in 1224ms
+ ○ Compiling /api/complaints-master ...
+ ✓ Compiled /api/complaints-master in 1751ms (629 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.maestro-de-quejas","route":"/api/complaints-master","method":"POST","role":"Custom","status":"ACTIVE"}}
+Expected property name or '}' in JSON at position 1 (line 1 column 2)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.maestro-de-quejas","route":"/api/complaints-master","method":"POST","role":"Custom","status":"ACTIVE"}}
+ POST /api/complaints-master 500 in 5210ms
+ ○ Compiling /api/complaints-master/[id]/files/[fileId] ...
+ ✓ Compiled /api/complaints-master/[id]/files/[fileId] in 1310ms (629 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.maestro-de-quejas","route":"/api/complaints-master/999999999/files/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.maestro-de-quejas","route":"/api/complaints-master/999999999/files/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/complaints-master/999999999/files/999999999 404 in 6977ms
+ ○ Compiling /api/complaints-master/[id] ...
+ ✓ Compiled /api/complaints-master/[id] in 801ms (629 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.maestro-de-quejas","route":"/api/complaints-master/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+Expected property name or '}' in JSON at position 1 (line 1 column 2)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.maestro-de-quejas","route":"/api/complaints-master/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+ PUT /api/complaints-master/999999999 500 in 5831ms
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.maestro-de-quejas","route":"/api/complaints-master/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.maestro-de-quejas","route":"/api/complaints-master/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/complaints-master/999999999 404 in 1218ms
+ ○ Compiling /api/documentos-entregados ...
+ ✓ Compiled /api/documentos-entregados in 1363ms (631 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.documentos-entregados","route":"/api/documentos-entregados","method":"POST","role":"Custom","status":"ACTIVE"}}
+Error in POST /api/documentos-entregados: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.documentos-entregados","route":"/api/documentos-entregados","method":"POST","role":"Custom","status":"ACTIVE"}}
+ POST /api/documentos-entregados 500 in 5117ms
+ ○ Compiling /api/documentos-entregados/[id] ...
+ ✓ Compiled /api/documentos-entregados/[id] in 1482ms (633 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.documentos-entregados","route":"/api/documentos-entregados/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+Error in PUT /api/documentos-entregados/[id]: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.documentos-entregados","route":"/api/documentos-entregados/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+ PUT /api/documentos-entregados/999999999 500 in 6792ms
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.documentos-entregados","route":"/api/documentos-entregados/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.documentos-entregados","route":"/api/documentos-entregados/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/documentos-entregados/999999999 400 in 910ms
+ ○ Compiling /api/encuesta-nps ...
+ ✓ Compiled /api/encuesta-nps in 1415ms (672 modules)
+[dotenv@17.2.2] injecting env (0) from .env -- tip: 📡 version env with Radar: https://dotenvx.com/radar
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.encuestas-de-satisfaccion","route":"/api/encuesta-nps","method":"POST","role":"Custom","status":"ACTIVE"}}
+Expected property name or '}' in JSON at position 1 (line 1 column 2)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.encuestas-de-satisfaccion","route":"/api/encuesta-nps","method":"POST","role":"Custom","status":"ACTIVE"}}
+ POST /api/encuesta-nps 500 in 4798ms
+ ○ Compiling /api/encuesta-nps/[id] ...
+ ✓ Compiled /api/encuesta-nps/[id] in 1367ms (672 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.encuestas-de-satisfaccion","route":"/api/encuesta-nps/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.encuestas-de-satisfaccion","route":"/api/encuesta-nps/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/encuesta-nps/999999999 404 in 7018ms
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.encuestas-de-satisfaccion","route":"/api/encuesta-nps/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.encuestas-de-satisfaccion","route":"/api/encuesta-nps/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+ PUT /api/encuesta-nps/999999999 404 in 1029ms
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.encuestas-de-satisfaccion","route":"/api/encuesta-nps/999999999","method":"PATCH","role":"Custom","status":"ACTIVE"}}
+Error in PATCH /api/encuesta-nps/[id]: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.encuestas-de-satisfaccion","route":"/api/encuesta-nps/999999999","method":"PATCH","role":"Custom","status":"ACTIVE"}}
+ PATCH /api/encuesta-nps/999999999 500 in 893ms
+ ○ Compiling /api/entrega-puestos ...
+ ✓ Compiled /api/entrega-puestos in 1703ms (697 modules)
+[dotenv@17.2.2] injecting env (0) from .env -- tip: ⚙️  enable debug logging with { debug: true }
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.entrega-de-puestos","route":"/api/entrega-puestos","method":"POST","role":"Custom","status":"ACTIVE"}}
+Expected property name or '}' in JSON at position 1 (line 1 column 2)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.entrega-de-puestos","route":"/api/entrega-puestos","method":"POST","role":"Custom","status":"ACTIVE"}}
+ POST /api/entrega-puestos 500 in 5018ms
+ ○ Compiling /api/evaluation ...
+ ✓ Compiled /api/evaluation in 1545ms (699 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.evaluacion-de-personal","route":"/api/evaluation","method":"POST","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.evaluacion-de-personal","route":"/api/evaluation","method":"POST","role":"Custom","status":"ACTIVE"}}
+ POST /api/evaluation 400 in 4762ms
+ ○ Compiling /api/evaluation/[id] ...
+ ✓ Compiled /api/evaluation/[id] in 1246ms (701 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.evaluacion-de-personal","route":"/api/evaluation/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.evaluacion-de-personal","route":"/api/evaluation/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/evaluation/999999999 404 in 6413ms
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.evaluacion-de-personal","route":"/api/evaluation/999999999","method":"PATCH","role":"Custom","status":"ACTIVE"}}
+Error in PATCH /api/evaluation/[id]: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.evaluacion-de-personal","route":"/api/evaluation/999999999","method":"PATCH","role":"Custom","status":"ACTIVE"}}
+ PATCH /api/evaluation/999999999 500 in 935ms
+ ○ Compiling /api/general-induction-register ...
+ ✓ Compiled /api/general-induction-register in 1310ms (694 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.induccion-general","route":"/api/general-induction-register","method":"POST","role":"Custom","status":"ACTIVE"}}
+Expected property name or '}' in JSON at position 1 (line 1 column 2)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.induccion-general","route":"/api/general-induction-register","method":"POST","role":"Custom","status":"ACTIVE"}}
+ POST /api/general-induction-register 500 in 4539ms
+ ○ Compiling /api/general-induction-register/[id]/image/[imageId] ...
+ ✓ Compiled /api/general-induction-register/[id]/image/[imageId] in 1019ms (696 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.induccion-general","route":"/api/general-induction-register/999999999/image/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.induccion-general","route":"/api/general-induction-register/999999999/image/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/general-induction-register/999999999/image/999999999 404 in 6638ms
+ ○ Compiling /api/general-induction-register/[id] ...
+ ✓ Compiled /api/general-induction-register/[id] in 1595ms (689 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.induccion-general","route":"/api/general-induction-register/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+Expected property name or '}' in JSON at position 1 (line 1 column 2)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.induccion-general","route":"/api/general-induction-register/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+ PUT /api/general-induction-register/999999999 500 in 6722ms
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.induccion-general","route":"/api/general-induction-register/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.induccion-general","route":"/api/general-induction-register/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/general-induction-register/999999999 404 in 993ms
+ ○ Compiling /api/incidents ...
+ ✓ Compiled /api/incidents in 1373ms (692 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"incidentes.incidentes","route":"/api/incidents","method":"POST","role":"Custom","status":"ACTIVE"}}
+Error in POST /api/incidents: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"incidentes.incidentes","route":"/api/incidents","method":"POST","role":"Custom","status":"ACTIVE"}}
+ POST /api/incidents 500 in 4484ms
+ ○ Compiling /api/incidents/[id]/contributions ...
+ ✓ Compiled /api/incidents/[id]/contributions in 1146ms (694 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"incidentes.incidentes","route":"/api/incidents/999999999/contributions","method":"POST","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"incidentes.incidentes","route":"/api/incidents/999999999/contributions","method":"POST","role":"Custom","status":"ACTIVE"}}
+ POST /api/incidents/999999999/contributions 404 in 6699ms
+ ○ Compiling /api/incidents/[id]/contributions/[contributionId]/files/[fileId] ...
+ ✓ Compiled /api/incidents/[id]/contributions/[contributionId]/files/[fileId] in 1471ms (691 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"incidentes.incidentes","route":"/api/incidents/999999999/contributions/999999999/files/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"incidentes.incidentes","route":"/api/incidents/999999999/contributions/999999999/files/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/incidents/999999999/contributions/999999999/files/999999999 404 in 7581ms
+ ○ Compiling /api/incidents/[id]/contributions/[contributionId] ...
+ ✓ Compiled /api/incidents/[id]/contributions/[contributionId] in 1364ms (649 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"incidentes.incidentes","route":"/api/incidents/999999999/contributions/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"incidentes.incidentes","route":"/api/incidents/999999999/contributions/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+ PUT /api/incidents/999999999/contributions/999999999 404 in 7422ms
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"incidentes.incidentes","route":"/api/incidents/999999999/contributions/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"incidentes.incidentes","route":"/api/incidents/999999999/contributions/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/incidents/999999999/contributions/999999999 404 in 1062ms
+ ○ Compiling /api/incidents/[id]/files/[fileId] ...
+ ✓ Compiled /api/incidents/[id]/files/[fileId] in 1971ms (649 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"incidentes.incidentes","route":"/api/incidents/999999999/files/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"incidentes.incidentes","route":"/api/incidents/999999999/files/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/incidents/999999999/files/999999999 404 in 7282ms
+ ○ Compiling /api/incidents/[id] ...
+ ✓ Compiled /api/incidents/[id] in 1855ms (602 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"incidentes.incidentes","route":"/api/incidents/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"incidentes.incidentes","route":"/api/incidents/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+ PUT /api/incidents/999999999 404 in 7422ms
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"incidentes.incidentes","route":"/api/incidents/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"incidentes.incidentes","route":"/api/incidents/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/incidents/999999999 404 in 1437ms
+ ○ Compiling /api/induction-tour-record ...
+ ✓ Compiled /api/induction-tour-record in 1969ms (601 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.induccion-y-recorrido","route":"/api/induction-tour-record","method":"POST","role":"Custom","status":"ACTIVE"}}
+Expected property name or '}' in JSON at position 1 (line 1 column 2)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.induccion-y-recorrido","route":"/api/induction-tour-record","method":"POST","role":"Custom","status":"ACTIVE"}}
+ POST /api/induction-tour-record 500 in 6442ms
+ ○ Compiling /api/induction-tour-record/[id] ...
+ ✓ Compiled /api/induction-tour-record/[id] in 1068ms (599 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.induccion-y-recorrido","route":"/api/induction-tour-record/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+Expected property name or '}' in JSON at position 1 (line 1 column 2)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.induccion-y-recorrido","route":"/api/induction-tour-record/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+ PUT /api/induction-tour-record/999999999 500 in 7623ms
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.induccion-y-recorrido","route":"/api/induction-tour-record/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"supervision.induccion-y-recorrido","route":"/api/induction-tour-record/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/induction-tour-record/999999999 404 in 1244ms
+ ○ Compiling /api/llaveros ...
+ ✓ Compiled /api/llaveros in 1699ms (601 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.llaves","route":"/api/llaveros","method":"POST","role":"Custom","status":"ACTIVE"}}
+Error in POST /api/llaveros: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.llaves","route":"/api/llaveros","method":"POST","role":"Custom","status":"ACTIVE"}}
+ POST /api/llaveros 500 in 5030ms
+ ○ Compiling /api/llaveros/[id]/movimientos ...
+ ✓ Compiled /api/llaveros/[id]/movimientos in 1013ms (603 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.llaves","route":"/api/llaveros/999999999/movimientos","method":"POST","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.llaves","route":"/api/llaveros/999999999/movimientos","method":"POST","role":"Custom","status":"ACTIVE"}}
+ POST /api/llaveros/999999999/movimientos 404 in 6254ms
+ ○ Compiling /api/llaveros/[id]/movimientos/[movId] ...
+ ✓ Compiled /api/llaveros/[id]/movimientos/[movId] in 1040ms (595 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.llaves","route":"/api/llaveros/999999999/movimientos/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+Error in PUT /api/llaveros/[id]/movimientos/[movId]: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.llaves","route":"/api/llaveros/999999999/movimientos/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+ PUT /api/llaveros/999999999/movimientos/999999999 500 in 7328ms
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.llaves","route":"/api/llaveros/999999999/movimientos/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.llaves","route":"/api/llaveros/999999999/movimientos/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/llaveros/999999999/movimientos/999999999 400 in 1205ms
+ ○ Compiling /api/llaveros/[id] ...
+ ✓ Compiled /api/llaveros/[id] in 2.7s (595 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.llaves","route":"/api/llaveros/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+Error in PUT /api/llaveros/[id]: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.llaves","route":"/api/llaveros/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+ PUT /api/llaveros/999999999 500 in 8665ms
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.llaves","route":"/api/llaveros/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.llaves","route":"/api/llaveros/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/llaveros/999999999 400 in 1069ms
+ ○ Compiling /api/llaves ...
+ ✓ Compiled /api/llaves in 1749ms (597 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.llaves","route":"/api/llaves","method":"POST","role":"Custom","status":"ACTIVE"}}
+Error in POST /api/llaves: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.llaves","route":"/api/llaves","method":"POST","role":"Custom","status":"ACTIVE"}}
+ POST /api/llaves 500 in 5418ms
+ ○ Compiling /api/llaves/[id]/movimientos ...
+ ✓ Compiled /api/llaves/[id]/movimientos in 2.3s (599 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.llaves","route":"/api/llaves/999999999/movimientos","method":"POST","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.llaves","route":"/api/llaves/999999999/movimientos","method":"POST","role":"Custom","status":"ACTIVE"}}
+ POST /api/llaves/999999999/movimientos 404 in 9260ms
+ ○ Compiling /api/llaves/[id]/movimientos/[movId] ...
+ ✓ Compiled /api/llaves/[id]/movimientos/[movId] in 2.2s (594 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.llaves","route":"/api/llaves/999999999/movimientos/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+Error in PUT /api/llaves/[id]/movimientos/[movId]: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.llaves","route":"/api/llaves/999999999/movimientos/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+ PUT /api/llaves/999999999/movimientos/999999999 500 in 8091ms
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.llaves","route":"/api/llaves/999999999/movimientos/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.llaves","route":"/api/llaves/999999999/movimientos/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/llaves/999999999/movimientos/999999999 400 in 865ms
+ ○ Compiling /api/llaves/[id] ...
+ ✓ Compiled /api/llaves/[id] in 1125ms (594 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.llaves","route":"/api/llaves/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+Error in PUT /api/llaves/[id]: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.llaves","route":"/api/llaves/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+ PUT /api/llaves/999999999 500 in 7469ms
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.llaves","route":"/api/llaves/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.llaves","route":"/api/llaves/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/llaves/999999999 400 in 926ms
+ ○ Compiling /api/mantenimiento-equipo/bulk-articulos ...
+ ✓ Compiled /api/mantenimiento-equipo/bulk-articulos in 3.5s (600 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.equipo-del-puesto","route":"/api/mantenimiento-equipo/bulk-articulos","method":"POST","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.equipo-del-puesto","route":"/api/mantenimiento-equipo/bulk-articulos","method":"POST","role":"Custom","status":"ACTIVE"}}
+ POST /api/mantenimiento-equipo/bulk-articulos 400 in 8472ms
+ ○ Compiling /api/mantenimiento-equipo/validar-puestos-codigos ...
+ ✓ Compiled /api/mantenimiento-equipo/validar-puestos-codigos in 914ms (598 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.equipo-del-puesto","route":"/api/mantenimiento-equipo/validar-puestos-codigos","method":"POST","role":"Custom","status":"ACTIVE"}}
+Error in POST /api/mantenimiento-equipo/validar-puestos-codigos: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.equipo-del-puesto","route":"/api/mantenimiento-equipo/validar-puestos-codigos","method":"POST","role":"Custom","status":"ACTIVE"}}
+ POST /api/mantenimiento-equipo/validar-puestos-codigos 500 in 3978ms
+ ○ Compiling /api/modules-release/[id] ...
+ ✓ Compiled /api/modules-release/[id] in 1589ms (601 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.visibilidad-de-modulos","route":"/api/modules-release/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"admin","empleado":3722,"permission":"administracion.visibilidad-de-modulos","route":"/api/modules-release/999999999","legacy":true,"guardify":false}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.visibilidad-de-modulos","route":"/api/modules-release/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+ PUT /api/modules-release/999999999 400 in 7824ms
+ ○ Compiling /api/mutuos-acuerdos ...
+ ✓ Compiled /api/mutuos-acuerdos in 1743ms (605 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"asistencia.mutuos-acuerdos","route":"/api/mutuos-acuerdos","method":"POST","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"asistencia.mutuos-acuerdos","route":"/api/mutuos-acuerdos","method":"POST","role":"Custom","status":"ACTIVE"}}
+ POST /api/mutuos-acuerdos 400 in 5087ms
+ ○ Compiling /api/mutuos-acuerdos/[id]/firma-ejecutivo ...
+ ✓ Compiled /api/mutuos-acuerdos/[id]/firma-ejecutivo in 1199ms (609 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"asistencia.mutuos-acuerdos","route":"/api/mutuos-acuerdos/999999999/firma-ejecutivo","method":"PUT","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"asistencia.mutuos-acuerdos","route":"/api/mutuos-acuerdos/999999999/firma-ejecutivo","method":"PUT","role":"Custom","status":"ACTIVE"}}
+ PUT /api/mutuos-acuerdos/999999999/firma-ejecutivo 400 in 6387ms
+ ○ Compiling /api/mutuos-acuerdos/[id]/reject ...
+ ✓ Compiled /api/mutuos-acuerdos/[id]/reject in 860ms (607 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"asistencia.mutuos-acuerdos","route":"/api/mutuos-acuerdos/999999999/reject","method":"PUT","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"asistencia.mutuos-acuerdos","route":"/api/mutuos-acuerdos/999999999/reject","method":"PUT","role":"Custom","status":"ACTIVE"}}
+ PUT /api/mutuos-acuerdos/999999999/reject 404 in 7057ms
+ ○ Compiling /api/mutuos-acuerdos/[id] ...
+ ✓ Compiled /api/mutuos-acuerdos/[id] in 1503ms (609 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"asistencia.mutuos-acuerdos","route":"/api/mutuos-acuerdos/999999999","method":"PATCH","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"asistencia.mutuos-acuerdos","route":"/api/mutuos-acuerdos/999999999","method":"PATCH","role":"Custom","status":"ACTIVE"}}
+ PATCH /api/mutuos-acuerdos/999999999 400 in 7570ms
+ ○ Compiling /api/nomenclators/[tipo] ...
+ ✓ Compiled /api/nomenclators/[tipo] in 1006ms (610 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.nomencladores","route":"/api/nomenclators/no-existe","method":"POST","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.nomencladores","route":"/api/nomenclators/no-existe","method":"POST","role":"Custom","status":"ACTIVE"}}
+ POST /api/nomenclators/no-existe 400 in 5869ms
+ ○ Compiling /api/nomenclators/[tipo]/[id] ...
+ ✓ Compiled /api/nomenclators/[tipo]/[id] in 2.7s (612 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.nomencladores","route":"/api/nomenclators/no-existe/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.nomencladores","route":"/api/nomenclators/no-existe/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+ PUT /api/nomenclators/no-existe/999999999 400 in 9042ms
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.nomencladores","route":"/api/nomenclators/no-existe/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.nomencladores","route":"/api/nomenclators/no-existe/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/nomenclators/no-existe/999999999 400 in 981ms
+ ○ Compiling /api/non-conforming-product ...
+ ✓ Compiled /api/non-conforming-product in 1566ms (616 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"incidentes.producto-no-conforme","route":"/api/non-conforming-product","method":"POST","role":"Custom","status":"ACTIVE"}}
+Expected property name or '}' in JSON at position 1 (line 1 column 2)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"incidentes.producto-no-conforme","route":"/api/non-conforming-product","method":"POST","role":"Custom","status":"ACTIVE"}}
+ POST /api/non-conforming-product 500 in 5072ms
+ ○ Compiling /api/non-conforming-product/[id]/archivo/[archivoId] ...
+ ✓ Compiled /api/non-conforming-product/[id]/archivo/[archivoId] in 1221ms (615 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"incidentes.producto-no-conforme","route":"/api/non-conforming-product/999999999/archivo/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"incidentes.producto-no-conforme","route":"/api/non-conforming-product/999999999/archivo/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/non-conforming-product/999999999/archivo/999999999 404 in 7637ms
+ ○ Compiling /api/non-conforming-product/[id] ...
+ ✓ Compiled /api/non-conforming-product/[id] in 1222ms (616 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"incidentes.producto-no-conforme","route":"/api/non-conforming-product/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+Expected property name or '}' in JSON at position 1 (line 1 column 2)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"incidentes.producto-no-conforme","route":"/api/non-conforming-product/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+ PUT /api/non-conforming-product/999999999 500 in 6300ms
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"incidentes.producto-no-conforme","route":"/api/non-conforming-product/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"incidentes.producto-no-conforme","route":"/api/non-conforming-product/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/non-conforming-product/999999999 404 in 1164ms
+ ○ Compiling /api/opening-closing-position ...
+ ✓ Compiled /api/opening-closing-position in 1941ms (616 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.apertura-cierre-de-puesto","route":"/api/opening-closing-position","method":"POST","role":"Custom","status":"ACTIVE"}}
+Expected property name or '}' in JSON at position 1 (line 1 column 2)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.apertura-cierre-de-puesto","route":"/api/opening-closing-position","method":"POST","role":"Custom","status":"ACTIVE"}}
+ POST /api/opening-closing-position 400 in 5269ms
+ ○ Compiling /api/opening-closing-position/[id]/image/[imageId] ...
+ ✓ Compiled /api/opening-closing-position/[id]/image/[imageId] in 1447ms (618 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.apertura-cierre-de-puesto","route":"/api/opening-closing-position/999999999/image/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.apertura-cierre-de-puesto","route":"/api/opening-closing-position/999999999/image/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/opening-closing-position/999999999/image/999999999 404 in 7014ms
+ ○ Compiling /api/opening-closing-position/[id] ...
+ ✓ Compiled /api/opening-closing-position/[id] in 2s (615 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.apertura-cierre-de-puesto","route":"/api/opening-closing-position/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+Expected property name or '}' in JSON at position 1 (line 1 column 2)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.apertura-cierre-de-puesto","route":"/api/opening-closing-position/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+ PUT /api/opening-closing-position/999999999 400 in 7653ms
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.apertura-cierre-de-puesto","route":"/api/opening-closing-position/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.apertura-cierre-de-puesto","route":"/api/opening-closing-position/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/opening-closing-position/999999999 404 in 1217ms
+ ○ Compiling /api/permit-request ...
+ ✓ Compiled /api/permit-request in 1908ms (610 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"asistencia.solicitud-de-permiso","route":"/api/permit-request","method":"POST","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"asistencia.solicitud-de-permiso","route":"/api/permit-request","method":"POST","role":"Custom","status":"ACTIVE"}}
+ POST /api/permit-request 400 in 5466ms
+ ○ Compiling /api/permit-request/[id]/reject ...
+ ✓ Compiled /api/permit-request/[id]/reject in 1537ms (616 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"asistencia.solicitud-de-permiso","route":"/api/permit-request/999999999/reject","method":"PUT","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"asistencia.solicitud-de-permiso","route":"/api/permit-request/999999999/reject","method":"PUT","role":"Custom","status":"ACTIVE"}}
+ PUT /api/permit-request/999999999/reject 404 in 7597ms
+ ○ Compiling /api/permit-request/[id] ...
+ ✓ Compiled /api/permit-request/[id] in 1653ms (619 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"asistencia.solicitud-de-permiso","route":"/api/permit-request/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"asistencia.solicitud-de-permiso","route":"/api/permit-request/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+ PUT /api/permit-request/999999999 400 in 6774ms
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"asistencia.solicitud-de-permiso","route":"/api/permit-request/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"asistencia.solicitud-de-permiso","route":"/api/permit-request/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/permit-request/999999999 404 in 973ms
+ ○ Compiling /api/puestos/[id]/ubicacion ...
+ ✓ Compiled /api/puestos/[id]/ubicacion in 1709ms (622 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.ubicacion-del-puesto","route":"/api/puestos/999999999/ubicacion","method":"PUT","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"cambio-de-puesto.ubicacion-del-puesto","route":"/api/puestos/999999999/ubicacion","method":"PUT","role":"Custom","status":"ACTIVE"}}
+ PUT /api/puestos/999999999/ubicacion 400 in 6850ms
+ ○ Compiling /api/training ...
+ ✓ Compiled /api/training in 1370ms (626 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.registro-de-capacitaciones","route":"/api/training","method":"POST","role":"Custom","status":"ACTIVE"}}
+Expected property name or '}' in JSON at position 1 (line 1 column 2)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.registro-de-capacitaciones","route":"/api/training","method":"POST","role":"Custom","status":"ACTIVE"}}
+ POST /api/training 500 in 4457ms
+ ○ Compiling /api/training/[id]/archivo ...
+ ✓ Compiled /api/training/[id]/archivo in 1555ms (628 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.registro-de-capacitaciones","route":"/api/training/999999999/archivo","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.registro-de-capacitaciones","route":"/api/training/999999999/archivo","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/training/999999999/archivo 400 in 6551ms
+ ○ Compiling /api/training/[id] ...
+ ✓ Compiled /api/training/[id] in 1412ms (616 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.registro-de-capacitaciones","route":"/api/training/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.registro-de-capacitaciones","route":"/api/training/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+ PUT /api/training/999999999 404 in 6504ms
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.registro-de-capacitaciones","route":"/api/training/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.registro-de-capacitaciones","route":"/api/training/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/training/999999999 404 in 1013ms
+ ○ Compiling /api/traslado-plaza/[id]/upload-file ...
+ ✓ Compiled /api/traslado-plaza/[id]/upload-file in 1605ms (611 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.archivos-de-acciones","route":"/api/traslado-plaza/999999999/upload-file","method":"PUT","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"administracion.archivos-de-acciones","route":"/api/traslado-plaza/999999999/upload-file","method":"PUT","role":"Custom","status":"ACTIVE"}}
+ PUT /api/traslado-plaza/999999999/upload-file 400 in 6610ms
+ ○ Compiling /api/vehicles ...
+ ✓ Compiled /api/vehicles in 1289ms (615 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"bitacora.visitas-de-vehiculos","route":"/api/vehicles","method":"POST","role":"Custom","status":"ACTIVE"}}
+Expected property name or '}' in JSON at position 1 (line 1 column 2)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"bitacora.visitas-de-vehiculos","route":"/api/vehicles","method":"POST","role":"Custom","status":"ACTIVE"}}
+ POST /api/vehicles 500 in 4485ms
+ ○ Compiling /api/vehicles/[id]/attachment ...
+ ✓ Compiled /api/vehicles/[id]/attachment in 1861ms (617 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"bitacora.visitas-de-vehiculos","route":"/api/vehicles/999999999/attachment","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"bitacora.visitas-de-vehiculos","route":"/api/vehicles/999999999/attachment","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/vehicles/999999999/attachment 404 in 7146ms
+ ○ Compiling /api/vehicles/[id] ...
+ ✓ Compiled /api/vehicles/[id] in 1447ms (609 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"bitacora.visitas-de-vehiculos","route":"/api/vehicles/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+Expected property name or '}' in JSON at position 1 (line 1 column 2)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"bitacora.visitas-de-vehiculos","route":"/api/vehicles/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+ PUT /api/vehicles/999999999 500 in 6335ms
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"bitacora.visitas-de-vehiculos","route":"/api/vehicles/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"bitacora.visitas-de-vehiculos","route":"/api/vehicles/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/vehicles/999999999 404 in 1020ms
+ ○ Compiling /api/visitors ...
+ ✓ Compiled /api/visitors in 1678ms (610 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"bitacora.registro-de-personas","route":"/api/visitors","method":"POST","role":"Custom","status":"ACTIVE"}}
+Expected property name or '}' in JSON at position 1 (line 1 column 2)
+ POST /api/visitors 500 in 4248ms
+ ○ Compiling /api/visitors/[id] ...
+ ✓ Compiled /api/visitors/[id] in 1418ms (612 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"bitacora.registro-de-personas","route":"/api/visitors/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+Expected property name or '}' in JSON at position 1 (line 1 column 2)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"bitacora.registro-de-personas","route":"/api/visitors/999999999","method":"PUT","role":"Custom","status":"ACTIVE"}}
+ PUT /api/visitors/999999999 500 in 6373ms
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"bitacora.registro-de-personas","route":"/api/visitors/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"bitacora.registro-de-personas","route":"/api/visitors/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/visitors/999999999 404 in 1295ms
+ ○ Compiling /api/voice-notes ...
+ ✓ Compiled /api/voice-notes in 1603ms (605 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"bitacora.notas-de-voz","route":"/api/voice-notes","method":"POST","role":"Custom","status":"ACTIVE"}}
+Expected property name or '}' in JSON at position 1 (line 1 column 2)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"bitacora.notas-de-voz","route":"/api/voice-notes","method":"POST","role":"Custom","status":"ACTIVE"}}
+ POST /api/voice-notes 500 in 4624ms
+ ○ Compiling /api/voice-notes/[id] ...
+ ✓ Compiled /api/voice-notes/[id] in 1303ms (604 modules)
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"bitacora.notas-de-voz","route":"/api/voice-notes/999999999","method":"PATCH","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"bitacora.notas-de-voz","route":"/api/voice-notes/999999999","method":"PATCH","role":"Custom","status":"ACTIVE"}}
+ PATCH /api/voice-notes/999999999 500 in 6369ms
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"bitacora.notas-de-voz","route":"/api/voice-notes/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+{"guardify_permission":{"mode":"observe","kind":"route","empleado":3722,"permission":"bitacora.notas-de-voz","route":"/api/voice-notes/999999999","method":"DELETE","role":"Custom","status":"ACTIVE"}}
+ DELETE /api/voice-notes/999999999 404 in 1154ms
+   Reload env: .env
+ ✓ Compiled in 1298ms (352 modules)

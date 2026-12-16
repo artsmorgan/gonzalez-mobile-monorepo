@@ -5,7 +5,7 @@
  *   $env:PRUEBA_TOKEN = "<token de acceso de la persona de pruebas>"
  *   npx tsx scripts/probarPermisosRutas.ts              # envía las peticiones
  *   npx tsx scripts/probarPermisosRutas.ts --lista      # solo muestra qué enviaría
- *   npx tsx scripts/probarPermisosRutas.ts --comparar logs.txt   # cruza los logs `guardify_permission` con las rutas (sin enviar nada)
+ *   npx tsx scripts/probarPermisosRutas.ts --diagnostico  # pregunta a Guardify por la persona del token (usa el `.env` local) *   npx tsx scripts/probarPermisosRutas.ts --comparar logs.txt   # cruza los logs `guardify_permission` con las rutas (sin enviar nada)
  *
  * Opcional: `PRUEBA_APP_VERSION` (si el servidor exige la última versión de la app). El token no se imprime ni se guarda.
  */
@@ -66,6 +66,37 @@ async function enviar() {
     console.log("En `observe` es normal que sea 0: el resultado está en los logs `guardify_permission` del servidor (use --comparar).");
 }
 
+/** Por qué (no) habría registros: consulta a Guardify igual que el servidor, con el `.env` local. No imprime cédula, token ni credenciales. */
+async function diagnosticar() {
+    (await import("dotenv")).config();
+    const { createGrantsFetcher, parsePermissionsMode } = await import("../utils/guardifyPermissions");
+    const { serverPermissionDeps } = await import("../utils/guardifyPermissionDeps");
+
+    console.log(`GUARDIFY_PERMISSIONS: ${parsePermissionsMode(process.env.GUARDIFY_PERMISSIONS)}`);
+    const token = (process.env.PRUEBA_TOKEN ?? "").trim();
+    if (!token) throw new Error("PRUEBA_TOKEN está vacío en esta ventana.");
+    if (token.split(".").length !== 3) throw new Error(`PRUEBA_TOKEN no parece un token: tiene ${token.length} caracteres y debe tener tres partes separadas por puntos.`);
+    let empleadoId = 0;
+    try {
+        empleadoId = Number(JSON.parse(Buffer.from(token.split(".")[1]!, "base64url").toString()).id);
+    } catch {
+        /* se informa abajo */
+    }
+    if (!empleadoId) throw new Error("PRUEBA_TOKEN no es el accessToken de MonitoreApp (no trae el id del empleado).");
+    const cedula = await serverPermissionDeps.cedulaOf(empleadoId);
+    if (!cedula) throw new Error(`El empleado ${empleadoId} no tiene cédula en la base: el permiso no se evalúa.`);
+
+    const acceso = await createGrantsFetcher(process.env)(cedula);
+    if (!acceso.governed) {
+        console.log(`Guardify NO gobierna a esta persona (empleado ${empleadoId}, estado ${acceso.status ?? "sin estado"}): no habrá registros. Use otra persona.`);
+        return;
+    }
+    const sinPermiso = pruebas.filter((p) => !acceso.grants.includes(p.permiso));
+    console.log(`Empleado ${empleadoId}. Rol: ${acceso.role}. Estado: ${acceso.status}. Permisos: ${acceso.grants.length}.`);
+    console.log(`Rutas que deben quedar registradas: ${sinPermiso.length} de ${pruebas.length}.`);
+    for (const permiso of [...new Set(sinPermiso.map((p) => p.permiso))].sort()) console.log(`  ${permiso}`);
+}
+
 const [opcion, archivo] = process.argv.slice(2);
 
 (async () => {
@@ -73,8 +104,9 @@ const [opcion, archivo] = process.argv.slice(2);
         for (const p of pruebas) console.log(`${p.metodo.padEnd(6)} ${p.ruta}  [${p.permiso}]`);
         console.log(`\n${pruebas.length} peticiones.`);
     } else if (opcion === "--comparar" && archivo) comparar(archivo);
+    else if (opcion === "--diagnostico") await diagnosticar();
     else if (!opcion) await enviar();
-    else throw new Error("Opción no reconocida. Use --lista o --comparar <archivo>.");
+    else throw new Error("Opción no reconocida. Use --lista, --diagnostico o --comparar <archivo>.");
 })().catch((e) => {
     console.error(e instanceof Error ? e.message : e);
     process.exitCode = 1;
