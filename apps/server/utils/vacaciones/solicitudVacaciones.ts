@@ -6,7 +6,7 @@ import { clientePorId, contratoPorId, plazaPorId, puestoPorId, sucursalPorId } f
 import { comprobarVacaciones, registrarVacacionesEnPlanillas } from "./planillasVacaciones";
 
 /**
- * Aprueba una solicitud de vacaciones (`PUT /api/vacation-request/[id]`): comprueba con el token de acceso los turnos de la persona en el rango, marca la solicitud
+ * Aprueba una solicitud de vacaciones (`PUT /api/vacation-request/[id]`): comprueba con el token de Planillas los turnos de la persona en el rango, marca la solicitud
  * como aprobada con las firmas del ejecutivo y el reemplazo, deja la bitácora y notifica al solicitante. Planillas aún no tiene una API de vacaciones, así que NO se
  * registran allí (`registrarVacacionesEnPlanillas` es el punto donde se conectará); la aprobación queda solo en la aplicación.
  */
@@ -16,8 +16,8 @@ export async function aprobarVacacionesSolicitud(
 ): Promise<ActionHttp> {
     const { id: idNum, actorId: currentEmployeeId, payload, planillasToken } = input;
     if (!planillasToken) {
-        await env.report(400, "Token de acceso no encontrado");
-        return fail(400, "planillas_session_required", "Token de acceso no encontrado");
+        await env.report(400, "Token de Planillas no encontrado");
+        return fail(400, "planillas_session_required", "Token de Planillas no encontrado");
     }
 
     const existing = await env.call({ action: "GET", table: "c_solicitud_vacaciones", operation: "findUnique", where: { id: idNum } });
@@ -97,7 +97,7 @@ export async function aprobarVacacionesSolicitud(
 
     const nowIso = env.nowIso(horaAccion);
 
-    // Comprobación: la persona debe tener turnos en el rango (se consultan con el token de acceso). Hoy es lo único que valida Planillas para vacaciones.
+    // Comprobación: la persona debe tener turnos en el rango (se consultan con el token de Planillas).
     const empleadoDeLaSolicitud = await empleadoPorId(Number((existing as any)?.empleado_id || 0));
     const comprobacion = await comprobarVacaciones({
         token: planillasToken,
@@ -165,7 +165,7 @@ export async function aprobarVacacionesSolicitud(
         const tipoLowercase = String((existing as any)?.tipo || "vacaciones").toLowerCase();
         const fecha = nowIso.split("T")[0];
         const hora = nowIso.split("T")[1]?.replace("Z", "") || "";
-        const solicitanteDisplay = nombreCompleto(empleadoSolicitante, `ID ${empleadoIdSolicitud}`);
+        const solicitanteDisplay = `${nombreCompleto(empleadoSolicitante, `ID ${empleadoIdSolicitud}`)} (cédula ${empleadoSolicitante?.cedula ?? "-"})`;
 
         const fecha_desde = new Date(existing.fecha_inicio).toISOString().split("T")[0];
         const fecha_hasta = new Date(existing.fecha_fin).toISOString().split("T")[0];
@@ -292,7 +292,7 @@ export async function rechazarVacacionesSolicitud(env: ActionEnv, input: { id: n
         const tipoLowercase = String((existing as any)?.tipo || "vacaciones").toLowerCase();
         const fecha = nowIso.split("T")[0];
         const hora = nowIso.split("T")[1]?.replace("Z", "") || "";
-        const solicitanteDisplay = nombreCompleto(empleadoSolicitante, `ID ${empleadoIdSolicitud}`);
+        const solicitanteDisplay = `${nombreCompleto(empleadoSolicitante, `ID ${empleadoIdSolicitud}`)} (cédula ${empleadoSolicitante?.cedula ?? "-"})`;
         const fechaDesde = (existing as any)?.fecha_inicio ? new Date((existing as any).fecha_inicio).toISOString().split("T")[0] : "-";
         const fechaHasta = (existing as any)?.fecha_fin ? new Date((existing as any).fecha_fin).toISOString().split("T")[0] : "-";
         const puestoNombre = puesto ? (puesto as any).nombre : "Desconocido";

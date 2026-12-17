@@ -9,7 +9,7 @@ export const runtime = "nodejs";
 
 export async function POST(req: NextRequest) {
   try {
-    const { valid, expired, message } = await verifyAccessTokenByApi(req);
+    const { valid, expired, payload, message } = await verifyAccessTokenByApi(req);
     if (!valid) {
       return NextResponse.json({ status: false, expired, message }, { status: expired ? 401 : 403 });
     }
@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
     // La lógica (validación, qué se omite y el envío a Planillas) vive en `utils/guardifyActions/inventario.ts`: la comparte la API de cargas de Guardify.
-    const res = await cargarInventarioPuesto(buildActionEnv(req, "api/mantenimiento-equipo/bulk-articulos", "POST", { verifyUser: true }), { filas: body?.articulos, planillasToken, modo: "aplicar" });
+    const res = await cargarInventarioPuesto(buildActionEnv(req, "api/mantenimiento-equipo/bulk-articulos", "POST", { verifyUser: true, payload }), { filas: body?.articulos, planillasToken, modo: "aplicar" });
     if (!res.ok) return NextResponse.json({ status: false, message: res.message, ...(res.errors?.length ? { errors: res.errors } : {}) }, { status: res.status });
     return NextResponse.json({ status: true, message: res.body.message, created_plans: res.body.created_plans, created_entregas: res.body.created_entregas, skipped: res.body.skipped }, { status: 200 });
   } catch (error: unknown) {

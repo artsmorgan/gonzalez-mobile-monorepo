@@ -14,6 +14,11 @@ export async function PUT(
             return NextResponse.json({ status: false, expired, message }, { status: expired ? 401 : 403 });
         }
 
+        if (!req.headers.get("Planillas-Token")) {
+            await reportError(req, "api/vacation-request/[id]/reject", "PUT", 400, "Token de Planillas no encontrado");
+            return NextResponse.json({ status: false, message: "Token de Planillas no encontrado" }, { status: 400 });
+        }
+
         const resolvedParams = await context.params;
         const idNum = parseInt(String(resolvedParams.id), 10);
         if (!idNum) {

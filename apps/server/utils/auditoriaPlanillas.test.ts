@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { cabecerasAuditoriaPlanillas, cabecerasDeAccion, conAuditoriaPlanillas, esErrorCabecerasAuditoria } from "./auditoriaPlanillas";
+import { makeActionEnv, type EnvDeps } from "./guardifyActions/envFactory";
 import { construirEvidencia } from "./evidencia";
 
 const ok = { dispositivo: "dev_8f3a21", latitud: "9.9341", longitud: "-84.0877", cedula: "1-2345-6789", firma: "a".repeat(64), timestamp: "2026-12-13T10:15:00-06:00" };
@@ -66,4 +67,21 @@ test("otro error no se reintenta, y sin cabeceras se llama una sola vez", async 
   n = 0;
   await conAuditoriaPlanillas({}, async () => { n++; return 1; });
   assert.equal(n, 1);
+});
+
+test("acciones: las cabeceras solo existen en peticiones de la app, no en las de Guardify", () => {
+  const deps = { markInternalRequest: () => {}, cabecerasAuditoria: () => ({ "X-Audit-Cedula": "1" }) } as unknown as EnvDeps;
+  assert.deepEqual(makeActionEnv(deps, {}, "r", "PUT", { verifyUser: true }).cabecerasAuditoria?.("c_solicitud_permiso", "UPDATE"), { "X-Audit-Cedula": "1" });
+  assert.equal(makeActionEnv(deps, {}, "r", "PUT", { verifyUser: false }).cabecerasAuditoria, undefined);
+});
+
+test("acciones: aprobar permiso, aprobar mutuo y la carga masiva mandan las cabeceras a Planillas", async () => {
+  const fs = await import("node:fs");
+  const path = await import("node:path");
+  for (const f of ["aprobar-permiso", "aprobar-mutuo", "inventario"]) {
+    assert.match(fs.readFileSync(path.join(__dirname, "guardifyActions", `${f}.ts`), "utf8"), /env\.cabecerasAuditoria\?\.\(/, f);
+  }
+  for (const r of ["permit-request/[id]", "mutuos-acuerdos/[id]/firma-ejecutivo", "mantenimiento-equipo/bulk-articulos"]) {
+    assert.match(fs.readFileSync(path.join(__dirname, "..", "app", "api", r, "route.ts"), "utf8"), /verifyUser: true, payload \}/, r);
+  }
 });

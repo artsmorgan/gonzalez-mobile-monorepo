@@ -256,7 +256,7 @@ export async function cargarInventarioPuesto(env: ActionEnv, input: { filas: unk
     if (plan.send.length === 0) {
         return { ok: true, status: 200, body: { ...base, modo: "aplicar", message: `Se crearon 0 plan(es) y 0 entrega(s): todo ya existía (${resumen.omitidas} fila(s) omitida(s), con su motivo en el detalle por fila).` } };
     }
-    const planillasResponse = await env.planillas("/articulos-puesto/carga-masiva", formatearParaPlanillas(plan.send), input.planillasToken!);
+    const planillasResponse = await env.planillas("/articulos-puesto/carga-masiva", formatearParaPlanillas(plan.send), input.planillasToken!, env.cabecerasAuditoria?.("e_estructura_articulo_corpo_puesto_plan", "CREATE"));
     if (!planillasResponse.success) {
         // Planillas respondió que no: es un fallo de ellos, no una petición mal formada (el protocolo reserva `invalid_request` para 400/422).
         await env.report(502, "Error al cargar los artículos en Planillas");

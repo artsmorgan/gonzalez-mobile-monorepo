@@ -20,10 +20,14 @@ export type ActionEnv = {
     nowIso: (horaAccion: Date | null) => string;
     /** `POST {PLANILLAS_URL}{path}` con el token de Planillas de la persona; devuelve el cuerpo de la respuesta. Lanza si Planillas responde con error HTTP. */
     /**
-     * Las acciones de Guardify no mandan cabeceras `X-Audit-*` (no hay equipo del guarda: #252). El cuarto parámetro queda para cuando una acción las tenga;
-     * si Planillas las rechaza, la llamada se repite sin ellas.
+     * El cuarto parámetro son las cabeceras `X-Audit-*` (#252), ver `cabecerasAuditoria`; si Planillas las rechaza, la llamada se repite sin ellas.
      */
     planillas: (path: string, body: Record<string, unknown>, token: string, cabecerasAuditoria?: Record<string, string>) => Promise<{ success?: boolean; data?: any }>;
+    /**
+     * Cabeceras de evidencia de esta acción (`tabla` = registro de MonitoreApp sobre el que actúa). Solo en peticiones hechas desde la app: las acciones de
+     * Guardify no tienen equipo del guarda y van sin ellas. `{}` si falta algún dato o el envío está apagado.
+     */
+    cabecerasAuditoria?: (tabla: string, accion: "CREATE" | "UPDATE") => Record<string, string>;
     /** Último token de Planillas que la persona dejó guardado al entrar en la app (`a_mobile_token_for_planillas`), o `null` si no hay o venció. */
     tokenPlanillas: (empleadoId: number) => Promise<string | null>;
 };

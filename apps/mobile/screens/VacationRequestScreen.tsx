@@ -43,6 +43,8 @@ import { downloadAuthedUrlToDevice } from '@/hooks/downloadReportFileToDevice';
 import { useQRScanner } from '@/hooks/useQRScanner';
 import getHoraAccion from '@/hooks/getHoraAccion';
 import getValidAccessTokenOrLogout from '@/hooks/getValidAccessTokenOrLogout';
+import { isStoredPlanillasTokenValid } from '@/hooks/planillasTokenStorage';
+import PlanillasPasswordRevalidationModal from '@/components/PlanillasPasswordRevalidationModal';
 import { saveFile, getFile, deleteFile, getLocalFileDisplayUri } from '@/hooks/fileStorage';
 import { RootStackParamList } from '../App';
 import { convertDateTimestampToLocalString } from '@/hooks/convertDateTimestampToLocalString';
@@ -329,6 +331,11 @@ export default function VacationRequestScreen() {
   const [isSavingComplete, setIsSavingComplete] = useState(false);
   const [rejectingRecordId, setRejectingRecordId] = useState<number | null>(null);
 
+  const [showPlanillasRevalidationModal, setShowPlanillasRevalidationModal] = useState(false);
+  const planillasRevalidationModalShownRef = useRef(false);
+  /** Lo que se estaba haciendo cuando hubo que revalidar Planillas, para reanudarlo. */
+  const pendingPlanillasActionRef = useRef<{ type: 'approve' } | { type: 'create' } | { type: 'fetchTurnos' } | { type: 'reject'; record: PermitRecord } | null>(null);
+
   const [currentPuestoNombre, setCurrentPuestoNombre] = useState<string | null>(null);
 
   const [isDrawModalVisible, setIsDrawModalVisible] = useState(false);
@@ -505,9 +512,14 @@ export default function VacationRequestScreen() {
       const apiUrl = apiServer();
       if (!apiUrl) throw new Error('Server URL not configured');
 
-      // Token de acceso (el del inicio de sesión de la app): se envía para comprobar los turnos de la persona.
-      const tokenAcceso = await getValidAccessTokenOrLogout({ refreshAccessToken, logout });
-      if (!tokenAcceso) throw new Error('Sesión expirada');
+      // Planillas solo reconoce su propio token (el que entrega al iniciar sesión), no el de MonitoreApp.
+      const referenceMs = (await getHoraAccion()) || Date.now();
+      if (!(await requestPlanillasRevalidationIfNeeded(referenceMs))) {
+        pendingPlanillasActionRef.current = { type: 'fetchTurnos' };
+        setTurnosMessage('Se requiere revalidar el token de Planillas para consultar turnos.');
+        return;
+      }
+      const planillasToken = (await isStoredPlanillasTokenValid(referenceMs)).token;
 
       const fi = formatDateYMD(fechaInicio);
       const ff = formatDateYMD(fechaFin);
@@ -517,7 +529,7 @@ export default function VacationRequestScreen() {
           method: 'GET',
           headers: {
             'Content-Type': 'application/json',
-            'Vacaciones-Token': encodeURIComponent(tokenAcceso),
+            'Planillas-Token': encodeURIComponent(planillasToken ?? ''),
           },
         },
         refreshAccessToken,
@@ -696,9 +708,12 @@ export default function VacationRequestScreen() {
       const horaAccion = await getHoraAccion();
       if (!horaAccion) throw new Error('No se pudo obtener la hora de la acción');
 
-      // Token de acceso (el del inicio de sesión de la app): se envía para comprobar los turnos al crear y al aprobar.
-      const tokenAcceso = await getValidAccessTokenOrLogout({ refreshAccessToken, logout });
-      if (!tokenAcceso) throw new Error('Sesión expirada');
+      const referenceMs = Number(horaAccion) || Date.now();
+      if (!(await requestPlanillasRevalidationIfNeeded(referenceMs))) {
+        pendingPlanillasActionRef.current = { type: 'create' };
+        return;
+      }
+      const planillasToken = (await isStoredPlanillasTokenValid(referenceMs)).token;
 
       const apiUrl = apiServer();
       if (!apiUrl) throw new Error('Server URL not configured');
@@ -757,7 +772,7 @@ export default function VacationRequestScreen() {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Vacaciones-Token': encodeURIComponent(tokenAcceso),
+            'Planillas-Token': encodeURIComponent(planillasToken ?? ''),
           },
           body: JSON.stringify(payload),
         },
@@ -957,6 +972,35 @@ export default function VacationRequestScreen() {
     );
   };
 
+  const requestPlanillasRevalidationIfNeeded = async (horaAccionMs: number): Promise<boolean> => {
+    if ((await isStoredPlanillasTokenValid(horaAccionMs)).valid) {
+      planillasRevalidationModalShownRef.current = false;
+      return true;
+    }
+    if (!planillasRevalidationModalShownRef.current) {
+      planillasRevalidationModalShownRef.current = true;
+      setShowPlanillasRevalidationModal(true);
+    }
+    return false;
+  };
+
+  const handlePlanillasRevalidationSuccess = () => {
+    setShowPlanillasRevalidationModal(false);
+    planillasRevalidationModalShownRef.current = false;
+    const pending = pendingPlanillasActionRef.current;
+    pendingPlanillasActionRef.current = null;
+    if (pending?.type === 'approve') void executeSaveCompletion();
+    else if (pending?.type === 'create') void executeCreate();
+    else if (pending?.type === 'reject') void executeRejectRecord(pending.record);
+    else if (pending?.type === 'fetchTurnos') void fetchTurnosPreview();
+  };
+
+  const handlePlanillasRevalidationDismiss = () => {
+    planillasRevalidationModalShownRef.current = false;
+    pendingPlanillasActionRef.current = null;
+    setShowPlanillasRevalidationModal(false);
+  };
+
   const executeSaveCompletion = async () => {
     if (!selectedRecord) return;
     if (!firmaEjecutivoDigital) return Alert.alert('Error', 'Debes generar firma digital del ejecutivo');
@@ -966,9 +1010,12 @@ export default function VacationRequestScreen() {
       const horaAccion = await getHoraAccion();
       if (!horaAccion) throw new Error('No se pudo obtener la hora de la acción');
 
-      // Token de acceso (el del inicio de sesión de la app): se envía para comprobar los turnos al crear y al aprobar.
-      const tokenAcceso = await getValidAccessTokenOrLogout({ refreshAccessToken, logout });
-      if (!tokenAcceso) throw new Error('Sesión expirada');
+      const referenceMs = Number(horaAccion) || Date.now();
+      if (!(await requestPlanillasRevalidationIfNeeded(referenceMs))) {
+        pendingPlanillasActionRef.current = { type: 'approve' };
+        return;
+      }
+      const planillasToken = (await isStoredPlanillasTokenValid(referenceMs)).token;
 
       setIsSavingComplete(true);
       const apiUrl = apiServer();
@@ -979,7 +1026,7 @@ export default function VacationRequestScreen() {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
-            'Vacaciones-Token': encodeURIComponent(tokenAcceso),
+            'Planillas-Token': encodeURIComponent(planillasToken ?? ''),
           },
           body: JSON.stringify({
             reemplazo_obligatorio: reemplazoObligatorio,
@@ -1025,6 +1072,13 @@ export default function VacationRequestScreen() {
       const horaAccion = await getHoraAccion();
       if (!horaAccion) throw new Error('No se pudo obtener la hora de la acción');
 
+      const referenceMs = Number(horaAccion) || Date.now();
+      if (!(await requestPlanillasRevalidationIfNeeded(referenceMs))) {
+        pendingPlanillasActionRef.current = { type: 'reject', record };
+        return;
+      }
+      const planillasToken = (await isStoredPlanillasTokenValid(referenceMs)).token;
+
       setRejectingRecordId(record.id);
       const apiUrl = apiServer();
       if (!apiUrl) throw new Error('Server URL not configured');
@@ -1034,6 +1088,7 @@ export default function VacationRequestScreen() {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
+            'Planillas-Token': encodeURIComponent(planillasToken ?? ''),
           },
           body: JSON.stringify({
             hora_accion: horaAccion,
@@ -1849,6 +1904,14 @@ export default function VacationRequestScreen() {
       </Modal>
 
       <AppFooter />
+      <PlanillasPasswordRevalidationModal
+        visible={showPlanillasRevalidationModal}
+        refreshAccessToken={refreshAccessToken}
+        logout={logout}
+        onSuccess={handlePlanillasRevalidationSuccess}
+        onDismiss={handlePlanillasRevalidationDismiss}
+      />
+
       <SlideMenu
         isVisible={isMenuVisible}
         onClose={() => setIsMenuVisible(false)}

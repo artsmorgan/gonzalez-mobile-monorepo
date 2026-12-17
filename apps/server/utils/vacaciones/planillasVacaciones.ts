@@ -2,7 +2,7 @@
  * Comprobación y obtención de vacaciones en Planillas.
  *
  * Planillas todavía NO tiene APIs dedicadas a vacaciones. Mientras tanto:
- *  - `comprobarVacaciones` SÍ funciona: usa el token de acceso (el del inicio de sesión de la app) para consultar los turnos que tiene la persona en el
+ *  - `comprobarVacaciones` SÍ funciona: usa el token de Planillas (el que entrega al iniciar sesión) para consultar los turnos que tiene la persona en el
  *    rango de fechas, que es lo que se necesita para crear y para aprobar la solicitud.
  *  - `obtenerVacacionesDisponibles` y `registrarVacacionesEnPlanillas` son los puntos donde se conectará la API cuando exista: hoy devuelven
  *    `disponible: false` / `registrada: false` y NO inventan datos ni escriben nada en Planillas.
@@ -11,7 +11,7 @@ import { getPermitTurnosFromPlanillasRange, type PermitTurnoRow } from "../getPe
 
 export type ComprobacionVacaciones = { ok: boolean; mensaje: string; turnos: PermitTurnoRow[] };
 
-/** Turnos de la persona en el rango (con el token de acceso). `ok` es false si no hay turnos o no se pudo consultar. */
+/** Turnos de la persona en el rango (con el token de Planillas). `ok` es false si no hay turnos o no se pudo consultar. */
 export async function comprobarVacaciones(p: {
   token: string;
   empleadoCodigo: string;
@@ -19,7 +19,7 @@ export async function comprobarVacaciones(p: {
   fechaFin: Date;
   plazaId?: number | null;
 }): Promise<ComprobacionVacaciones> {
-  if (!p.token) return { ok: false, mensaje: "Token de acceso no encontrado", turnos: [] };
+  if (!p.token) return { ok: false, mensaje: "Token de Planillas no encontrado", turnos: [] };
   try {
     const turnos = await getPermitTurnosFromPlanillasRange({
       planillasToken: p.token,
@@ -27,6 +27,7 @@ export async function comprobarVacaciones(p: {
       fechaInicio: p.fechaInicio,
       fechaFin: p.fechaFin,
       plazaId: p.plazaId ?? null,
+      fallarSiPlanillasFalla: true,
     });
     return turnos.length
       ? { ok: true, mensaje: "Turnos encontrados", turnos }

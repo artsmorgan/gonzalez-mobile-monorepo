@@ -246,7 +246,7 @@ export async function crearPermisoEnPlanillas(env: ActionEnv, planillasToken: st
         coordinador_id: ejecutivoCuentaCoordinadorId,
     };
 
-    const planillasResponse = await env.planillas("/acciones/permisos", body, planillasToken);
+    const planillasResponse = await env.planillas("/acciones/permisos", body, planillasToken, env.cabecerasAuditoria?.("c_solicitud_permiso", "UPDATE"));
     return planillasResponse.success ? true : false;
 }
 

@@ -9,7 +9,7 @@ import { uploadDynamicFiles } from "../../../utils/callDynamicFilesApi";
 import { getPermitTurnosFromPlanillasRange } from "../../../utils/getPermitTurnosFromPlanillasRange";
 import { parseMarcaIdsArray, ymdFromFecha } from "../../../utils/mutuosAcuerdosMarcas";
 import { reportError } from "../../../utils/reportError";
-import { empleadoPorId } from "../../../utils/proveedorDatos/personas";
+import { empleadoPorId, empleadosPorSupervisor } from "../../../utils/proveedorDatos/personas";
 
 const parseIntStrict = (value: unknown): number | null => {
   const n = parseInt(String(value), 10);
@@ -646,45 +646,24 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    const recipients = new Set<number>();
-    const employeePlazas = await prisma.c_empleado_plaza.findMany({
-      where: { ejecutivoCuenta_id: ejecutivoCuenta },
-      select: { empleado_id: true },
-    });
-    for (const row of employeePlazas) {
-      const empId = parseIntStrict(row.empleado_id);
-      if (empId) recipients.add(empId);
-    }
-    if (recipients.size > 0) {
-      // No bloquear la respuesta por notificaciones; si falla, el registro ya fue creado.
-
+    // Se avisa a quienes pueden aprobarla o rechazarla: las personas del ejecutivo de cuenta de la sucursal.
+    const recipients = (await empleadosPorSupervisor(ejecutivoCuenta)).map((e) => e.id).filter((id) => id !== currentEmployeeId);
+    if (recipients.length > 0) {
       const empleadoNotify = await empleadoPorId(currentEmployeeId);
 
       if (empleadoNotify) {
-        const empleados_ejecutivos = await prisma.c_empleado.findMany({ where: { supervisor_id: ejecutivoCuenta } });
+        const solicitante = [empleadoNotify.nombre, empleadoNotify.primer_apellido, empleadoNotify.segundo_apellido].filter(Boolean).join(" ");
+        const tipoLowercase = tipo.toLowerCase();
+        const [fecha, hora] = now.split("T");
 
-        let empleado_nombre = "";
-        if (empleadoNotify) {
-          empleado_nombre = `${empleadoNotify.nombre??"" } ${empleadoNotify.primer_apellido??""} ${empleadoNotify.segundo_apellido??""}`;
-        }
-
-        let tipo_lowercase = tipo.toLowerCase();
-
-        let fecha = now.split("T")[0];
-        let hora = now.split("T")[1];
-
-        let fecha_desde = fechaInicio.split("T")[0];
-        let fecha_hasta = fechaFin.split("T")[0];
-
-        console.log("puesto", puesto);
-
+        // No bloquear la respuesta por notificaciones; si falla, el registro ya fue creado.
         await sendNotificationByEmployee(
           req,
           0,
-          Array.from(recipients),
-          `Nueva solicitud de permiso ${tipo_lowercase}`,
-          `El empleado ${empleado_nombre} con cédula ${empleadoNotify.cedula??""} ha creado una nueva solicitud de permiso ${tipo_lowercase} para el puesto ${puesto?.nombre ?? ""} (Sucursal ${sucursal?.nombre ?? ""} del cliente ${nombre_cliente}) en las fechas desde ${fecha_desde} hasta ${fecha_hasta} el día ${fecha} a las ${hora}`,
-           empleados_ejecutivos.map((e: any) => e.id),
+          [currentEmployeeId],
+          `Nueva solicitud de permiso ${tipoLowercase}`,
+          `El empleado ${solicitante} con cédula ${empleadoNotify.cedula ?? ""} ha creado una nueva solicitud de permiso ${tipoLowercase} para el puesto ${puesto?.nombre ?? ""} (Sucursal ${sucursal?.nombre ?? ""} del cliente ${nombre_cliente}) en las fechas desde ${fechaInicio.split("T")[0]} hasta ${fechaFin.split("T")[0]} el día ${fecha} a las ${hora}`,
+          recipients,
         ).catch((error) => {
           const msg = error instanceof Error ? error.message : "Error desconocido";
           console.error("Error sending permit-request notifications:", msg);

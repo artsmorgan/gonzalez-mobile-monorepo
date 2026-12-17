@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
-import { aplicarCambiosDocumentos, esUsuarioSistema, interpretarLoginSistema, validarCambio } from "./planillasDocumentos";
+import test, { describe, it } from "node:test";
+import axios from "axios";
+import { aplicarCambiosDocumentos, descargarArchivo, ejecutarCambio, listarDocumentos, loginSistema, esUsuarioSistema, interpretarLoginSistema, validarCambio } from "./planillasDocumentos";
 import { aplicarDocumentosPlanillas } from "./aplicarEnChecklist";
 
 const ok = (type: string) => ({ success: true, data: { token: "t", token_type: "Bearer", expires_in: 3600, refresh_token: "r", user: { username: "u", type } } });
@@ -55,4 +56,34 @@ describe("aplicarDocumentosPlanillas (al crear el checklist)", () => {
         const r = await aplicarDocumentosPlanillas({ empleado_id: 9, cambios: [{ tipo: "validar", documentoId: 1 }] });
         assert.deepEqual([r?.aplicados, r?.fallidos], [0, 1]);
     });
+});
+
+test("lista, edición y archivos usan PLANILLAS_URL_V11 (o PLANILLAS_URL si falta); las acciones también; solo el login sigue en la de siempre", async () => {
+  const { get, post } = axios;
+  const antes = { url: process.env.PLANILLAS_URL, v11: process.env.PLANILLAS_URL_V11 };
+  let urls: string[] = [];
+  axios.get = (async (u: string) => { urls.push(u); return { data: "", headers: {} }; }) as typeof axios.get;
+  axios.post = (async (u: string) => { urls.push(u); return { data: {} }; }) as typeof axios.post;
+  const llamar = async () => {
+    urls = [];
+    await listarDocumentos("t", 1);
+    await ejecutarCambio("t", 1, { tipo: "editar", documentoId: 2 });
+    await descargarArchivo("t", 1, 2, 3);
+    await ejecutarCambio("t", 1, { tipo: "validar", documentoId: 2 });
+    await loginSistema("u", "p");
+    return urls;
+  };
+  try {
+    process.env.PLANILLAS_URL = "http://v1";
+    process.env.PLANILLAS_URL_V11 = "http://v11/";
+    assert.deepEqual(await llamar(), ["http://v11/empleados/1/documentos", "http://v11/empleados/1/documentos/2", "http://v11/empleados/1/documentos/2/archivos/3", "http://v11/empleados/1/documentos/2/validar", "http://v1/login"]);
+    delete process.env.PLANILLAS_URL_V11;
+    assert.ok((await llamar()).every((u) => u.startsWith("http://v1/")));
+  } finally {
+    axios.get = get;
+    axios.post = post;
+    process.env.PLANILLAS_URL = antes.url;
+    if (antes.v11 === undefined) delete process.env.PLANILLAS_URL_V11;
+    else process.env.PLANILLAS_URL_V11 = antes.v11;
+  }
 });

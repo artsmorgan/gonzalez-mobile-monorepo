@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
+import axios from "axios";
 import { comprobarVacaciones, obtenerVacacionesDisponibles, registrarVacacionesEnPlanillas } from "./planillasVacaciones";
 
 const server = path.resolve(__dirname, "../..");
@@ -10,8 +11,30 @@ const leer = (rel: string) => fs.readFileSync(path.join(server, rel), "utf8").re
 test("sin token de acceso no se comprueba nada", async () => {
   const r = await comprobarVacaciones({ token: "", empleadoCodigo: "1", fechaInicio: new Date("2026-12-20"), fechaFin: new Date("2026-12-22") });
   assert.equal(r.ok, false);
-  assert.equal(r.mensaje, "Token de acceso no encontrado");
+  assert.equal(r.mensaje, "Token de Planillas no encontrado");
   assert.deepEqual(r.turnos, []);
+});
+
+test("si Planillas falla se informa el error: no se dice que la persona está libre", async () => {
+  const original = axios.get;
+  const url = process.env.PLANILLAS_URL;
+  process.env.PLANILLAS_URL = "http://planillas.invalid";
+  const fallo = (status?: number) => Object.assign(new Error("fallo"), { isAxiosError: true, response: status ? { status } : undefined });
+  const pedir = () => comprobarVacaciones({ token: "t", empleadoCodigo: "1", fechaInicio: new Date("2026-12-20"), fechaFin: new Date("2026-12-20") });
+  try {
+    for (const [status, texto] of [[401, /sesión de Planillas/], [500, /no respondió/], [undefined, /no respondió/]] as const) {
+      axios.get = (async () => { throw fallo(status); }) as typeof axios.get;
+      const r = await pedir();
+      assert.equal(r.ok, false);
+      assert.match(r.mensaje, texto);
+      assert.doesNotMatch(r.mensaje, /está libre/);
+    }
+    axios.get = (async () => { throw fallo(404); }) as typeof axios.get;
+    assert.match((await pedir()).mensaje, /está libre/);
+  } finally {
+    axios.get = original;
+    process.env.PLANILLAS_URL = url;
+  }
 });
 
 test("obtener y registrar en Planillas no inventan datos mientras no exista la API", async () => {
@@ -22,14 +45,14 @@ test("obtener y registrar en Planillas no inventan datos mientras no exista la A
   assert.equal(g.registrada, false);
 });
 
-test("las rutas de vacaciones usan sus propias tablas, el token de acceso y los tipos Disfrute o Pago", () => {
+test("las rutas de vacaciones usan sus propias tablas, el token de Planillas y los tipos Disfrute o Pago", () => {
   for (const rel of ["app/api/vacation-request/route.ts", "app/api/vacation-request/[id]/route.ts", "utils/vacaciones/solicitudVacaciones.ts"]) {
     const src = leer(rel);
     assert.doesNotMatch(src, /c_solicitud_permiso|c_archivos_solicitud_permiso/, `${rel} no debe tocar las tablas de permisos`);
-    assert.doesNotMatch(src, /Planillas-Token/, `${rel} usa el token de acceso, no el de Planillas`);
+    assert.doesNotMatch(src, /Vacaciones-Token/, `${rel} usa el token de Planillas`);
   }
   const post = leer("app/api/vacation-request/route.ts");
-  assert.match(post, /Vacaciones-Token/);
+  assert.match(post, /Planillas-Token/);
   assert.match(post, /tipo !== "Disfrute" && tipo !== "Pago"/);
   assert.doesNotMatch(post, /Con goce|Sin goce/);
 });

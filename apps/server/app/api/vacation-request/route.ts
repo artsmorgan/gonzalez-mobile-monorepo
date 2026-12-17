@@ -194,11 +194,11 @@ export async function POST(req: NextRequest) {
     }
 
     const planillasToken =
-      decodeURIComponent(req.headers.get("Vacaciones-Token") ?? "").trim() || null;
+      decodeURIComponent(req.headers.get("Planillas-Token") ?? "").trim() || null;
     if (!planillasToken) {
-      await reportError(req, "api/vacation-request", "POST", 400, "Token de acceso no encontrado");
+      await reportError(req, "api/vacation-request", "POST", 400, "Token de Planillas no encontrado");
       return NextResponse.json(
-        { status: false, message: "Token de acceso no encontrado" },
+        { status: false, message: "Token de Planillas no encontrado" },
         { status: 400 }
       );
     }
@@ -211,6 +211,7 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
     const tipo = String(body?.tipo || "").trim();
+
     // La plaza ya no la elige la persona: sale de los turnos del rango (ver más abajo). Si una app anterior la manda, solo filtra los turnos.
     let plazaId = parseIntStrict(body?.plaza_id);
 
@@ -420,7 +421,7 @@ export async function POST(req: NextRequest) {
       await reportError(req, "api/vacation-request", "POST", 400, "La firma manual del empleado es obligatoria");
       return NextResponse.json({ status: false, message: "La firma manual del empleado es obligatoria" }, { status: 400 });
     }
-    // Comprobación con el token de acceso: los turnos de la persona en el rango (un día a la vez en Planillas /marcas), sin los que no traen tipo de turno ni horas.
+    // Turnos de la persona en el rango (un día a la vez en Planillas /marcas), sin los que no traen tipo de turno ni horas.
     const comprobacion = await comprobarVacaciones({
       token: planillasToken,
       empleadoCodigo: String(empleadoForTurnos.codigo || ""),
@@ -616,50 +617,25 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    const recipients = new Set<number>();
-    const employeePlazas = await prisma.c_empleado_plaza.findMany({
-      where: { ejecutivoCuenta_id: ejecutivoCuenta },
-      select: { empleado_id: true },
-    });
-    for (const row of employeePlazas) {
-      const empId = parseIntStrict(row.empleado_id);
-      if (empId) recipients.add(empId);
-    }
-    if (recipients.size > 0) {
+    // Se avisa a quienes pueden aprobarla o rechazarla: las personas del ejecutivo de cuenta de la sucursal.
+    const recipients = (await empleadosPorSupervisor(ejecutivoCuenta)).map((e) => e.id).filter((id) => id !== currentEmployeeId);
+    if (recipients.length > 0) {
+      const solicitante = [empleadoForTurnos.nombre, empleadoForTurnos.primer_apellido, empleadoForTurnos.segundo_apellido].filter(Boolean).join(" ");
+      const tipoLowercase = tipo.toLowerCase();
+      const [fecha, hora] = now.replace("Z", "").split("T");
+
       // No bloquear la respuesta por notificaciones; si falla, el registro ya fue creado.
-
-      const empleadoNotify = await empleadoPorId(currentEmployeeId);
-
-      if (empleadoNotify) {
-        const empleados_ejecutivos = await empleadosPorSupervisor(ejecutivoCuenta);
-
-        let empleado_nombre = "";
-        if (empleadoNotify) {
-          empleado_nombre = `${empleadoNotify.nombre??"" } ${empleadoNotify.primer_apellido??""} ${empleadoNotify.segundo_apellido??""}`;
-        }
-
-        let tipo_lowercase = tipo.toLowerCase();
-
-        let fecha = now.split("T")[0];
-        let hora = now.split("T")[1];
-
-        let fecha_desde = fechaInicio.split("T")[0];
-        let fecha_hasta = fechaFin.split("T")[0];
-
-        console.log("puesto", puesto);
-
-        await sendNotificationByEmployee(
-          req,
-          0,
-          Array.from(recipients),
-          `Nueva solicitud de vacaciones (${tipo_lowercase})`,
-          `El empleado ${empleado_nombre} con cédula ${empleadoNotify.cedula??""} ha creado una nueva solicitud de vacaciones (${tipo_lowercase}) para el puesto ${puesto?.nombre ?? ""} (Sucursal ${sucursal?.nombre ?? ""} del cliente ${nombre_cliente}) en las fechas desde ${fecha_desde} hasta ${fecha_hasta} el día ${fecha} a las ${hora}`,
-           empleados_ejecutivos.map((e: any) => e.id),
-        ).catch((error) => {
-          const msg = error instanceof Error ? error.message : "Error desconocido";
-          console.error("Error sending vacation-request notifications:", msg);
-        });
-      }
+      await sendNotificationByEmployee(
+        req,
+        0,
+        [currentEmployeeId],
+        `Nueva solicitud de vacaciones (${tipoLowercase})`,
+        `El empleado ${solicitante} con cédula ${empleadoForTurnos.cedula ?? ""} ha creado una nueva solicitud de vacaciones (${tipoLowercase}) para el puesto ${puesto?.nombre ?? ""} (Sucursal ${sucursal?.nombre ?? ""} del cliente ${nombre_cliente}) en las fechas desde ${fechaInicio.split("T")[0]} hasta ${fechaFin.split("T")[0]} el día ${fecha} a las ${hora}`,
+        recipients,
+      ).catch((error) => {
+        const msg = error instanceof Error ? error.message : "Error desconocido";
+        console.error("Error sending vacation-request notifications:", msg);
+      });
     }
 
     return NextResponse.json(

@@ -49,6 +49,8 @@ const base = (): string => {
     if (!url) throw new Error("PLANILLAS_URL no configurado");
     return url.replace(/\/+$/, "");
 };
+/** Documentos del empleado (lista, edición, archivos y acciones): `PLANILLAS_URL_V11` si está definida; si no, `PLANILLAS_URL`. El login usa siempre `base()`. */
+const baseDocumentos = (): string => process.env.PLANILLAS_URL_V11?.trim().replace(/\/+$/, "") || base();
 const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
 const mensajeDe = (e: any, defecto: string): { status: number; message: string } => ({
     status: Number(e?.response?.status) || 502,
@@ -67,7 +69,7 @@ export async function loginSistema(username: string, password: string): Promise<
 
 export async function listarDocumentos(token: string, empleadoId: number): Promise<{ ok: true; documentos: DocumentoPlanillas[] } | { ok: false; status: number; message: string }> {
     try {
-        const r = await axios.get(`${base()}/empleados/${empleadoId}/documentos`, { headers: auth(token) });
+        const r = await axios.get(`${baseDocumentos()}/empleados/${empleadoId}/documentos`, { headers: auth(token) });
         const docs = Array.isArray(r.data?.data?.documentos) ? r.data.data.documentos : [];
         return { ok: true, documentos: docs };
     } catch (e: any) {
@@ -77,7 +79,7 @@ export async function listarDocumentos(token: string, empleadoId: number): Promi
 
 export async function descargarArchivo(token: string, empleadoId: number, documentoId: number, archivoId: number): Promise<{ ok: true; data: Buffer; contentType: string; disposition: string | null } | { ok: false; status: number; message: string }> {
     try {
-        const r = await axios.get(`${base()}/empleados/${empleadoId}/documentos/${documentoId}/archivos/${archivoId}`, { headers: auth(token), responseType: "arraybuffer" });
+        const r = await axios.get(`${baseDocumentos()}/empleados/${empleadoId}/documentos/${documentoId}/archivos/${archivoId}`, { headers: auth(token), responseType: "arraybuffer" });
         return { ok: true, data: Buffer.from(r.data), contentType: String(r.headers["content-type"] ?? "application/octet-stream"), disposition: (r.headers["content-disposition"] as string) ?? null };
     } catch (e: any) {
         return { ok: false, ...mensajeDe(e, "No se pudo descargar el archivo") };
@@ -112,7 +114,7 @@ export type ResultadoCambio = { documentoId: number; tipo: string; ok: boolean; 
 
 /** Ejecuta UN cambio contra Planillas. Lanza si Planillas lo rechaza. */
 export async function ejecutarCambio(token: string, empleadoId: number, c: CambioDocumento): Promise<void> {
-    const url = `${base()}/empleados/${empleadoId}/documentos/${c.documentoId}`;
+    const url = `${baseDocumentos()}/empleados/${empleadoId}/documentos/${c.documentoId}`;
     if (c.tipo === "editar") {
         const form = new FormData();
         if (c.emision) form.append("emision", c.emision);

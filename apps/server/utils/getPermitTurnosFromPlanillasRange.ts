@@ -38,12 +38,17 @@ export type PermitTurnoRow = {
   reemplazo_id: null;
 };
 
+/** Planillas no respondió bien: no se sabe qué turnos hay (distinto de «no tiene turnos»). */
+export class PlanillasNoDisponibleError extends Error {}
+
 /** 1 GET a PLANILLAS_URL/marcas por día; retorna ids únicos. */
 export async function collectPlanillasMarcaIdsForDateRange(params: {
   planillasToken: string;
   empleadoCodigo: string;
   fechaInicio: Date;
   fechaFin: Date;
+  /** Si Planillas falla en algún día (salvo 404), lanza `PlanillasNoDisponibleError` en vez de tratar ese día como libre. */
+  fallarSiPlanillasFalla?: boolean;
 }): Promise<number[]> {
   const planillasUrl = String(process.env.PLANILLAS_URL || "").trim().replace(/\/+$/, "");
   if (!planillasUrl) {
@@ -84,6 +89,14 @@ export async function collectPlanillasMarcaIdsForDateRange(params: {
     } catch (dayError: unknown) {
       const dayMsg = dayError instanceof Error ? dayError.message : "Error desconocido";
       console.error(`Error consultando Planillas /marcas para ${fechaParam}:`, dayMsg);
+      const status = axios.isAxiosError(dayError) ? dayError.response?.status : undefined;
+      if (params.fallarSiPlanillasFalla && status !== 404) {
+        throw new PlanillasNoDisponibleError(
+          status === 401 || status === 403
+            ? "La sesión de Planillas venció o no es válida. Vuelva a iniciar sesión."
+            : "Planillas no respondió. Intente de nuevo en unos minutos.",
+        );
+      }
     }
 
     dateCursor = new Date(dateCursor.getTime() + 1 * 24 * 60 * 60 * 1000);
@@ -102,6 +115,7 @@ export async function getPermitTurnosFromPlanillasRange(params: {
   fechaInicio: Date;
   fechaFin: Date;
   plazaId?: number | null;
+  fallarSiPlanillasFalla?: boolean;
 }): Promise<PermitTurnoRow[]> {
   const marcasIds = await collectPlanillasMarcaIdsForDateRange(params);
   if (marcasIds.length === 0) return [];

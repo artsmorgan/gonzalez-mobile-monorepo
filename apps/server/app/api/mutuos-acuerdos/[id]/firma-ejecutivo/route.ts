@@ -38,7 +38,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
 
     const body = await req.json();
     // La lógica (reglas, firmas, cambio de guardia en Planillas, bitácora y notificación) vive en `utils/guardifyActions/aprobar-mutuo.ts`: la comparte la API de acciones de Guardify.
-    const res = await aprobarMutuoAcuerdo(buildActionEnv(req, "api/mutuos-acuerdos/[id]/firma-ejecutivo", "PUT", { verifyUser: true }), {
+    const res = await aprobarMutuoAcuerdo(buildActionEnv(req, "api/mutuos-acuerdos/[id]/firma-ejecutivo", "PUT", { verifyUser: true, payload }), {
       id: idNum,
       actorId: parseIntStrict((payload as any)?.id) ?? 0,
       firmaDigital: String(body?.firma_ejecutivo_cuenta_digital || ""),

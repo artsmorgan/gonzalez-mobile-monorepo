@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessTokenByApi } from "../../../../utils/verifyAccessTokenByApi";
 import { prisma } from "../../../../utils/prismaClient";
-import { getPermitTurnosFromPlanillasRange } from "../../../../utils/getPermitTurnosFromPlanillasRange";
+import { getPermitTurnosFromPlanillasRange, PlanillasNoDisponibleError } from "../../../../utils/getPermitTurnosFromPlanillasRange";
 import { reportError } from "../../../../utils/reportError";
 import { empleadoPorId } from "../../../../utils/proveedorDatos/personas";
 
@@ -17,11 +17,11 @@ export async function GET(req: NextRequest) {
     }
 
     const planillasToken =
-      decodeURIComponent(req.headers.get("Vacaciones-Token") ?? "").trim() || null;
+      decodeURIComponent(req.headers.get("Planillas-Token") ?? "").trim() || null;
     if (!planillasToken) {
-      await reportError(req, "api/vacation-request/turnos", "GET", 400, "Token de acceso no encontrado");
+      await reportError(req, "api/vacation-request/turnos", "GET", 400, "Token de Planillas no encontrado");
       return NextResponse.json(
-        { status: false, message: "Token de acceso no encontrado", data: [] },
+        { status: false, message: "Token de Planillas no encontrado", data: [] },
         { status: 400 }
       );
     }
@@ -53,6 +53,7 @@ export async function GET(req: NextRequest) {
       fechaInicio: new Date(fechaInicio),
       fechaFin: new Date(fechaFin),
       plazaId: plazaId != null && !Number.isNaN(plazaId) ? plazaId : null,
+      fallarSiPlanillasFalla: true,
     });
 
     return NextResponse.json(
@@ -61,7 +62,9 @@ export async function GET(req: NextRequest) {
     );
   } catch (error: unknown) {
     const errorMessage = error instanceof Error ? error.message : "Error desconocido";
-    await reportError(req, "api/vacation-request/turnos", "GET", 500, errorMessage);
-    return NextResponse.json({ status: false, message: errorMessage, data: [] }, { status: 500 });
+    // 400 y no 401/403: la app tomaría esos como vencimiento de SU sesión.
+    const status = error instanceof PlanillasNoDisponibleError ? 400 : 500;
+    await reportError(req, "api/vacation-request/turnos", "GET", status, errorMessage);
+    return NextResponse.json({ status: false, message: errorMessage, data: [] }, { status });
   }
 }

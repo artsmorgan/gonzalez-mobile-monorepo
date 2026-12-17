@@ -19,6 +19,8 @@ export type EnvDeps = {
     sendNotificationByPlaza?: (req: any, marcaDiaId: number | null, title: string, description: string, plazaIds: number[]) => Promise<unknown>;
     /** `POST {PLANILLAS_URL}{path}`; devuelve el cuerpo. Lanza con `response.status` si Planillas responde con error. */
     planillasPost: (path: string, body: Record<string, unknown>, token: string, cabecerasAuditoria?: Record<string, string>) => Promise<any>;
+    /** Arma las cabeceras `X-Audit-*` con los datos de la petición de la app. */
+    cabecerasAuditoria?: (tabla: string, accion: "CREATE" | "UPDATE") => Record<string, string>;
     /** Hora «de pared» de Costa Rica (la convención de la app). */
     ahoraPared: () => Date;
 };
@@ -39,6 +41,7 @@ export function makeActionEnv(deps: EnvDeps, req: object, route: string, method:
             }
         },
         nowIso: (hora) => (hora ? horaDePared(hora).toISOString() : deps.ahoraPared().toISOString()),
+        ...(opts.verifyUser && deps.cabecerasAuditoria ? { cabecerasAuditoria: deps.cabecerasAuditoria } : {}),
         planillas: async (path, body, token, cabecerasAuditoria) => {
             try {
                 return await deps.planillasPost(path, body, token, cabecerasAuditoria);

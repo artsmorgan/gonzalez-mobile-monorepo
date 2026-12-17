@@ -116,6 +116,7 @@ export async function aprobarMutuoAcuerdo(
                 coordinador_id: coordinador.coordinador_id,
             },
             planillasToken,
+            env.cabecerasAuditoria?.("e_mutuos_acuerdos", "UPDATE"),
         );
     } catch (e) {
         await revertir();

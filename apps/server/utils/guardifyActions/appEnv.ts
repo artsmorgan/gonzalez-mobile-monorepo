@@ -11,7 +11,7 @@ import { sendNotificationByEmployee, sendNotificationByPlaza } from "../sendNoti
 import type { ActionEnv } from "./env";
 import { makeActionEnv } from "./envFactory";
 import { aPared } from "../zonaHoraria";
-import { conAuditoriaPlanillas } from "../auditoriaPlanillas";
+import { cabecerasDePeticion, conAuditoriaPlanillas } from "../auditoriaPlanillas";
 
 /** Almacén de claves de idempotencia de las acciones: tabla `c_clave_idempotencia` de la API dinámica, por el mismo `call` de la acción. */
 export const actionIdempotencyStore = (env: ActionEnv): IdempotencyStore => dynamicIdempotencyStore(env.call);
@@ -20,7 +20,7 @@ export const actionIdempotencyStore = (env: ActionEnv): IdempotencyStore => dyna
 const PLANILLAS_TIMEOUT_MS = 30_000;
 
 /** Entorno real de las acciones (ver `envFactory.ts`): la misma API dinámica, el mismo Prisma, las mismas notificaciones y la misma hora (Costa Rica) que usan las rutas de la app. */
-export function buildActionEnv(req: NextRequest, route: string, method: string, opts: { verifyUser: boolean }): ActionEnv {
+export function buildActionEnv(req: NextRequest, route: string, method: string, opts: { verifyUser: boolean; /** Persona autenticada en la app (contenido de su token): con ella se arman las cabeceras `X-Audit-*`. */ payload?: unknown }): ActionEnv {
     return makeActionEnv(
         {
             callDynamicPrisma,
@@ -30,6 +30,7 @@ export function buildActionEnv(req: NextRequest, route: string, method: string, 
             sendNotificationByPlaza,
             prisma,
             planillasPost: async (path, body, token, cabecerasAuditoria) => (await conAuditoriaPlanillas(cabecerasAuditoria ?? {}, (extra) => axios.post(`${process.env.PLANILLAS_URL}${path}`, body, { headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...extra }, timeout: PLANILLAS_TIMEOUT_MS }), (e) => reportError(req, route, method, 400, `Planillas rechazó las cabeceras X-Audit: ${e instanceof Error ? e.message : e}`))).data,
+            cabecerasAuditoria: (tabla, accion) => cabecerasDePeticion(req, opts.payload, tabla, accion, (m) => console.warn(`[${route}] sin cabeceras X-Audit:`, m)),
             ahoraPared: () => aPared(new Date()),
         },
         req,

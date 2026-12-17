@@ -84,7 +84,7 @@
   "app/api/password/forgot-password/route.ts": 1,
   "app/api/permit-request/[id]/get-file/[file]/route.ts": 1,
   "app/api/permit-request/plazas/route.ts": 5,
-  "app/api/permit-request/route.ts": 8,
+  "app/api/permit-request/route.ts": 7,
   "app/api/physical-minute-agenda/route.ts": 1,
   "app/api/puestos/[id]/notas/[id-nota]/changes/route.ts": 1,
   "app/api/puestos/[id]/notas/[id-nota]/route.ts": 4,

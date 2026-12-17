@@ -16,10 +16,10 @@ export async function PUT(
         const { valid, expired, payload, message } = await verifyAccessTokenByApi(req);
         if (!valid) { return NextResponse.json({ status: false, expired: expired, message: message }, { status: expired ? 401 : 403 }); }
 
-        const planillasToken = decodeURIComponent(req.headers.get('Vacaciones-Token') ?? '') || null;
+        const planillasToken = decodeURIComponent(req.headers.get('Planillas-Token') ?? '') || null;
         if (!planillasToken) {
-            await reportError(req, "api/vacation-request/[id]", "PUT", 400, "Token de acceso no encontrado");
-            return NextResponse.json({ status: false, message: "Token de acceso no encontrado" }, { status: 400 });
+            await reportError(req, "api/vacation-request/[id]", "PUT", 400, "Token de Planillas no encontrado");
+            return NextResponse.json({ status: false, message: "Token de Planillas no encontrado" }, { status: 400 });
         }
 
         const resolvedParams = await context.params;
