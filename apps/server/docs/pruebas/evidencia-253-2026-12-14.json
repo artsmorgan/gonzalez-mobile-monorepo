@@ -1,0 +1,207 @@
+{
+  "desde": "2026-12-14",
+  "hasta": "2026-12-19",
+  "alcance": "puesto:15",
+  "verificaciones": [
+    {
+      "bloque": "1",
+      "comprobacion": "Las columnas nuevas llegan en cada fila",
+      "resultado": "PASA",
+      "detalle": "11 columnas en las 34308 filas"
+    },
+    {
+      "bloque": "1",
+      "comprobacion": "Donde el módulo no guarda quién registró, el campo queda vacío",
+      "resultado": "PASA",
+      "detalle": "0 fila(s) de llaves y llaveros, todas sin autor"
+    },
+    {
+      "bloque": "1",
+      "comprobacion": "Quién registró aparece donde el módulo lo guarda",
+      "resultado": "PASA",
+      "detalle": "Turno planificado 89 % · Ingreso 100 % · Salida 100 % · Tiempo de alimentación 100 % · Incidente 100 % · Supervisión 100 %"
+    },
+    {
+      "bloque": "1",
+      "comprobacion": "El turno es D, M, N o vacío",
+      "resultado": "PASA",
+      "detalle": "34308 de 34308 filas (100 %) traen turno"
+    },
+    {
+      "bloque": "1",
+      "comprobacion": "Las correcciones traen quién y cuándo",
+      "resultado": "OMITIDO",
+      "detalle": "Ningún registro del periodo fue editado"
+    },
+    {
+      "bloque": "1",
+      "comprobacion": "La evidencia de la fila coincide con la del registro de origen",
+      "resultado": "PASA",
+      "detalle": "3 muestra(s): c_incidente#11, c_empleado_almuerzo#21, c_checklist_supervision#24"
+    },
+    {
+      "bloque": "2",
+      "comprobacion": "La entrega de puesto dice quién entrega, quién recibe y el turno",
+      "resultado": "OMITIDO",
+      "detalle": "Sin entregas de puesto en el periodo"
+    },
+    {
+      "bloque": "2",
+      "comprobacion": "Los incidentes traen su estado y coincide con el reporte de incidentes",
+      "resultado": "PASA",
+      "detalle": "1 incidente(s): 1 cerrados y 0 abiertos; 1 cotejados con el reporte"
+    },
+    {
+      "bloque": "2",
+      "comprobacion": "Las llaves indican si se devolvieron",
+      "resultado": "OMITIDO",
+      "detalle": "No existe ese dato: un movimiento de llave solo guarda quién entrega y quién recibe. Falta definir con el cliente cómo se registra la devolución"
+    },
+    {
+      "bloque": "3",
+      "comprobacion": "Supervisión: la bitácora coincide con el reporte checklist_supervision",
+      "resultado": "PASA",
+      "detalle": "1 registro(s) en ambos"
+    },
+    {
+      "bloque": "3",
+      "comprobacion": "Control de asistencia: la bitácora coincide con el reporte control_asistencia",
+      "resultado": "PASA",
+      "detalle": "0 registro(s) en ambos"
+    },
+    {
+      "bloque": "3",
+      "comprobacion": "Las actividades no cumplidas coinciden con `faltantes` del cumplimiento",
+      "resultado": "PASA",
+      "detalle": "34167 actividad(es) no cumplidas, todas con actividad y turno"
+    },
+    {
+      "bloque": "3",
+      "comprobacion": "Las actividades cumplidas se ubican por la hora en que se marcaron",
+      "resultado": "PASA",
+      "detalle": "19 fila(s), todas dentro del periodo"
+    },
+    {
+      "bloque": "4",
+      "comprobacion": "La consulta con alcance responde",
+      "resultado": "PASA",
+      "detalle": "34308 fila(s) en 22253 ms"
+    },
+    {
+      "bloque": "4",
+      "comprobacion": "Mismas filas que sin filtrar, y más rápido",
+      "resultado": "OMITIDO",
+      "detalle": "No se pidió (`--empresa`)"
+    }
+  ],
+  "porTipo": [
+    {
+      "tipo": "Actividad no cumplida",
+      "total": 34167,
+      "conAutor": 0,
+      "conCedulaAutor": 0,
+      "conTurno": 34167,
+      "conEvidencia": 0,
+      "modificados": 0
+    },
+    {
+      "tipo": "Turno planificado",
+      "total": 95,
+      "conAutor": 85,
+      "conCedulaAutor": 85,
+      "conTurno": 95,
+      "conEvidencia": 0,
+      "modificados": 0
+    },
+    {
+      "tipo": "Actividad cumplida",
+      "total": 19,
+      "conAutor": 0,
+      "conCedulaAutor": 0,
+      "conTurno": 19,
+      "conEvidencia": 0,
+      "modificados": 0
+    },
+    {
+      "tipo": "Ausencia",
+      "total": 14,
+      "conAutor": 4,
+      "conCedulaAutor": 4,
+      "conTurno": 14,
+      "conEvidencia": 0,
+      "modificados": 0
+    },
+    {
+      "tipo": "Ingreso",
+      "total": 5,
+      "conAutor": 5,
+      "conCedulaAutor": 5,
+      "conTurno": 5,
+      "conEvidencia": 0,
+      "modificados": 0
+    },
+    {
+      "tipo": "Salida",
+      "total": 4,
+      "conAutor": 4,
+      "conCedulaAutor": 4,
+      "conTurno": 4,
+      "conEvidencia": 0,
+      "modificados": 0
+    },
+    {
+      "tipo": "Tiempo de alimentación",
+      "total": 2,
+      "conAutor": 2,
+      "conCedulaAutor": 2,
+      "conTurno": 2,
+      "conEvidencia": 2,
+      "modificados": 0
+    },
+    {
+      "tipo": "Incidente",
+      "total": 1,
+      "conAutor": 1,
+      "conCedulaAutor": 1,
+      "conTurno": 1,
+      "conEvidencia": 1,
+      "modificados": 0
+    },
+    {
+      "tipo": "Supervisión",
+      "total": 1,
+      "conAutor": 1,
+      "conCedulaAutor": 1,
+      "conTurno": 1,
+      "conEvidencia": 1,
+      "modificados": 0
+    }
+  ],
+  "tiempos": [
+    {
+      "nombre": "bitacora_puesto con alcance puesto:15",
+      "ms": 22253,
+      "filas": 34308
+    },
+    {
+      "nombre": "incidentes (reporte de origen)",
+      "ms": 1775,
+      "filas": 1
+    },
+    {
+      "nombre": "checklist_supervision (reporte de origen)",
+      "ms": 1428,
+      "filas": 1
+    },
+    {
+      "nombre": "control_asistencia (reporte de origen)",
+      "ms": 312,
+      "filas": 0
+    },
+    {
+      "nombre": "cumplimiento_actividades (reporte de origen)",
+      "ms": 7843,
+      "filas": 85
+    }
+  ]
+}
