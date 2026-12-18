@@ -223,7 +223,7 @@ Columnas: `fecha` (hora del evento), `tipo_evento`, `persona`, `resumen`, `tabla
 
 - `registrado_por` y `registrado_por_cedula`: quién registró el evento (empleado). Es distinto de `persona`, que puede ser el visitante o el responsable del incidente. Vacíos cuando el módulo no guarda quién lo registró (movimientos de llaves y de llaveros). La columna `cedula` sigue siendo la de la **evidencia** (quien firmó).
 - `turno` (`D`, `M` o `N`): el de la marca, o el de la entrega de puesto (el que entrega); en el resto, el turno planificado del puesto que contiene la hora del evento (incluye el turno de noche que empezó el día anterior). Vacío si ningún turno la contiene o si la contienen dos turnos distintos.
-- `estado`: solo en incidentes, `Cerrado` (solucionado) o `Abierto`.
+- `estado`: en incidentes, `Cerrado` (solucionado) o `Abierto`; en movimientos de llave, `Devuelta` o `No devuelta` (vacío si no se indicó). En el resto de eventos va vacío.
 - `modificado` y `modificado_por`: la fecha y quién editó, cuando el registro se editó (`updated_by` con valor). Se muestra como nota: el `resumen` y la `fecha` del registro original no cambian. No aplica a visitantes, vehículos ni alimentación, porque ahí la fecha de actualización cambia al registrar la salida.
 - **Evidencia** (`dispositivo`, `latitud`, `longitud`, `firma`, `cedula`): se busca con la `tabla` y el `registro_id` de cada fila. `GET /api/guardify/evidence?report=bitacora_puesto&tabla=<tabla>&registro_id=<id>` también funciona. Filtra por `tipo_evento` para armar la vista por módulo; para «por día y turno» usa `fecha` junto con los eventos «Turno planificado», «Ingreso» y «Salida».
 
