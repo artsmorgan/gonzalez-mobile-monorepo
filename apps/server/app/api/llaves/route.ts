@@ -87,6 +87,7 @@ export async function GET(req: NextRequest) {
         firma_entrega: m.firma_entrega,
         firma_recibe: m.firma_recibe,
         firma_responsable: m.firma_responsable,
+        llave_devuelta: m.llave_devuelta ?? null,
         id_local: "",
       })),
     }));

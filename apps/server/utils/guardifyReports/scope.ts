@@ -29,6 +29,29 @@ export function matchesScope(h: Hierarchy, scope: ScopeItem[]): boolean {
 type Db = { [table: string]: { findMany: (args?: any) => Promise<any[]> } };
 
 /**
+ * Puestos que contiene un alcance (la UNIÓN de sus nodos), bajando por la estructura: empresa/cliente/división → contrato → sucursal → puesto.
+ * Sirve para filtrar por puesto al leer, en lugar de cargar todo y filtrar después. Es la operación inversa de `loadPuestoHierarchy`.
+ */
+export async function puestosDelAlcance(db: Db, scope: ScopeItem[]): Promise<number[]> {
+    const ids = (nivel: Nivel) => [...new Set(scope.filter((s) => s.nivel === nivel).map((s) => s.id))];
+    const puestos = new Set<number>(ids("puesto"));
+    const lee = async (tabla: string, where: Record<string, unknown>, campo: string): Promise<number[]> =>
+        (await db[tabla]!.findMany({ where, select: { id: true, [campo]: true } })).map((r) => Number(r.id)).filter((n) => n > 0);
+
+    // Contratos: los pedidos directamente y los de cada empresa, cliente o división pedidos.
+    const contratos = new Set<number>(ids("contrato"));
+    for (const [nivel, campo] of [["empresa", "empresa_id"], ["cliente", "cliente_id"], ["division", "division_id"]] as const) {
+        const pedidos = ids(nivel);
+        if (pedidos.length) for (const id of await lee("e_estructura_contrato", { [campo]: { in: pedidos } }, campo)) contratos.add(id);
+    }
+    // Sucursales (corpo): las pedidas y las de esos contratos. Puestos: los pedidos y los de esas sucursales.
+    const corpos = new Set<number>(ids("corpo"));
+    if (contratos.size) for (const id of await lee("e_estructura_sucursal", { contrato_id: { in: [...contratos] } }, "contrato_id")) corpos.add(id);
+    if (corpos.size) for (const id of await lee("e_estructura_puesto", { sucursal_id: { in: [...corpos] } }, "sucursal_id")) puestos.add(id);
+    return [...puestos];
+}
+
+/**
  * Ubicación completa de cada puesto (puesto → sucursal → contrato → cliente/empresa/división), para los reportes
  * que solo guardan `puesto_id`.
  */

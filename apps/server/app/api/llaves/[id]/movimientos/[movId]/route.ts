@@ -6,6 +6,7 @@ import { prisma } from "../../../../../../utils/prismaClient";
 
 import { reportError } from "../../../../../../utils/reportError";
 import { aPared } from "../../../../../../utils/zonaHoraria";
+import { llaveDevueltaDeEntrada } from "../../../../../../utils/llaveDevuelta";
 
 function parseDateOnly(value: any): Date | null {
   if (!value) return null;
@@ -86,6 +87,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
       firma_entrega,
       firma_recibe,
       firma_responsable,
+      llave_devuelta,
     } = body ?? {};
 
     if (!marca_id) {
@@ -143,6 +145,8 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
               : null)
           : own.mov!.firma_recibe,
       firma_responsable: typeof firma_responsable === "string" ? firma_responsable : own.mov!.firma_responsable,
+      // Si la app no envía la casilla, se conserva lo que había (NULL en los movimientos anteriores).
+      llave_devuelta: llaveDevueltaDeEntrada(llave_devuelta) !== undefined ? llaveDevueltaDeEntrada(llave_devuelta) : (own.mov!.llave_devuelta ?? null),
     };
 
     // Comparar cambios (incluir firmas)

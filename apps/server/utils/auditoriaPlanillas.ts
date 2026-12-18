@@ -119,7 +119,9 @@ export function esErrorCabecerasAuditoria(e: unknown): boolean {
 export async function conAuditoriaPlanillas<T>(cabeceras: Record<string, string>, enviar: (extra: Record<string, string>) => Promise<T>, alFallar?: (e: unknown) => void | Promise<void>): Promise<T> {
     if (!Object.keys(cabeceras).length) return enviar({});
     try {
-        return await enviar(cabeceras);
+        const respuesta = await enviar(cabeceras);
+        console.log("[auditoria-planillas] cabeceras X-Audit enviadas y aceptadas por Planillas"); // sin valores: llevan cédula y ubicación
+        return respuesta;
     } catch (e) {
         if (!esErrorCabecerasAuditoria(e)) throw e;
         try { await alFallar?.(e); } catch { /* el aviso no puede impedir el reintento */ }

@@ -102,7 +102,7 @@ describe("del sello a las cabeceras al reenviar", () => {
     it("las cabeceras del momento → sello → las mismas cabeceras", () => {
         const h = buildEvidenceHeaders({ permissionGranted: true, location: { latitude: 9.9281, longitude: -84.0907, atMs: 1_000 }, nowMs: 1_500 });
         const s = stampFromHeaders(h)!;
-        assert.deepEqual(headersFromStamp(s), { "X-Evidence-At": "1000", "X-Evidence-Lat": "9.9281", "X-Evidence-Lng": "-84.0907" });
+        assert.deepEqual(headersFromStamp(s), { "X-Evidence-At": "1500", "X-Evidence-Lat": "9.9281", "X-Evidence-Lng": "-84.0907" });
     });
     it("permiso negado y sin ubicación reciente", () => {
         const denied = stampFromHeaders(buildEvidenceHeaders({ permissionGranted: false, location: null, nowMs: 2_000 }))!;

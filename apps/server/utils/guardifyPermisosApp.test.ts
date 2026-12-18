@@ -89,7 +89,7 @@ describe("permisos de Guardify en la app: aviso y cola sin conexión", () => {
 
     it("el fetch global frena la acción denegada y avisa; la pantalla de Marcar no confunde la falta de permiso con una sesión vencida", () => {
         const f = leer(mobile, "hooks/installEvidenceFetch.ts");
-        assert.match(f, /const blocked = recentDenial\(key\);\s*if \(blocked\) return deniedResponse\(blocked\.permission\);/);
+        assert.match(f, /const blocked = recentDenial\(key\);\s*if \(blocked\) \{[\s\S]{0,400}?emitPermissionNotice\(blocked\.permission\);\s*return deniedResponse\(blocked\.permission\);/);
         assert.match(f, /if \(response\.status === 403\) \{[\s\S]{0,400}const denial = await notifyIfPermissionDenied\(response,/);
         const app = leer(mobile, "App.tsx");
         assert.match(app, /eventBus\.on\(PERMISSION_DENIED_EVENT, onPermissionDenied\);/);

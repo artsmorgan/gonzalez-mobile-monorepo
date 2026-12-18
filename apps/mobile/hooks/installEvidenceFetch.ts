@@ -13,7 +13,7 @@ import { getGuardifyIdentity } from './guardifyIdentity';
 import { getEmbeddedAppVersionInfo } from './appVariant';
 import { notifyIfUpdateRequired } from './updateRequired';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { deniedResponse, denialKey, friendlyPermissionResponse, notifyIfPermissionDenied, recentDenial } from './permissionDeniedNotice';
+import { deniedResponse, denialKey, emitPermissionNotice, friendlyPermissionResponse, notifyIfPermissionDenied, recentDenial } from './permissionDeniedNotice';
 import { headersFromStamp, isStampId, takeStampFromBody } from './evidenceQueue';
 import { DENIED_STAMPS_KEY, addDeniedStamp } from './permissionRejectedQueue';
 import { AppState } from 'react-native';
@@ -130,7 +130,11 @@ export function installEvidenceFetch(): void {
     const idempotencyKey = headerValue(nextInit?.headers, 'Idempotency-Key');
     const key = denialKey(method, url, nextInit?.body, idempotencyKey);
     const blocked = recentDenial(key);
-    if (blocked) return deniedResponse(blocked.permission);
+    if (blocked) {
+      // No sale a la red, pero si la persona volvió a intentarlo tiene que ver el aviso. Los reenvíos de la cola no: se repiten solos cada minuto.
+      if (!isStampId(headerValue(nextInit?.headers, 'X-Evidence-Id'))) emitPermissionNotice(blocked.permission);
+      return deniedResponse(blocked.permission);
+    }
 
     const response = await original(input as RequestInfo, nextInit);
     // El servidor exige otra versión de la app (HTTP 426): se avisa a la app para que lo muestre. La respuesta sigue su camino.
@@ -140,7 +144,7 @@ export function installEvidenceFetch(): void {
     if (response.status === 403) {
       // La acción viene de una cola sin conexión si lleva el identificador de su sello (`X-Evidence-Id`).
       const queueActionId = headerValue(nextInit?.headers, 'X-Evidence-Id');
-      const denial = await notifyIfPermissionDenied(response, { method, url, body: nextInit?.body, idempotencyKey, fromQueue: isStampId(queueActionId) });
+      const denial = await notifyIfPermissionDenied(response, { method, url, body: nextInit?.body, idempotencyKey });
       if (denial) {
         if (denial.removable) void rememberDeniedQueueAction(queueActionId, denial.permission);
         return friendlyPermissionResponse(response, denial.permission);

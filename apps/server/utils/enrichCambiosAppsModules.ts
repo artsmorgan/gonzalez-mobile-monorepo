@@ -400,6 +400,7 @@ const TABLE_PROP_LABELS: Record<string, Record<string, string>> = {
     firma_entrega: "Firma de entrega",
     firma_recibe: "Firma de quien recibe",
     firma_responsable: "Firma del responsable",
+    llave_devuelta: "Llave devuelta",
   },
   e_movimiento_llavero: {
     nombre_persona_recibe: "Persona que recibe",

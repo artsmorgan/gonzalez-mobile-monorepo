@@ -10,9 +10,9 @@ describe("cabeceras de evidencia de la app (issue #152)", () => {
         for (const m of ["POST", "put", "PATCH", "Delete"]) assert.equal(isMutatingMethod(m), true, m);
         for (const m of ["GET", "HEAD", undefined, null]) assert.equal(isMutatingMethod(m), false, String(m));
     });
-    it("con permiso y una lectura reciente manda latitud, longitud y la hora de esa lectura", () => {
+    it("con permiso y una lectura reciente manda latitud, longitud y la hora de la ACCIÓN, no la de la lectura (#252)", () => {
         const h = buildEvidenceHeaders({ permissionGranted: true, location: { latitude: 9.9341, longitude: -84.0877, atMs: NOW - 30_000 }, nowMs: NOW });
-        assert.deepEqual(h, { "X-Evidence-Lat": "9.9341", "X-Evidence-Lng": "-84.0877", "X-Evidence-At": String(NOW - 30_000) });
+        assert.deepEqual(h, { "X-Evidence-Lat": "9.9341", "X-Evidence-Lng": "-84.0877", "X-Evidence-At": String(NOW) });
     });
     it("una lectura demasiado vieja o del futuro no se manda como ubicación de la acción", () => {
         const vieja = buildEvidenceHeaders({ permissionGranted: true, location: { latitude: 1, longitude: 2, atMs: NOW - EVIDENCE_LOCATION_MAX_AGE_MS - 1 }, nowMs: NOW });
@@ -37,7 +37,7 @@ describe("cabeceras de evidencia de la app (issue #152)", () => {
         const headers = buildEvidenceHeaders({ permissionGranted: true, location: { latitude: 9.9341, longitude: -84.0877, atMs: NOW - 10_000 }, nowMs: NOW });
         const lower = Object.fromEntries(Object.entries({ ...headers, "X-Device-Uid": "dev-1" }).map(([k, v]) => [k.toLowerCase(), v]));
         const e = construirEvidencia({ tabla: "c_incidente", registroId: 3, accion: "CREATE" }, { headers: lower, actor: { id: 5, cedula: "1-1", sessionId: "s" }, datos: {}, ahoraMs: NOW })!;
-        assert.deepEqual([e.latitud, e.longitud, e.dispositivo, e.ubicacionOrigen, e.capturadoEn], ["9.9341", "-84.0877", "dev-1", "cabecera", "2026-10-21T14:29:50"]);
+        assert.deepEqual([e.latitud, e.longitud, e.dispositivo, e.ubicacionOrigen, e.capturadoEn], ["9.9341", "-84.0877", "dev-1", "cabecera", "2026-10-21T14:30:00"]);
     });
 });
 

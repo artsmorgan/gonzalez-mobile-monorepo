@@ -219,7 +219,13 @@ Hace la misma revisión del último periodo cerrado que la regla real, **como si
 
 Una fila por **evento** de un puesto en el periodo, unida desde los módulos, en orden cronológico. Base del «Libro del puesto» de Guardify (vista por día y turno y PDF con el formato del libro físico).
 
-Columnas: `fecha` (hora del evento), `tipo_evento`, `persona`, `resumen`, `tabla` y `registro_id` (el enlace al registro: nombre de la tabla del módulo y su id), más la estructura (`empresa` … `puesto`). Filtra por `tipo_evento` para armar la vista por módulo; para «por día y turno» usa `fecha` junto con los eventos «Turno planificado», «Ingreso» y «Salida».
+Columnas: `fecha` (hora del evento), `tipo_evento`, `persona`, `resumen`, `tabla` y `registro_id` (el enlace al registro: nombre de la tabla del módulo y su id), más la estructura (`empresa` … `puesto`) y, desde #253:
+
+- `registrado_por` y `registrado_por_cedula`: quién registró el evento (empleado). Es distinto de `persona`, que puede ser el visitante o el responsable del incidente. Vacíos cuando el módulo no guarda quién lo registró (movimientos de llaves y de llaveros). La columna `cedula` sigue siendo la de la **evidencia** (quien firmó).
+- `turno` (`D`, `M` o `N`): el de la marca, o el de la entrega de puesto (el que entrega); en el resto, el turno planificado del puesto que contiene la hora del evento (incluye el turno de noche que empezó el día anterior). Vacío si ningún turno la contiene o si la contienen dos turnos distintos.
+- `estado`: solo en incidentes, `Cerrado` (solucionado) o `Abierto`.
+- `modificado` y `modificado_por`: la fecha y quién editó, cuando el registro se editó (`updated_by` con valor). Se muestra como nota: el `resumen` y la `fecha` del registro original no cambian. No aplica a visitantes, vehículos ni alimentación, porque ahí la fecha de actualización cambia al registrar la salida.
+- **Evidencia** (`dispositivo`, `latitud`, `longitud`, `firma`, `cedula`): se busca con la `tabla` y el `registro_id` de cada fila. `GET /api/guardify/evidence?report=bitacora_puesto&tabla=<tabla>&registro_id=<id>` también funciona. Filtra por `tipo_evento` para armar la vista por módulo; para «por día y turno» usa `fecha` junto con los eventos «Turno planificado», «Ingreso» y «Salida».
 
 | `tipo_evento` | Fuente |
 |---|---|
@@ -232,10 +238,16 @@ Columnas: `fecha` (hora del evento), `tipo_evento`, `persona`, `resumen`, `tabla
 | Incidente | `c_incidente` |
 | Tiempo de alimentación | `c_empleado_almuerzo` |
 | Actividad cumplida | `e_actividades_puesto_plaza` marcadas; si la cumplió un formulario, el resumen trae el formulario y su número |
+| Supervisión | `c_checklist_supervision` (por su `fecha`; `persona` es el supervisado y `registrado_por` quien supervisó) |
+| Control de asistencia | `c_control_asistencia` (por su `fecha`; el resumen trae «presentes de total» y el supervisor, sin nombres ni firmas de los colaboradores) |
+| Actividad no cumplida | Una fila por actividad esperada y no cumplida en un turno (ver abajo) |
 
 - Solo el **resumen** de cada módulo: no se exponen firmas, adjuntos ni el contenido completo (se abren con el enlace).
 - **Rondas** (Vigicontrol) no existe todavía. El **folio** y las **firmas de apertura y cierre** del libro físico dependen de la muestra del libro de González y no se calculan aquí.
 - Una fuente que no se pueda leer sale vacía y no tumba el reporte. Hasta 20 000 eventos por fuente en el periodo.
+- Con `scope` se leen solo los puestos del alcance (si son más de 2 000 se lee todo y se filtra después); sin `scope` se lee toda la empresa y puede toparse con el límite de 20 000 por fuente. Las actividades se ubican por la hora en que se marcaron (`marcada_at`), no por `updated_at`.
+- **Actividad no cumplida** sigue la misma regla que `faltantes` del reporte `cumplimiento_actividades`: solo turnos que se trabajan (no libres, ni excepción, ni ausencia con motivo), actividades que ocurren ese día y aplican al turno, días **ya terminados** (el de hoy está en curso y no se acusa) y desde la fecha de vigencia (`CUMPLIMIENTO_ACTIVIDADES_DESDE` o la primera ejecución con turno). Cada fila trae el nombre de la actividad en el `resumen`, el `turno` donde faltó, `fecha` = la hora en que terminó el turno, y enlaza al turno (`tabla` = `c_marca_dia`, `registro_id` = id de la marca). Hay una fila por actividad y turno, así que el `id` de la fila no es `registro_id`.
+- **«Llave devuelta»** (solo movimientos de llave, no de llavero): casilla opcional de la app, columna `e_movimiento_llave.llave_devuelta` (NULL = no se indicó, 1 = devuelta, 0 = no devuelta). En la bitácora sale en `estado` como `Devuelta` / `No devuelta` y al final del `resumen`; los movimientos anteriores o sin casilla quedan con `estado` vacío (no se inventa «no devuelta»). Requiere aplicar antes la migración `20261218120001_movimiento_llave_devuelta` de la API dinámica.
 
 ### `marcas_dia` (`c_marca_dia`, Planillas) — #228
 

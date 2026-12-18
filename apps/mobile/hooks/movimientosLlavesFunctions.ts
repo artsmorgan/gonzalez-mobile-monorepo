@@ -15,6 +15,7 @@ export type MovimientoLlaveItem = {
   firma_entrega: string;
   firma_recibe: string;
   firma_responsable: string;
+  llave_devuelta?: boolean | null;
   id_local?: string;
 };
 

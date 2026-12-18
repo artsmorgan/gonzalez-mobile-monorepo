@@ -9,6 +9,7 @@ import { sendNotificationByRole } from "../../../../../utils/sendNotification";
 import { reportError } from "../../../../../utils/reportError";
 import { aPared } from "../../../../../utils/zonaHoraria";
 import { sucursalPorId } from "../../../../../utils/proveedorDatos/estructura";
+import { llaveDevueltaDeEntrada } from "../../../../../utils/llaveDevuelta";
 
 function parseDateOnly(value: any): Date | null {
   if (!value) return null;
@@ -149,6 +150,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
       firma_entrega,
       firma_recibe,
       firma_responsable,
+      llave_devuelta,
     } = body ?? {};
 
     if (!marca_id) {
@@ -205,6 +207,8 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
               ? firma_recibe.trim()
               : null,
           firma_responsable: String(firma_responsable),
+          // Casilla opcional: sin marcar y sin enviar queda en NULL («sin indicar»).
+          llave_devuelta: llaveDevueltaDeEntrada(llave_devuelta) ?? null,
         }
       }
     });
@@ -253,6 +257,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
               firma_entrega: created.firma_entrega,
               firma_recibe: created.firma_recibe,
               firma_responsable: created.firma_responsable,
+              llave_devuelta: created.llave_devuelta ?? null,
             },
           }]),
           created_at: createdAt.toISOString(),

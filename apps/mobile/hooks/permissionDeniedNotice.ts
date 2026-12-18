@@ -22,8 +22,8 @@ export const PERMISSION_DENIED_MESSAGE = 'No tienes permiso para realizar esta a
 
 /** Cuánto se recuerda una acción denegada: la misma petición no se reenvía durante este tiempo. */
 export const DENIAL_MEMORY_MS = 2 * 60 * 60 * 1000;
-/** El aviso a la persona no se repite para el mismo permiso antes de este tiempo. */
-export const NOTICE_COOLDOWN_MS = 60 * 1000;
+/** Evita apilar alertas cuando varias peticiones seguidas piden el mismo permiso; un nuevo intento de la persona pasado este tiempo vuelve a avisar. */
+export const NOTICE_COOLDOWN_MS = 5 * 1000;
 const MAX_REMEMBERED = 200;
 
 /** Extrae el permiso de `message = permission_denied|<permiso>` (o null si el cuerpo no lo trae). */
@@ -87,7 +87,7 @@ export function deniedResponse(permission: string | null): Response {
   });
 }
 
-/** Decide si el aviso sale ahora (una vez por permiso y por minuto). */
+/** Decide si el aviso sale ahora (una vez por permiso dentro de `NOTICE_COOLDOWN_MS`). */
 export function shouldNotify(permission: string | null, now: number = Date.now()): boolean {
   const k = permission ?? '';
   const last = lastNotice.get(k) ?? 0;
@@ -96,16 +96,20 @@ export function shouldNotify(permission: string | null, now: number = Date.now()
   return true;
 }
 
+/** Muestra el aviso (lo escucha `App.tsx`). */
+export function emitPermissionNotice(permission: string | null): void {
+  if (shouldNotify(permission)) eventBus.emit(PERMISSION_DENIED_EVENT, { permission } satisfies PermissionDeniedPayload);
+}
+
 /**
  * Si la respuesta es un 403 por falta de permiso: recuerda la acción y avisa a la app. Nunca lanza ni consume la respuesta original.
  *
- * Aviso único (issue #211): si la petición es una acción REENVIADA DESDE LA COLA (`fromQueue`) y el mensaje es `permission_denied|…`, no se avisa aquí: esa
- * acción se quita de la cola al empezar la siguiente sincronización y ESE aviso («Una acción que guardaste sin conexión no se pudo enviar…») es el que
- * explica lo ocurrido. Avisar también aquí mostraba dos alertas por la misma acción. Sin `fromQueue`, o con un 403 que no se puede quitar de la cola, el aviso sale como siempre.
+ * Avisa SIEMPRE, también si la acción se reenvió desde la cola: esperar a la siguiente sincronización dejaba a la persona sin ninguna alerta (#211). Después,
+ * al quitarla de la cola, sale además el aviso que explica que se quitó de los pendientes.
  */
 export async function notifyIfPermissionDenied(
   response: Response,
-  request: { method: string; url: string; body?: unknown; idempotencyKey?: string | null; fromQueue?: boolean },
+  request: { method: string; url: string; body?: unknown; idempotencyKey?: string | null },
 ): Promise<{ permission: string | null; /** El mensaje es `permission_denied|<permiso>`: único caso en que se puede quitar la acción de la cola (#211). */ removable: boolean } | null> {
   try {
     if (response.status !== 403) return null;
@@ -114,8 +118,7 @@ export async function notifyIfPermissionDenied(
     const permission = permissionFromBody(body);
     rememberDenial(denialKey(request.method, request.url, request.body, request.idempotencyKey), permission);
     const removable = isPermissionDeniedMessage(body);
-    const avisaLaCola = request.fromQueue === true && removable;
-    if (!avisaLaCola && shouldNotify(permission)) eventBus.emit(PERMISSION_DENIED_EVENT, { permission } satisfies PermissionDeniedPayload);
+    emitPermissionNotice(permission);
     return { permission, removable };
   } catch {
     /* el aviso es complementario: la respuesta original sigue su camino */

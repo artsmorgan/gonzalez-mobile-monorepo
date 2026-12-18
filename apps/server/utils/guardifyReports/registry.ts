@@ -35,6 +35,7 @@ import { solicitudesPermiso } from "./modules/solicitudesPermiso";
 import { tiempoAlmuerzo } from "./modules/tiempoAlmuerzo";
 import { visitasVehiculos } from "./modules/visitasVehiculos";
 import { conEvidencia } from "./evidencia";
+import { TABLAS_DE_LA_BITACORA } from "./modules/bitacoraPuesto";
 import type { OutRow } from "./listing";
 import type { GuardifyReportModule } from "./types";
 
@@ -47,7 +48,7 @@ const TABLA_DE_EVIDENCIA: Record<string, string | ((row: OutRow) => string)> = {
     acciones_personales: "c_accion_personal", acta_entrega_productos: "c_acta_entre_producto", actividades: "e_actividades", agenda_minuta: "c_agenda_minuta",
     apertura_cierre_puesto: "c_apertura_cierre_puesto", apreciacion_vulnerabilidad: "c_boleta_apreciacion_vulnerabilidad",
     articulos_puesto: (row) => (row.origen === "Asignado" ? "e_estructura_articulo_corpo_puesto_entrega" : "e_estructura_articulo_corpo_puesto_plan"),
-    bitacora_novedades: "c_puesto_notas", cambios_ubicacion_puesto: "c_ubicacion_puesto_registro_cambios", checklist_supervision: "c_checklist_supervision",
+    bitacora_novedades: "c_puesto_notas", bitacora_puesto: (row) => String(row.tabla ?? ""), cambios_ubicacion_puesto: "c_ubicacion_puesto_registro_cambios", checklist_supervision: "c_checklist_supervision",
     control_asistencia: "c_control_asistencia", documentos_entregados: "e_control_documento_entregado_cliente", encuesta_satisfaccion: "c_encuesta_cliente",
     entrega_puesto: "e_registro_entrega_puesto", evaluacion_personal: "c_evaluacion_empleado", incidentes: "c_incidente", ingresos_usuario: "", llaveros: "e_llavero",
     llaves: "e_llave", login_marca: "", maestro_quejas: "c_maestro_quejas", mantenimiento_articulos: "c_articulo_mantenimiento", manuales_puesto: "e_manual_puesto",
@@ -62,6 +63,8 @@ const TABLA_DE_EVIDENCIA: Record<string, string | ((row: OutRow) => string)> = {
  * `articulos_puesto` (asignado o plan). Sirve a `GET /api/guardify/evidence?report=<módulo>&registro_id=<id>`.
  */
 export function tablasDeEvidenciaDeModulo(modulo: string): string[] {
+    // La bitácora del puesto mezcla las tablas de todos los módulos: cada fila dice la suya en `tabla` y su id en `registro_id`.
+    if (modulo === "bitacora_puesto") return [...TABLAS_DE_LA_BITACORA];
     const t = Object.prototype.hasOwnProperty.call(TABLA_DE_EVIDENCIA, modulo) ? TABLA_DE_EVIDENCIA[modulo] : undefined;
     if (t === undefined) return [];
     if (typeof t === "string") return t ? [t] : [];
@@ -72,5 +75,5 @@ export function tablasDeEvidenciaDeModulo(modulo: string): string[] {
 export const GUARDIFY_REPORT_MODULES: Record<string, GuardifyReportModule> = Object.fromEntries(
     [
         accionesPersonales, actaEntregaProductos, actividades, agendaMinuta, aperturaCierrePuesto, apreciacionVulnerabilidad, articulosPuesto, bitacoraNovedades, bitacoraPuesto, ejecucionesSinTurno, frecuenciasSupervision, puestosSinFrecuencia, cambiosUbicacionPuesto, checklistSupervision, controlAsistencia, cumplimientoActividades, cumplimientoSupervisiones, documentosEntregados, encuestaSatisfaccion, entregaPuesto, evaluacionPersonal, incidentes, ingresosUsuario, llaveros, llaves, loginMarca, maestroQuejas, marcasDia, mantenimientoArticulos, manualesPuesto, mutuosAcuerdos, notasVoz, productoNoConforme, registroCapacitaciones, registroInduccionGeneral, registroInduccionRecorrido, registroVehiculosCorporativos, registroVisitas, revisionVehiculos, solicitudVacaciones, solicitudesPermiso, tiempoAlmuerzo, visitasVehiculos,
-    ].map((m) => [m.id, conEvidencia(m, TABLA_DE_EVIDENCIA[m.id] ?? "")]),
+    ].map((m) => [m.id, conEvidencia(m, TABLA_DE_EVIDENCIA[m.id] ?? "", m.id === "bitacora_puesto" ? (row) => Number(row.registro_id) : undefined)]),
 );

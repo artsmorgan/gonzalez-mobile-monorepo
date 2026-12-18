@@ -66,8 +66,30 @@ cuyo dueño es inequívoco (la propia persona o su marca).
 se prueban con el usuario A, el usuario B y un administrador (A→A permitido, B→A 403 `permission_denied`, administrador permitido, error al
 consultar al administrador = denegado), y por código se comprueba que cada ruta llama al control **antes** de la primera operación sobre la BD. Con
 `code: "permission_denied"` la app no cierra la sesión (ver `docs/causas-de-fallo-api.md`).
-**Límite:** no son pruebas de integración contra la BD (las rutas necesitan Prisma y Planillas); la prueba manual contra el ambiente de pruebas con dos
-usuarios reales está pendiente.
+**Límite:** las pruebas automáticas no son de integración contra la BD (las rutas necesitan Prisma y Planillas). La prueba con dos usuarios reales se hizo el
+17 de diciembre de 2026 (abajo).
+
+### Prueba con dos usuarios reales (17 dic 2026)
+
+Servidor local y API dinámica local, con `scripts/probarAlcance.mjs` (marcas de turnos sin iniciar), dos veces: `GUARDIFY_PERMISSIONS=off` y `on`.
+
+| Caso | Peticiones | `off` | `on` |
+|---|---|---|---|
+| Usuario A sobre datos de B | 9 | Todas 403 | Todas 403 |
+| Usuario A sobre lo suyo (consultas) | 5 | Ninguna bloqueada | Ninguna bloqueada |
+| Administrador sobre datos de B (consultas) | 5 | Ninguna bloqueada | Ninguna bloqueada |
+
+Después se amplió el script y se ejecutó otra vez: **31 de 31 casos pasan**. Además de los anteriores, A recibe 403 al editar o borrar archivos de documentos
+con la marca de B, al editar documentos con su propia marca (rol operativo) y al pedir un reporte de administración; `POST /api/empleados` responde 405; las
+escrituras permitidas sobre una marca propia (A) o ajena (administrador) no se bloquean. Las marcas quedaron sin cambios. No se ejecutaron el caso de
+reemplazo (`--marca-reemplazo`) ni las acciones de Guardify (`--permiso`).
+
+**Hallazgo menor:** `PUT /api/attendance/[id]` con un `type` desconocido responde 200 «Salida de trabajo confirmada» sin marcar nada; debería rechazarlo.
+
+### Prueba de la sesión (17 dic 2026)
+
+Con `scripts/probarSesion.mjs`: se renueva con el refresh vigente y el actual; se rechazan el refresh alterado, el ya usado (pasados los 2 minutos de margen)
+y el de una sesión cerrada; se rechaza un token de acceso alterado. **Confirmado el hallazgo de §4:** el token de acceso sigue aceptado después de cerrar sesión.
 
 ### Tabla endpoint → validación → prueba (rutas corregidas)
 
@@ -99,6 +121,10 @@ objeto padre; (3) lecturas. Cada issue necesita primero la regla de alcance del 
 - Se retiró la única escritura directa sobre `c_empleado` (tabla de Planillas): el `POST /api/empleados` (ver arriba).
 - **No se puede comprobar desde el repo:** los *grants* reales, si la cuenta de Prisma directo es la misma que la de la API dinámica, si tiene `DROP`,
   `ALTER` o acceso a otros esquemas. Se pide al proveedor (solicitud 1).
+
+**Revisión del 17 dic 2026 (entorno local, solo lectura):** se consultaron los permisos de las dos conexiones que usan el servidor y la API dinámica.
+Las cuentas tienen **más permisos de los que la aplicación necesita**. El detalle no se publica en este repositorio y se entrega por un canal privado.
+Falta repetir la consulta en producción.
 
 ## 3. Consultas y rendimiento SQL
 
@@ -145,7 +171,8 @@ No verificable desde el repo. Lo que sí se comprobó:
   cliente y de las URLs.
 - **Registros sin secretos:** `reportError` ya los redacta y una prueba recorre todos los `console.*` del servidor para impedir que se impriman
   cabeceras, contraseñas o tokens como variable.
-- TLS con validación, acceso privado, rotación y registros de la BD: solicitud 2.
+- TLS con validación, acceso privado, rotación y registros de la BD: solicitud 2. En la revisión local del 17 dic 2026 hay **pendientes de cifrado de las
+  conexiones**; el detalle va por el mismo canal privado y falta comprobarlo en producción.
 
 ## 7. Evidencia y firmas
 

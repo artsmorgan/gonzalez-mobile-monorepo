@@ -57,6 +57,8 @@ export type ActividadDePuesto = {
     fechaInicio: Date | string;
     fechaFin: Date | string | null;
     tipoTurno: string | null;
+    /** Nombre de la actividad (solo para mostrarlo en listas; no interviene en el cálculo). */
+    nombre?: string | null;
 };
 
 /** Las actividades que se esperan en un turno (marca) del día. */
@@ -113,6 +115,66 @@ export function armarFilas(p: {
     return [...porClave.values()].sort((a, b) => a.dia.localeCompare(b.dia) || a.puestoId - b.puestoId || a.plazaId - b.plazaId);
 }
 
+const DIA_MS = 86_400_000;
+const comoFecha = (v: unknown): Date | null => {
+    if (v == null || v === "") return null;
+    const d = v instanceof Date ? v : new Date(String(v));
+    return Number.isNaN(d.getTime()) ? null : d;
+};
+
+/**
+ * Cuándo empieza y termina un turno (`c_marca_dia`): el día está en `fecha` y `hora_inicio` / `hora_fin` son SOLO la hora del día (guardada con fecha 1970-01-01,
+ * en hora de pared, así que se leen con los getters UTC). Si el fin queda antes del inicio, el turno cruza la medianoche y termina al día siguiente.
+ */
+export function horasDeTurno(m: { fecha?: unknown; hora_inicio?: unknown; hora_fin?: unknown }): { inicio: Date | null; fin: Date | null } {
+    const f = comoFecha(m.fecha);
+    const juntar = (hora: unknown): Date | null => {
+        const h = comoFecha(hora);
+        if (!h) return null;
+        return f ? new Date(Date.UTC(f.getUTCFullYear(), f.getUTCMonth(), f.getUTCDate(), h.getUTCHours(), h.getUTCMinutes(), h.getUTCSeconds())) : h;
+    };
+    const inicio = juntar(m.hora_inicio);
+    let fin = juntar(m.hora_fin);
+    if (inicio && fin && fin.getTime() <= inicio.getTime()) fin = new Date(fin.getTime() + DIA_MS);
+    return { inicio, fin };
+}
+
+export type ActividadFaltante = {
+    marcaId: number;
+    puestoId: number;
+    plazaId: number;
+    dia: string;
+    tipoTurno: string;
+    horaInicio: Date | null;
+    horaFin: Date | null;
+    actividadPuestoId: number;
+    actividadId: number;
+    nombre: string | null;
+};
+
+type DatosCumplimiento = Pick<Parameters<typeof armarFilas>[0], "marcas" | "actividadesPorPuesto" | "tiposPorActividad" | "realizadasPorMarca" | "hoy" | "desdeVigencia">;
+
+/**
+ * Las actividades esperadas y NO realizadas de cada turno, una por una (la misma regla que `armarFilas`, que solo cuenta cuántas). Solo días que ya terminaron
+ * (antes de `hoy`) y desde la vigencia; el día de hoy está en curso y no se acusa nada.
+ */
+export function faltantesDeMarcas(p: DatosCumplimiento): ActividadFaltante[] {
+    const out: ActividadFaltante[] = [];
+    for (const m of p.marcas) {
+        const puestoId = Number(m.puesto_id);
+        const dia = ymd(m.fecha);
+        if (!puestoId || !/^\d{4}-\d{2}-\d{2}$/.test(dia) || !turnoSeTrabaja(m) || dia >= p.hoy) continue;
+        if (p.desdeVigencia && dia < p.desdeVigencia) continue;
+        const hechas = p.realizadasPorMarca.get(Number(m.id)) ?? new Set<number>();
+        const { inicio, fin } = horasDeTurno(m);
+        for (const a of esperadasDeTurno(p.actividadesPorPuesto.get(puestoId) ?? [], p.tiposPorActividad, m, dia)) {
+            if (hechas.has(a.actividadPuestoId)) continue;
+            out.push({ marcaId: Number(m.id), puestoId, plazaId: Number(m.plaza_id) || 0, dia, tipoTurno: String(m.tipo_turno ?? "").trim(), horaInicio: inicio, horaFin: fin, actividadPuestoId: a.actividadPuestoId, actividadId: a.actividadId, nombre: a.nombre ?? null });
+        }
+    }
+    return out;
+}
+
 /**
  * Primer día que cuenta para el %: la variable de entorno `CUMPLIMIENTO_ACTIVIDADES_DESDE` (AAAA-MM-DD) si es válida; si no, el día de la primera
  * ejecución guardada con turno (`marca_id`), que es cuando empezó a poder atribuirse. `null` si todavía no hay ninguna.
@@ -124,16 +186,10 @@ export async function diaDesdeVigencia(db: Db, env: Record<string, string | unde
     return primera.length ? ymd(primera[0].created_at) : null;
 }
 
-/** Carga los datos y arma las filas del rango `[desde, hasta)`. */
-export async function calcularCumplimientoActividades(
-    db: Db,
-    p: { desde: string; hasta: string; hoy: string; scope: ScopeItem[] | null; desdeVigencia?: string | null },
-): Promise<FilaActividades[]> {
-    const desdeVigencia = p.desdeVigencia !== undefined ? p.desdeVigencia : await diaDesdeVigencia(db);
-    // Sin fecha de despliegue (todavía no se guardó ninguna ejecución con turno) no hay nada que medir.
-    if (!desdeVigencia) return [];
-    const marcas =(await marcasDelDia(db as any, { desde: p.desde, hasta: p.hasta })).filter((m) => m.puesto_id && turnoSeTrabaja(m));
-    if (!marcas.length) return [];
+/** Carga los datos del cálculo para el rango `[desde, hasta)` (con `puestoIds`, solo de esos puestos). */
+async function cargarDatosCumplimiento(db: Db, p: { desde: string; hasta: string; puestoIds?: number[] }) {
+    const marcas = (await marcasDelDia(db as any, { desde: p.desde, hasta: p.hasta, ...(p.puestoIds ? { puestoIds: p.puestoIds } : {}) })).filter((m) => m.puesto_id && turnoSeTrabaja(m));
+    if (!marcas.length) return null;
     const puestoIds = [...new Set(marcas.map((m) => Number(m.puesto_id)))];
     const hier = await loadPuestoHierarchy(db as any, puestoIds);
 
@@ -144,7 +200,7 @@ export async function calcularCumplimientoActividades(
     const ids = [...new Set(aps.map((ap) => Number(ap.actividad_id)))];
     const acts = new Map<number, any>();
     for (let i = 0; i < ids.length; i += 500) {
-        const filas = await db.e_actividades!.findMany({ where: { id: { in: ids.slice(i, i + 500) } }, select: { id: true, frecuencia: true, fecha_inicio: true, fecha_fin: true, tipo_turno: true } });
+        const filas = await db.e_actividades!.findMany({ where: { id: { in: ids.slice(i, i + 500) } }, select: { id: true, nombre_actividad: true, frecuencia: true, fecha_inicio: true, fecha_fin: true, tipo_turno: true } });
         for (const a of filas) acts.set(Number(a.id), a);
     }
     const actividadesPorPuesto = new Map<number, ActividadDePuesto[]>();
@@ -152,7 +208,7 @@ export async function calcularCumplimientoActividades(
         const a = acts.get(Number(ap.actividad_id));
         if (!a) continue;
         const lista = actividadesPorPuesto.get(Number(ap.puesto_id)) ?? [];
-        lista.push({ actividadPuestoId: Number(ap.id), actividadId: Number(a.id), frecuencia: String(a.frecuencia ?? ""), fechaInicio: a.fecha_inicio, fechaFin: a.fecha_fin ?? null, tipoTurno: a.tipo_turno ?? null });
+        lista.push({ actividadPuestoId: Number(ap.id), actividadId: Number(a.id), frecuencia: String(a.frecuencia ?? ""), fechaInicio: a.fecha_inicio, fechaFin: a.fecha_fin ?? null, tipoTurno: a.tipo_turno ?? null, nombre: a.nombre_actividad ?? null });
         actividadesPorPuesto.set(Number(ap.puesto_id), lista);
     }
     const tiposPorActividad = (await loadTiposTurnoFromDb(db, ids)) as Map<number, string[]>;
@@ -171,7 +227,28 @@ export async function calcularCumplimientoActividades(
             realizadasPorMarca.set(marca, s);
         }
     }
-    return armarFilas({ marcas, hier, scope: p.scope, actividadesPorPuesto, tiposPorActividad, realizadasPorMarca, hoy: p.hoy, desdeVigencia });
+    return { marcas, hier, actividadesPorPuesto, tiposPorActividad, realizadasPorMarca };
+}
+
+/** Carga los datos y arma las filas del rango `[desde, hasta)`. */
+export async function calcularCumplimientoActividades(
+    db: Db,
+    p: { desde: string; hasta: string; hoy: string; scope: ScopeItem[] | null; desdeVigencia?: string | null },
+): Promise<FilaActividades[]> {
+    const desdeVigencia = p.desdeVigencia !== undefined ? p.desdeVigencia : await diaDesdeVigencia(db);
+    // Sin fecha de despliegue (todavía no se guardó ninguna ejecución con turno) no hay nada que medir.
+    if (!desdeVigencia) return [];
+    const datos = await cargarDatosCumplimiento(db, p);
+    if (!datos) return [];
+    return armarFilas({ ...datos, scope: p.scope, hoy: p.hoy, desdeVigencia });
+}
+
+/** Las actividades esperadas y no realizadas, una por una, del rango `[desde, hasta)` (con `puestoIds`, solo de esos puestos). Mismas reglas que el reporte de cumplimiento. */
+export async function actividadesNoCumplidas(db: Db, p: { desde: string; hasta: string; hoy: string; puestoIds?: number[]; desdeVigencia?: string | null }): Promise<ActividadFaltante[]> {
+    const desdeVigencia = p.desdeVigencia !== undefined ? p.desdeVigencia : await diaDesdeVigencia(db);
+    if (!desdeVigencia) return [];
+    const datos = await cargarDatosCumplimiento(db, p);
+    return datos ? faltantesDeMarcas({ ...datos, hoy: p.hoy, desdeVigencia }) : [];
 }
 
 /**

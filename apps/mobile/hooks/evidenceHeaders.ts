@@ -40,7 +40,7 @@ export function needsFreshLocation(p: {
   return age < 0 || age > EVIDENCE_LOCATION_MAX_AGE_MS;
 }
 
-/** Cabeceras de evidencia: `Perm: denied` si no hay permiso; sin lectura reciente solo viaja la hora. */
+/** Cabeceras de evidencia: `X-Evidence-At` es siempre la hora de la acción; `Perm: denied` si no hay permiso; sin lectura reciente no viajan coordenadas. */
 export function buildEvidenceHeaders(input: EvidenceInputs): Record<string, string> {
   if (!input.permissionGranted) {
     return { 'X-Evidence-Perm': 'denied', 'X-Evidence-At': String(Math.round(input.nowMs)) };
@@ -55,7 +55,7 @@ export function buildEvidenceHeaders(input: EvidenceInputs): Record<string, stri
   return {
     'X-Evidence-Lat': String(loc.latitude),
     'X-Evidence-Lng': String(loc.longitude),
-    'X-Evidence-At': String(Math.round(loc.atMs ?? input.nowMs)),
+    'X-Evidence-At': String(Math.round(input.nowMs)), // la hora de la acción, no la de la lectura del GPS (#252)
   };
 }
 

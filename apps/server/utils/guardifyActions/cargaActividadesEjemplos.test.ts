@@ -20,14 +20,17 @@ async function script() {
         construirPeticion: (a: any) => { url: string; headers: Record<string, string>; cuerpo: string };
         resumirRespuesta: (s: number, b: any) => string;
         main: (argv: string[], env?: Record<string, string>) => Promise<number>;
+        repetirHastaCompletar: (enviar: () => Promise<any>, log?: (m: string) => void, maximo?: number) => Promise<number>;
     };
 }
 
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase().replace(/\s+/g, " ");
 /** Prisma falso: dos puestos (PA y PB) y, si se pide, actividades que ya existen en ellos. */
-const prisma = (existentes: { puesto: number; nombre: string }[] = []) => ({
+const entorno = (existentes: { puesto: number; nombre: string }[] = []) => ({
+    call: async () => existentes.map((e) => ({ puesto_id: e.puesto, e_actividades: { nombre_actividad: e.nombre } })),
+    prisma: {
     e_estructura_puesto: { findMany: async (a: any) => [{ id: 1, codigo: "PA" }, { id: 2, codigo: "PB" }].filter((p) => a.where.codigo.in.includes(p.codigo)) },
-    e_actividades_puesto: { findMany: async () => existentes.map((e) => ({ puesto_id: e.puesto, e_actividades: { nombre_actividad: e.nombre } })) },
+    },
 });
 
 describe("#213 · archivo de ejemplo de la prueba guiada", () => {
@@ -40,7 +43,7 @@ describe("#213 · archivo de ejemplo de la prueba guiada", () => {
 
     it("validar: 6 filas se crearían en 5 actividades; la repetida en el archivo se omite (mismo puesto y mismo nombre, aunque cambien tildes o mayúsculas)", async () => {
         const { leerFilas } = await script();
-        const plan = await planificarCargaActividades(prisma(), leerFilas(leer("actividades-puesto-ejemplo.json"), CODIGOS));
+        const plan = await planificarCargaActividades(entorno(), leerFilas(leer("actividades-puesto-ejemplo.json"), CODIGOS));
         assert.equal(plan.kind, "ok");
         if (plan.kind !== "ok") return;
         assert.deepEqual(plan.filas.map((f) => f.estado), ["creada", "creada", "creada", "creada", "creada", "creada", "omitida"]);
@@ -67,7 +70,7 @@ describe("#213 · archivo de ejemplo de la prueba guiada", () => {
     it("repetir la carga no crea nada: todas las filas salen omitidas porque el puesto ya tiene una actividad con ese nombre", async () => {
         const { leerFilas } = await script();
         const ya = [{ puesto: 1, nombre: "Ronda de limpieza de baños" }, { puesto: 2, nombre: "Ronda de limpieza de baños" }, { puesto: 1, nombre: "Revisión de extintores" }, { puesto: 1, nombre: "Informe semanal de novedades" }, { puesto: 1, nombre: "Registro de incidentes" }, { puesto: 2, nombre: "Control nocturno de accesos" }];
-        const plan = await planificarCargaActividades(prisma(ya), leerFilas(leer("actividades-puesto-ejemplo.json"), CODIGOS));
+        const plan = await planificarCargaActividades(entorno(ya), leerFilas(leer("actividades-puesto-ejemplo.json"), CODIGOS));
         assert.equal(plan.kind, "ok");
         if (plan.kind !== "ok") return;
         assert.deepEqual([...new Set(plan.filas.map((f) => f.estado))], ["omitida"]);
@@ -78,7 +81,7 @@ describe("#213 · archivo de ejemplo de la prueba guiada", () => {
 
     it("una actividad que ya existe en otro puesto no impide crearla en un puesto nuevo (se crea solo para ese puesto)", async () => {
         const { leerFilas } = await script();
-        const plan = await planificarCargaActividades(prisma([{ puesto: 1, nombre: "Ronda de limpieza de baños" }]), leerFilas(leer("actividades-puesto-ejemplo.json"), CODIGOS));
+        const plan = await planificarCargaActividades(entorno([{ puesto: 1, nombre: "Ronda de limpieza de baños" }]), leerFilas(leer("actividades-puesto-ejemplo.json"), CODIGOS));
         assert.equal(plan.kind, "ok");
         if (plan.kind !== "ok") return;
         assert.equal(plan.filas[0]!.estado, "omitida");
@@ -90,7 +93,7 @@ describe("#213 · archivo de ejemplo de la prueba guiada", () => {
 describe("#213 · archivo de ejemplo con errores", () => {
     it("rechaza TODA la carga y dice qué pasó en cada fila (no se crea nada)", async () => {
         const { leerFilas } = await script();
-        const plan = await planificarCargaActividades(prisma(), leerFilas(leer("actividades-puesto-errores.json"), CODIGOS));
+        const plan = await planificarCargaActividades(entorno(), leerFilas(leer("actividades-puesto-errores.json"), CODIGOS));
         assert.equal(plan.kind, "invalid");
         if (plan.kind !== "invalid") return;
         assert.match(plan.message, /no se creó nada/);
@@ -166,5 +169,25 @@ describe("#213 · el script de la prueba guiada", () => {
         assert.match(t, /Resumen: recibidas 7 · creadas 6 · omitidas 1 · errores 0/);
         assert.match(t, /Fila 7: omitida — Repetida/);
         assert.match(resumirRespuesta(400, { code: "invalid_payload", errores: ["Fila 1: frecuencia inválida"] }), /HTTP 400 · invalid_payload[\s\S]*ERROR Fila 1/);
+    });
+});
+
+describe("#213 · --repetir", () => {
+    const respuesta = (creadas: number, pendientes: number) => ({ status: 200, ok: true, body: { creadas: { actividades: creadas, puestos: 1 }, filas: Array.from({ length: pendientes }, (_, i) => ({ fila: i + 1, estado: "omitida", motivo: "No se procesó por el tiempo de la carga: vuelva a enviar el mismo archivo para continuar." })) } });
+    const correr = async (respuestas: any[], maximo?: number) => {
+        const { repetirHastaCompletar } = await script();
+        let envios = 0;
+        const codigo = await repetirHastaCompletar(async () => respuestas[Math.min(envios++, respuestas.length - 1)], () => undefined, maximo);
+        return { codigo, envios };
+    };
+
+    it("repite hasta que no queden filas pendientes por tiempo", async () => {
+        assert.deepEqual(await correr([respuesta(4, 8), respuesta(4, 4), respuesta(4, 0)]), { codigo: 0, envios: 3 });
+    });
+
+    it("se detiene ante un rechazo, un envío que no avanza o el máximo de envíos", async () => {
+        assert.deepEqual(await correr([respuesta(4, 8), { status: 409, ok: false, body: { message: "ocupado" } }]), { codigo: 1, envios: 2 });
+        assert.deepEqual(await correr([respuesta(0, 8)]), { codigo: 1, envios: 1 });
+        assert.deepEqual(await correr([respuesta(4, 8)], 3), { codigo: 1, envios: 3 });
     });
 });

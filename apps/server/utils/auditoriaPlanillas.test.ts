@@ -85,3 +85,17 @@ test("acciones: aprobar permiso, aprobar mutuo y la carga masiva mandan las cabe
     assert.match(fs.readFileSync(path.join(__dirname, "..", "app", "api", r, "route.ts"), "utf8"), /verifyUser: true, payload \}/, r);
   }
 });
+
+test("log: avisa cuando Planillas acepta las cabeceras, sin sus valores; calla si no se mandaron o se rechazaron", async (t) => {
+  const lineas: string[] = [];
+  t.mock.method(console, "log", (...a: unknown[]) => void lineas.push(a.join(" ")));
+  await conAuditoriaPlanillas({ "X-Audit-Cedula": "999999999", "X-Audit-Latitude": "9.5" }, async () => 1);
+  assert.equal(lineas.length, 1);
+  assert.match(lineas[0]!, /cabeceras X-Audit enviadas y aceptadas/);
+  assert.doesNotMatch(lineas[0]!, /999999999|9\.5/);
+  await conAuditoriaPlanillas({}, async () => 1);
+  const rechazo = { response: { status: 400, data: { code: "INVALID_AUDIT_HEADERS" } } };
+  await conAuditoriaPlanillas({ "X-Audit-Cedula": "1" }, async (extra) => { if (Object.keys(extra).length) throw rechazo; return 1; });
+  await assert.rejects(conAuditoriaPlanillas({ "X-Audit-Cedula": "1" }, async () => { throw new Error("caída"); }));
+  assert.equal(lineas.length, 1);
+});

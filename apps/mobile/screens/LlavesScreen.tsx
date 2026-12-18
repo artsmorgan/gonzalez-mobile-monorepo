@@ -75,6 +75,8 @@ type MovimientoUI = {
   firma_entrega?: string | null;
   firma_recibe?: string | null;
   firma_responsable: string;
+  /** Casilla opcional «llave devuelta»: null/ausente = no se indicó (movimientos anteriores). */
+  llave_devuelta?: boolean | null;
 };
 
 type LlaveroUI = LlaveroItem & { id_local?: string };
@@ -320,6 +322,7 @@ export default function LlavesScreen() {
   const [movFirmaRecibe, setMovFirmaRecibe] = useState('');
   const [movFirmasUnavailableOffline, setMovFirmasUnavailableOffline] = useState(false);
   const [movFirmaResponsable, setMovFirmaResponsable] = useState('');
+  const [movLlaveDevuelta, setMovLlaveDevuelta] = useState(false);
   const [isGeneratingMovFirma, setIsGeneratingMovFirma] = useState(false);
 
   // Modal firma dibujada (entrega/recibe)
@@ -1278,6 +1281,7 @@ export default function LlavesScreen() {
     setMovFirmaRecibe('');
     setMovFirmasUnavailableOffline(false);
     setMovFirmaResponsable('');
+    setMovLlaveDevuelta(false);
     setMovEditing(null);
   };
 
@@ -1366,6 +1370,7 @@ export default function LlavesScreen() {
       firma_entrega: movFirmaEntrega,
       firma_recibe: movFirmaRecibe,
       firma_responsable: movFirmaResponsable,
+      llave_devuelta: movLlaveDevuelta,
     };
   };
 
@@ -1487,6 +1492,7 @@ export default function LlavesScreen() {
       setMovFirmasUnavailableOffline(false);
     }
     setMovFirmaResponsable(m.firma_responsable || '');
+    setMovLlaveDevuelta(m.llave_devuelta === true);
   };
 
   const cancelMovCreating = () => {
@@ -1564,6 +1570,7 @@ export default function LlavesScreen() {
           firma_entrega: payloadForCache.firma_entrega,
           firma_recibe: payloadForCache.firma_recibe,
           firma_responsable: payload.firma_responsable,
+          llave_devuelta: payload.llave_devuelta,
         };
         const next = [localItem, ...movimientos];
         await persistMovimientosToLlavesCache(movLlave, next);
@@ -1632,6 +1639,7 @@ export default function LlavesScreen() {
           firma_entrega: payloadForCache.firma_entrega,
           firma_recibe: payloadForCache.firma_recibe,
           firma_responsable: payloadForCache.firma_responsable,
+          llave_devuelta: payloadForCache.llave_devuelta,
         };
       });
       await persistMovimientosToLlavesCache(movLlave, next);
@@ -4068,6 +4076,16 @@ export default function LlavesScreen() {
                   <Ionicons name="time-outline" size={18} color="#007AFF" />
                 </TouchableOpacity>
 
+                <TouchableOpacity
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14 }}
+                  onPress={() => setMovLlaveDevuelta((v) => !v)}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: movLlaveDevuelta }}
+                >
+                  <Ionicons name={movLlaveDevuelta ? 'checkbox' : 'square-outline'} size={24} color={movLlaveDevuelta ? '#007AFF' : '#999'} />
+                  <ThemedText style={styles.label}>Llave devuelta (Opcional)</ThemedText>
+                </TouchableOpacity>
+
                 <ThemedText style={styles.sectionTitle}>Firma entrega (Opcional)</ThemedText>
                 {movFirmaEntrega ? (
                   <ThemedView style={styles.signaturePreviewContainer}>
@@ -4221,6 +4239,12 @@ export default function LlavesScreen() {
                           <ThemedText style={styles.bitLabel}>Fecha/Hora: </ThemedText>
                           <ThemedText style={styles.bitValue}>{formatYMDToDMY(fecha)} {hora}</ThemedText>
                         </ThemedText>
+                        {m.llave_devuelta == null ? null : (
+                          <ThemedText style={styles.bitLine}>
+                            <ThemedText style={styles.bitLabel}>Llave devuelta: </ThemedText>
+                            <ThemedText style={styles.bitValue}>{m.llave_devuelta ? 'Sí' : 'No'}</ThemedText>
+                          </ThemedText>
+                        )}
 
                         {/* Firma responsable visible con datos */}
                         {!m.firma_responsable ? (

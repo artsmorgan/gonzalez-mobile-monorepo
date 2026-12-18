@@ -240,7 +240,8 @@ export function puestoVigente(p: { deleted?: unknown; fecha_inactivacion?: unkno
     return Number.isNaN(t) || t >= ahora.getTime();
 }
 
-export async function planificarCargaActividades(prisma: any, filasRaw: unknown, ahora: Date = new Date()): Promise<PlanActividades> {
+export async function planificarCargaActividades(env: Pick<ActionEnv, "prisma" | "call">, filasRaw: unknown, ahora: Date = new Date()): Promise<PlanActividades> {
+    const { prisma } = env;
     if (!Array.isArray(filasRaw) || filasRaw.length === 0) return { kind: "invalid", message: "Debe indicar al menos una fila.", errors: [], filas: [] };
     const total = filasRaw.length;
     const motivos = new Map<number, string>();
@@ -296,7 +297,10 @@ export async function planificarCargaActividades(prisma: any, filasRaw: unknown,
     const puestoIds = [...new Set(puestoPorCodigo.values())];
     const existentes = new Set<string>();
     if (puestoIds.length > 0) {
-        const links: any[] = await prisma.e_actividades_puesto.findMany({ where: { puesto_id: { in: puestoIds } }, select: { puesto_id: true, e_actividades: { select: { nombre_actividad: true } } } });
+        // Las actividades se guardan por la API dinámica y allí hay que leerlas: la base que lee el servidor directamente puede ser otra (solo tiene la
+        // estructura) y con ella una carga repetida duplicaba todo. Si la lectura no devuelve una lista, no se sigue: crear a ciegas duplicaría.
+        const links: any = await env.call({ action: "GET", table: "e_actividades_puesto", operation: "findMany", where: { puesto_id: { in: puestoIds } }, select: { puesto_id: true, e_actividades: { select: { nombre_actividad: true } } } });
+        if (!Array.isArray(links)) throw new Error("No se pudieron consultar las actividades existentes; no se creó nada.");
         for (const l of links) existentes.add(`${Number(l.puesto_id)}|${nombreClave(String(l.e_actividades?.nombre_actividad ?? ""))}`);
     }
 
@@ -344,6 +348,15 @@ const ahoraIso = (env: ActionEnv) => env.nowIso(null);
 
 /** Tiempo máximo para crear actividades en una petición (la petición completa debe responder antes de que el cliente se rinda). */
 export const PRESUPUESTO_CARGA_MS = 40_000;
+/** Tope al ampliarlo: el script de prueba deja de esperar a los 5 minutos y el candado de la carga se da por abandonado a los 10. */
+export const PRESUPUESTO_CARGA_MAX_MS = 240_000;
+
+/** `GUARDIFY_CARGA_PRESUPUESTO_SEGUNDOS`: sin ella (o si no es un entero positivo) son 40 s; nunca más de 240 s. */
+export function presupuestoCargaMs(valor: string | undefined = process.env.GUARDIFY_CARGA_PRESUPUESTO_SEGUNDOS): number {
+    const s = String(valor ?? "").trim();
+    if (!/^\d+$/.test(s) || Number(s) === 0) return PRESUPUESTO_CARGA_MS;
+    return Math.min(Number(s) * 1000, PRESUPUESTO_CARGA_MAX_MS);
+}
 /** Cuántas actividades se crean a la vez. */
 export const LOTE_CREACION = 4;
 export const MOTIVO_SIN_TIEMPO = "No se procesó por el tiempo de la carga: vuelva a enviar el mismo archivo para continuar.";
@@ -473,11 +486,11 @@ export type CargaActividadesResult = { ok: true; status: 200; body: ResultadoCar
  */
 export async function cargarActividadesPuesto(
     env: ActionEnv,
-    input: { filas: unknown; modo: "validar" | "aplicar"; actorId: number; firmaDigital: string; /** Tiempo máximo (ms) para crear; al agotarse, lo que falta queda sin procesar. Por defecto 40 s. */ presupuestoMs?: number; /** Reloj (ms), para pruebas. */ reloj?: () => number },
+    input: { filas: unknown; modo: "validar" | "aplicar"; actorId: number; firmaDigital: string; /** Tiempo máximo (ms) para crear; al agotarse, lo que falta queda sin procesar. Por defecto, `presupuestoCargaMs()`. */ presupuestoMs?: number; /** Reloj (ms), para pruebas. */ reloj?: () => number },
 ): Promise<CargaActividadesResult> {
     const reloj = input.reloj ?? Date.now;
     const inicio = reloj();
-    const plan = await planificarCargaActividades(env.prisma, input.filas, new Date(reloj()));
+    const plan = await planificarCargaActividades(env, input.filas, new Date(reloj()));
     if (plan.kind === "invalid") {
         await env.report(400, plan.message);
         return fail(400, "invalid_request", plan.message, plan.errors, { filas: plan.filas, resumen: resumenDe(plan.filas) });
@@ -502,7 +515,7 @@ export async function cargarActividadesPuesto(
     }
     // Una carga grande (hasta 2000 filas) puede tardar más de lo que aguanta la petición. Se crea con un presupuesto de tiempo: al agotarse, lo que falta
     // NO se procesa y se avisa; basta volver a enviar el mismo archivo (lo ya creado se omite, no se duplica). Se crean unas pocas a la vez.
-    const presupuesto = input.presupuestoMs ?? PRESUPUESTO_CARGA_MS;
+    const presupuesto = input.presupuestoMs ?? presupuestoCargaMs();
     const creadas: ActividadCreada[] = [];
     let sinProcesar = 0;
     for (let i = 0; i < plan.actividades.length; i += LOTE_CREACION) {

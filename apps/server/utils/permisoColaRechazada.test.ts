@@ -173,41 +173,35 @@ describe("#211: solo el mensaje permission_denied|… autoriza a quitar una acci
     });
 });
 
-describe("#211: un solo aviso por una acción rechazada que venía de la cola", () => {
+describe("#211: toda falta de permiso muestra el aviso en el momento, también si la acción venía de la cola", () => {
     const respuesta = (body: object) => new Response(JSON.stringify(body), { status: 403, headers: { "content-type": "application/json" } });
-    const req = (fromQueue?: boolean) => ({ method: "POST", url: "https://api.test/api/incidents", body: "{}", ...(fromQueue === undefined ? {} : { fromQueue }) });
-    const avisos = async (body: object, fromQueue?: boolean): Promise<number> => {
+    const req = { method: "POST", url: "https://api.test/api/incidents", body: "{}" };
+    const avisos = async (body: object): Promise<number> => {
         resetPermissionDenials();
         let n = 0;
         const on = () => { n++; };
         eventBus.on(PERMISSION_DENIED_EVENT, on);
         try {
-            await notifyIfPermissionDenied(respuesta(body), req(fromQueue));
+            await notifyIfPermissionDenied(respuesta(body), req);
         } finally {
             eventBus.off(PERMISSION_DENIED_EVENT, on);
         }
         return n;
     };
 
-    it("de la cola y con el mensaje permission_denied|…: no avisa aquí (avisa la limpieza de la cola)", async () => {
-        assert.equal(await avisos({ message: "permission_denied|incidentes.incidentes" }, true), 0);
-    });
-    it("una escritura normal (no viene de la cola) sí avisa", async () => {
-        assert.equal(await avisos({ message: "permission_denied|incidentes.incidentes" }, false), 1);
+    it("con el mensaje permission_denied|… o solo con el código: avisa", async () => {
         assert.equal(await avisos({ message: "permission_denied|incidentes.incidentes" }), 1);
-    });
-    it("de la cola pero con 403 que no se puede quitar de la cola (solo el código): sí avisa, porque nadie más lo hará", async () => {
-        assert.equal(await avisos({ code: "permission_denied", message: "otro texto" }, true), 1);
+        assert.equal(await avisos({ code: "permission_denied", message: "otro texto" }), 1);
     });
     it("sigue recordando la acción y devolviendo si se puede quitar", async () => {
         resetPermissionDenials();
-        const r = await notifyIfPermissionDenied(respuesta({ message: "permission_denied|a.b" }), req(true));
+        const r = await notifyIfPermissionDenied(respuesta({ message: "permission_denied|a.b" }), req);
         assert.deepEqual(r, { permission: "a.b", removable: true });
         assert.ok(recentDenial(denialKey("POST", "https://api.test/api/incidents", "{}")), "la misma petición no se reenvía durante un rato");
     });
-    it("el fetch global le dice a notifyIfPermissionDenied si la acción viene de la cola", () => {
-        const f = leer("hooks/installEvidenceFetch.ts");
-        assert.match(f, /fromQueue: isStampId\(queueActionId\)/);
+    it("al repetir una acción ya negada el fetch global vuelve a avisar, salvo que sea un reenvío de la cola", () => {
+        const f = fs.readFileSync(path.join(mobile, "hooks/installEvidenceFetch.ts"), "utf8");
+        assert.match(f, /if \(!isStampId\(headerValue\(nextInit\?\.headers, 'X-Evidence-Id'\)\)\) emitPermissionNotice\(blocked\.permission\);/);
     });
 });
 

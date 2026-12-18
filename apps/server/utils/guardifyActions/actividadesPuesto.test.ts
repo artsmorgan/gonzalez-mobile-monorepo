@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
-import { MOTIVO_SIN_TIEMPO, cargarActividadesPuesto, puestoVigente, construirFrecuencia, fechaAYmd, parseBooleano, parseFilaActividad, parseFrecuencia, parseHorarios, parseTiposTurno, planificarCargaActividades } from "./actividades";
+import { MOTIVO_SIN_TIEMPO, presupuestoCargaMs, cargarActividadesPuesto, puestoVigente, construirFrecuencia, fechaAYmd, parseBooleano, parseFilaActividad, parseFrecuencia, parseHorarios, parseTiposTurno, planificarCargaActividades } from "./actividades";
 import type { ActionEnv } from "./env";
 import { handleImport } from "./handler";
 import { makeActionEnv } from "./envFactory";
@@ -40,12 +40,13 @@ function fakeEnv(opts: { existentes?: { puesto_id: number; nombre: string }[]; f
         e_estructura_contrato: [{ id: 3, cliente_id: 4, empresa_id: 5, division_id: 6 }],
         e_estructura_plazas: opts.sinPlazas ? [] : [{ id: 501 }, { id: 502 }],
     };
-    const table = (n: string) => ({ findUnique: async () => null, findFirst: async () => null, findMany: async () => many[n] ?? [] });
+    // Como en el despliegue real: las actividades viven en la base de la API dinámica; la copia que lee el servidor directamente está vacía.
+    const table = (n: string) => ({ findUnique: async () => null, findFirst: async () => null, findMany: async () => (n === "e_actividades_puesto" ? [] : many[n] ?? []) });
     const env: ActionEnv = {
         call: async (d) => {
             calls.push(d);
-            if (opts.falla && d.table === opts.falla && d.action !== "DELETE") throw new Error(`falló ${opts.falla}`);
-            if (d.action === "GET") return null;
+            if (opts.falla && d.table === opts.falla && d.action !== "DELETE" && d.action !== "GET") throw new Error(`falló ${opts.falla}`);
+            if (d.action === "GET") return d.table === "e_actividades_puesto" ? many.e_actividades_puesto : null;
             return { ...(d.data ?? {}), id: d.table === "e_actividades" && d.action === "POST" ? siguiente++ : d.where?.id ?? 0 };
         },
         prisma: new Proxy({} as Record<string, any>, { get: (t, n: string) => (t[n] ??= table(n)) }),
@@ -150,8 +151,8 @@ describe("#213: la frecuencia se guarda como la guarda la app", () => {
 describe("#213: planificar la carga (no escribe nada)", () => {
     it("sin filas: error; puesto que no existe o datos distintos entre filas de una misma actividad: error por fila y nada se procesa", async () => {
         const f = fakeEnv();
-        assert.equal((await planificarCargaActividades(f.env.prisma, [])).kind, "invalid");
-        const p: any = await planificarCargaActividades(f.env.prisma, [fila({ codigo_puesto: "NO" }), fila({ codigo_puesto: "P-B", descripcion_actividad: "otra cosa" }), fila({ codigo_puesto: "P-B" })]);
+        assert.equal((await planificarCargaActividades(f.env, [])).kind, "invalid");
+        const p: any = await planificarCargaActividades(f.env, [fila({ codigo_puesto: "NO" }), fila({ codigo_puesto: "P-B", descripcion_actividad: "otra cosa" }), fila({ codigo_puesto: "P-B" })]);
         assert.equal(p.kind, "invalid");
         assert.deepEqual(p.filas.map((x: any) => x.estado), ["error", "omitida", "error"].map((e, i) => (i === 1 ? "omitida" : e)));
         assert.match(p.filas[0].motivo, /código de puesto «NO» no existe/);
@@ -160,7 +161,7 @@ describe("#213: planificar la carga (no escribe nada)", () => {
     });
     it("las filas de una misma actividad (un puesto cada una) forman UNA actividad con todos sus puestos", async () => {
         const f = fakeEnv();
-        const p: any = await planificarCargaActividades(f.env.prisma, [fila(), fila({ codigo_puesto: "P-B" }), fila({ codigo_puesto: "P-C", nombre_actividad: "Otra actividad" })]);
+        const p: any = await planificarCargaActividades(f.env, [fila(), fila({ codigo_puesto: "P-B" }), fila({ codigo_puesto: "P-C", nombre_actividad: "Otra actividad" })]);
         assert.equal(p.kind, "ok");
         assert.equal(p.actividades.length, 2);
         assert.deepEqual(p.actividades[0].puestoIds, [10, 11]);
@@ -169,7 +170,7 @@ describe("#213: planificar la carga (no escribe nada)", () => {
     });
     it("lo que ya existe (mismo nombre en el puesto, sin tildes ni mayúsculas) y lo repetido en el archivo se omite con su motivo", async () => {
         const f = fakeEnv({ existentes: [{ puesto_id: 10, nombre: "RONDA DE REVISION" }] });
-        const p: any = await planificarCargaActividades(f.env.prisma, [fila(), fila({ codigo_puesto: "P-B" }), fila({ codigo_puesto: "P-B" })]);
+        const p: any = await planificarCargaActividades(f.env, [fila(), fila({ codigo_puesto: "P-B" }), fila({ codigo_puesto: "P-B" })]);
         assert.deepEqual(p.filas.map((x: any) => x.estado), ["omitida", "creada", "omitida"]);
         assert.match(p.filas[0].motivo, /Ya existe una actividad «Ronda de revisión» en el puesto P-A/);
         assert.match(p.filas[2].motivo, /Repetida en el archivo/);
@@ -190,7 +191,7 @@ describe("#213: puestos borrados o inactivos, y cargas grandes", () => {
         const f = fakeEnv();
         const base = (f.env.prisma as any).e_estructura_puesto.findMany;
         (f.env.prisma as any).e_estructura_puesto.findMany = async (a: any) => [...(await base(a)), { id: 90, codigo: "P-DEL", sucursal_id: 7, deleted: new Date("2026-06-01") }, { id: 91, codigo: "P-INA", sucursal_id: 7, fecha_inactivacion: new Date("2026-05-01") }];
-        const p: any = await planificarCargaActividades(f.env.prisma, [fila({ codigo_puesto: "P-DEL" }), fila({ codigo_puesto: "P-INA" }), fila({ codigo_puesto: "XX" }), fila()], ahora);
+        const p: any = await planificarCargaActividades(f.env, [fila({ codigo_puesto: "P-DEL" }), fila({ codigo_puesto: "P-INA" }), fila({ codigo_puesto: "XX" }), fila()], ahora);
         assert.equal(p.kind, "invalid");
         assert.match(p.filas[0].motivo, /«P-DEL» está eliminado o inactivo/);
         assert.match(p.filas[1].motivo, /«P-INA» está eliminado o inactivo/);
@@ -396,5 +397,21 @@ describe("#213: el entorno real puede avisar a las plazas", () => {
         const base = path.resolve(__dirname, "..");
         assert.match(fs.readFileSync(path.join(base, "sendNotification.ts"), "utf8").replace(/\r\n/g, "\n"), /sendNotificationByPlaza\(req: NextRequest, marcaDiaId: number \| null,/);
         assert.match(fs.readFileSync(path.join(__dirname, "appEnv.ts"), "utf8"), /sendNotificationByPlaza,\s*\n\s*prisma,/);
+    });
+});
+
+describe("#213: presupuesto de tiempo configurable", () => {
+    it("40 s si falta o no es válido; el valor pedido en segundos; nunca más de 240 s", () => {
+        // `undefined` toma el valor del entorno: se quita para que un `.env` local no cambie el resultado.
+        const previo = process.env.GUARDIFY_CARGA_PRESUPUESTO_SEGUNDOS;
+        delete process.env.GUARDIFY_CARGA_PRESUPUESTO_SEGUNDOS;
+        try {
+            for (const v of [undefined, "", "0", "-5", "abc", "1.5"]) assert.equal(presupuestoCargaMs(v), 40_000);
+        } finally {
+            if (previo !== undefined) process.env.GUARDIFY_CARGA_PRESUPUESTO_SEGUNDOS = previo;
+        }
+        assert.equal(presupuestoCargaMs("90"), 90_000);
+        assert.equal(presupuestoCargaMs("240"), 240_000);
+        assert.equal(presupuestoCargaMs("3600"), 240_000);
     });
 });

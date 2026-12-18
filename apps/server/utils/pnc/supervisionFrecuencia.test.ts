@@ -62,7 +62,7 @@ describe("#237 · texto", () => {
     it("dice el puesto, cuántas hubo de cuántas, el periodo y de dónde sale la frecuencia", () => {
         const p = periodoDe("2026-11-16", "semanal");
         assert.equal(descripcionFueraDeFrecuencia({ puesto: "P40 - Recepción", contrato: "C-20 - Contrato", motivo: "faltan", realizadas: 1, esperadas: 2, periodo: p, regla: regla() }), "P40 - Recepción (C-20 - Contrato) tuvo 1 de 2 supervisiones requeridas en el periodo del 16 al 22 nov (semanal; frecuencia definida a nivel contrato).");
-        assert.equal(descripcionFueraDeFrecuencia({ motivo: "faltan", realizadas: 0, esperadas: 1, periodo: p, regla: regla({ nivel: "puesto", tolerancia: 1 }) }), "El puesto tuvo 0 de 1 supervisión requeridas en el periodo del 16 al 22 nov (semanal; frecuencia definida a nivel puesto, con una tolerancia de 1).");
+        assert.equal(descripcionFueraDeFrecuencia({ motivo: "faltan", realizadas: 0, esperadas: 1, periodo: p, regla: regla({ nivel: "puesto", tolerancia: 1 }) }), "El puesto tuvo 0 de 1 supervisión requerida en el periodo del 16 al 22 nov (semanal; frecuencia definida a nivel puesto, con una tolerancia de 1).");
         assert.match(descripcionFueraDeFrecuencia({ puesto: "P40", motivo: "exceso", realizadas: 5, esperadas: 2, periodo: p, regla: regla() }), /^P40 tuvo 5 supervisiones, más de las 2 requeridas/);
     });
 });
@@ -190,5 +190,16 @@ describe("#237 · la ruta compartida y la base de datos", () => {
         const schema = fs.readFileSync(path.join(dynamicApi, "schema.prisma"), "utf8").replace(/\r\n/g, "\n");
         const m = schema.slice(schema.indexOf("model n_frecuencia_supervision {"), schema.indexOf("\n}\n", schema.indexOf("model n_frecuencia_supervision {")));
         for (const re of [/\n\s+nivel\s+String\s+@db\.VarChar\(10\)/, /\n\s+referencia_id\s+Int/, /\n\s+cantidad\s+Int/, /\n\s+tolerancia\s+Int\s+@default\(0\)/, /\n\s+activo\s+Boolean\s+@default\(true\)/, /@@unique\(\[nivel, referencia_id\]/]) assert.match(m, re, String(re));
+    });
+});
+
+describe("#237 · redacción en singular", () => {
+    const texto = async (motivo: "faltan" | "exceso", realizadas: number) => {
+        const { descripcionFueraDeFrecuencia } = await import("./supervisionFrecuencia");
+        return descripcionFueraDeFrecuencia({ motivo, realizadas, esperadas: 1, periodo: { periodo: "semanal", desde: "2026-12-07", fin: "2026-12-13", hasta: "2026-12-14" }, regla: { nivel: "puesto", periodo: "semanal", tolerancia: 0 } });
+    };
+    it("con una sola supervisión esperada usa el singular", async () => {
+        assert.match(await texto("faltan", 0), /tuvo 0 de 1 supervisión requerida en el periodo/);
+        assert.match(await texto("exceso", 3), /tuvo 3 supervisiones, más de la 1 requerida en el periodo/);
     });
 });

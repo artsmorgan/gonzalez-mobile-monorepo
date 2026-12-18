@@ -46,10 +46,10 @@ export async function cargarEvidencias(db: ReportDataAccess, tabla: string, ids:
 }
 
 /** Agrega las cinco columnas a cada fila (sin pisar las que el módulo ya tenga). */
-export function aplicarEvidencia(rows: OutRow[], porTabla: (row: OutRow) => string | null, evidencias: Map<string, Map<number, FilaLeida>>): OutRow[] {
+export function aplicarEvidencia(rows: OutRow[], porTabla: (row: OutRow) => string | null, evidencias: Map<string, Map<number, FilaLeida>>, idDe: (row: OutRow) => number = (row) => Number(row.id)): OutRow[] {
     return rows.map((row) => {
         const tabla = porTabla(row);
-        const e = tabla ? evidencias.get(tabla)?.get(Number(row.id)) : undefined;
+        const e = tabla ? evidencias.get(tabla)?.get(idDe(row)) : undefined;
         const extra: OutRow = {
             dispositivo: e?.dispositivo_id ?? null,
             latitud: numeroOnull(e?.latitud),
@@ -65,7 +65,8 @@ export function aplicarEvidencia(rows: OutRow[], porTabla: (row: OutRow) => stri
 
 /**
  * Envuelve un módulo para que sus filas lleven las cinco columnas de evidencia. `tabla` es la tabla del registro (o una función de la fila
- * cuando un mismo reporte mezcla tablas, como los artículos del puesto: plan y entregados).
+ * cuando un mismo reporte mezcla tablas, como los artículos del puesto: plan y entregados). `idDe` es el id del registro de origen cuando el `id` de la
+ * fila no lo es (la bitácora del puesto usa un id compuesto y trae el verdadero en `registro_id`).
  */
 /** `FormRecord.evidencia` desde una fila guardada (contrato de formularios de Guardify). */
 export function evidenciaDeFormulario(f: FilaLeida): NonNullable<FormRecord["evidencia"]> {
@@ -81,7 +82,7 @@ export function evidenciaDeFormulario(f: FilaLeida): NonNullable<FormRecord["evi
     };
 }
 
-export function conEvidencia(mod: GuardifyReportModule, tabla: string | ((row: OutRow) => string)): GuardifyReportModule {
+export function conEvidencia(mod: GuardifyReportModule, tabla: string | ((row: OutRow) => string), idDe: (row: OutRow) => number = (row) => Number(row.id)): GuardifyReportModule {
     const porTabla = typeof tabla === "string" ? () => tabla : tabla;
     const tablaFija = typeof tabla === "string" ? tabla : "";
     const form = mod.form && tablaFija
@@ -111,11 +112,11 @@ export function conEvidencia(mod: GuardifyReportModule, tabla: string | ((row: O
             const idsPorTabla = new Map<string, number[]>();
             for (const r of rows) {
                 const t = porTabla(r);
-                if (t) (idsPorTabla.get(t) ?? idsPorTabla.set(t, []).get(t)!).push(Number(r.id));
+                if (t) (idsPorTabla.get(t) ?? idsPorTabla.set(t, []).get(t)!).push(idDe(r));
             }
             const evidencias = new Map<string, Map<number, FilaLeida>>();
             for (const [t, ids] of idsPorTabla) evidencias.set(t, await cargarEvidencias(db, t, ids));
-            return aplicarEvidencia(rows, porTabla, evidencias);
+            return aplicarEvidencia(rows, porTabla, evidencias, idDe);
         },
     };
 }

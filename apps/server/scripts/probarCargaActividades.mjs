@@ -7,6 +7,7 @@
  *        --puesto-a <CODIGO_DE_UN_PUESTO> --puesto-b <CODIGO_DE_OTRO_PUESTO> --cedula <CEDULA_DE_UN_EMPLEADO>
  *
  * La llave se toma de la variable de entorno `GUARDIFY_REPORTS_API_KEY` (la misma del servidor; no se escribe en la línea de comandos).
+ * `--repetir` (solo con `aplicar`) reenvía el archivo mientras queden filas sin procesar por tiempo.
  * Por defecto usa `--modo validar`, que NO escribe nada. `--modo aplicar` crea las actividades de verdad y exige además `--confirmar`
  * (úsalo SOLO en el servidor de pruebas). En el archivo, `{{PUESTO_A}}` y `{{PUESTO_B}}` se reemplazan por los códigos de puesto dados.
  */
@@ -66,6 +67,30 @@ export function resumirRespuesta(status, body) {
     return l.join("\n");
 }
 
+/** Lo que el servidor escribe en las filas que dejó sin crear por tiempo (`MOTIVO_SIN_TIEMPO`). */
+const SIN_TIEMPO = "No se procesó por el tiempo";
+const MAX_ENVIOS = 200;
+
+/**
+ * `--repetir`: vuelve a mandar el mismo archivo mientras el servidor deje filas sin procesar por tiempo. Cada envío lleva clave de idempotencia y firma nuevas.
+ * Se detiene si hay un error, si un envío no crea nada o tras `MAX_ENVIOS`. Solo muestra el resumen de cada envío y las filas con error.
+ */
+export async function repetirHastaCompletar(enviar, log = console.log, maximo = MAX_ENVIOS) {
+    for (let n = 1; n <= maximo; n++) {
+        const t0 = Date.now();
+        const { status, ok, body } = await enviar();
+        const filas = body?.filas ?? [];
+        const pendientes = filas.filter((f) => String(f.motivo ?? "").startsWith(SIN_TIEMPO)).length;
+        log(`\nEnvío ${n} (${Math.round((Date.now() - t0) / 1000)} s) · filas pendientes por tiempo: ${pendientes}`);
+        log(resumirRespuesta(status, body && { ...body, filas: filas.filter((f) => f.estado === "error") }));
+        if (!ok || (body?.resumen?.errores ?? 0) > 0) return 1;
+        if (pendientes === 0) return 0;
+        if (!(body?.creadas?.actividades > 0)) { log("El envío no creó nada y quedan filas pendientes: se detiene."); return 1; }
+    }
+    log(`Se alcanzó el máximo de ${maximo} envíos y quedan filas pendientes.`);
+    return 1;
+}
+
 export async function main(argv, env = process.env) {
     const arg = (n) => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : undefined; };
     const servidor = arg("--servidor");
@@ -73,7 +98,7 @@ export async function main(argv, env = process.env) {
     const modo = arg("--modo") ?? "validar";
     const cedula = arg("--cedula");
     const llave = String(env.GUARDIFY_REPORTS_API_KEY ?? "").trim();
-    if (!servidor || !archivo || !cedula) { console.error("Uso: node scripts/probarCargaActividades.mjs --servidor URL --archivo archivo.json --cedula CEDULA [--puesto-a CODIGO --puesto-b CODIGO] [--modo validar|aplicar --confirmar]"); return 2; }
+    if (!servidor || !archivo || !cedula) { console.error("Uso: node scripts/probarCargaActividades.mjs --servidor URL --archivo archivo.json --cedula CEDULA [--puesto-a CODIGO --puesto-b CODIGO] [--modo validar|aplicar --confirmar --repetir]"); return 2; }
     if (!llave) { console.error("Define la variable de entorno GUARDIFY_REPORTS_API_KEY (la llave de Guardify del servidor)."); return 2; }
     if (modo !== "validar" && modo !== "aplicar") { console.error("--modo debe ser validar o aplicar."); return 2; }
     if (modo === "aplicar" && !argv.includes("--confirmar")) { console.error("`aplicar` CREA actividades de verdad. Úsalo solo en el servidor de pruebas y agrega --confirmar."); return 2; }
@@ -81,14 +106,20 @@ export async function main(argv, env = process.env) {
     try { filas = leerFilas(fs.readFileSync(archivo, "utf8"), { puestoA: arg("--puesto-a"), puestoB: arg("--puesto-b") }); }
     catch (e) { console.error(`No se pudo leer el archivo: ${e instanceof Error ? e.message : e}`); return 2; }
 
-    const p = construirPeticion({ servidor, modo, filas, llave, actor: { email: arg("--correo") ?? "prueba@monitoreapp.local", name: "Prueba de carga", cedula } });
+    const repetir = argv.includes("--repetir");
+    if (repetir && modo !== "aplicar") { console.error("--repetir solo tiene sentido con --modo aplicar."); return 2; }
+    const enviar = async () => {
+        const p = construirPeticion({ servidor, modo, filas, llave, actor: { email: arg("--correo") ?? "prueba@monitoreapp.local", name: "Prueba de carga", cedula } });
+        const res = await fetch(p.url, { method: "POST", headers: p.headers, body: p.cuerpo });
+        return { status: res.status, ok: res.ok, body: await res.json().catch(() => null) };
+    };
     console.log(`${modo === "aplicar" ? "APLICANDO" : "Validando"} ${filas.length} fila(s) en ${new URL(servidor).host} …`);
-    let res;
-    try { res = await fetch(p.url, { method: "POST", headers: p.headers, body: p.cuerpo }); }
-    catch (e) { console.error(`No se pudo conectar: ${e instanceof Error ? e.message : e}`); return 2; }
-    const body = await res.json().catch(() => null);
-    console.log(resumirRespuesta(res.status, body));
-    return res.ok ? 0 : 1;
+    try {
+        if (repetir) return await repetirHastaCompletar(enviar);
+        const r = await enviar();
+        console.log(resumirRespuesta(r.status, r.body));
+        return r.ok ? 0 : 1;
+    } catch (e) { console.error(`No se pudo conectar: ${e instanceof Error ? e.message : e}`); return 2; }
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === fs.realpathSync(process.argv[1])) process.exit(await main(process.argv.slice(2)));

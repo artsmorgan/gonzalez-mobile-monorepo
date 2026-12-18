@@ -53,6 +53,7 @@ function mapMovimientoLlaveForStructure(m: any) {
         fecha: m.fecha,
         hora: m.hora,
         firma_responsable: m.firma_responsable,
+        llave_devuelta: m.llave_devuelta ?? null,
     };
 }
 

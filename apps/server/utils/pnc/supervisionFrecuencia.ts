@@ -48,7 +48,8 @@ export function textoPeriodo(p: Pick<PeriodoCalendario, "desde" | "fin">): strin
 export function descripcionFueraDeFrecuencia(d: { puesto?: string | null; contrato?: string | null; motivo: MotivoFuera; realizadas: number; esperadas: number; periodo: PeriodoCalendario; regla: Pick<ReglaFrecuencia, "nivel" | "periodo" | "tolerancia"> }): string {
     const donde = `${d.puesto?.trim() || "El puesto"}${d.contrato ? ` (${d.contrato})` : ""}`;
     const cantidad = (n: number) => `${n} ${n === 1 ? "supervisión" : "supervisiones"}`;
-    const hecho = d.motivo === "faltan" ? `tuvo ${d.realizadas} de ${cantidad(d.esperadas)} requeridas` : `tuvo ${cantidad(d.realizadas)}, más de las ${d.esperadas} requeridas`;
+    const requeridas = d.esperadas === 1 ? "requerida" : "requeridas";
+    const hecho = d.motivo === "faltan" ? `tuvo ${d.realizadas} de ${cantidad(d.esperadas)} ${requeridas}` : `tuvo ${cantidad(d.realizadas)}, más de ${d.esperadas === 1 ? "la" : "las"} ${d.esperadas} ${requeridas}`;
     const tol = d.regla.tolerancia > 0 ? `, con una tolerancia de ${d.regla.tolerancia}` : "";
     return `${donde} ${hecho} en el periodo del ${textoPeriodo(d.periodo)} (${d.regla.periodo}; frecuencia definida a nivel ${ORIGEN_TEXTO[d.regla.nivel].toLowerCase()}${tol}).`;
 }
