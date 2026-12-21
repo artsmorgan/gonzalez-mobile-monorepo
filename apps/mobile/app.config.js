@@ -36,87 +36,63 @@ function resolveAllowedServerHosts(apiServer) {
  * Debe coincidir con la entrada de `apps/server/mobile_versions_test.json` (lite) o `mobile_versions_prod.json` (prod).
  */
 const APP_VERSION_INFO_LITE = {
-  "version": "1.0.10",
-  "id": "62d6cfb5-ee22-42e1-a9c9-8f70b53a3ee4",
+  "version": "1.0.11",
+  "id": "6c2e24f9-0856-40c2-987e-5793be857f83",
   "name": "MonitoreApp",
-  "created_at": "2026-12-09T00:00:00Z",
-  "title": "Tu sesión y tus acciones sin conexión más seguras, documentos en el checklist de supervisión y mejoras en Producto no conforme",
-  "description": "Si la señal falla al renovar tu sesión, ya no vuelves al inicio de sesión; si una acción guardada sin conexión no tiene permiso, solo se quita esa y se te avisa una vez. El checklist de supervisión muestra y guarda los documentos de Planillas del colaborador (con sus archivos), Producto no conforme se filtra y muestra por puesto, los incidentes dicen quién los reportó y las notificaciones indican el turno y la persona.",
+  "created_at": "2026-12-21T00:00:00Z",
+  "title": "Solicitud de vacaciones desde la app, casilla «Llave devuelta» y ubicación encendida al guardar",
+  "description": "Ya puedes solicitar vacaciones desde la app, con tus turnos, tus firmas y el reemplazo de cada turno. Los movimientos de llaves tienen una casilla opcional «Llave devuelta». Antes de guardar algo la app te pide encender la ubicación, te avisa siempre que una acción no tiene permiso y las acciones de revisión de equipo guardadas sin conexión se envían en orden.",
   "notas": [
     {
-      "title": "No se pierden acciones válidas sin conexión",
-      "description": "Si guardaste varias acciones sin conexión y el servidor rechaza una por falta de permiso, ahora se quita solo esa y las demás se envían con normalidad. Antes podían quitarse también las que habías guardado en el mismo momento. Además, se te avisa una sola vez, con un mensaje claro."
+      "title": "Solicitud de vacaciones",
+      "description": "En el menú aparece «Solicitud de vacaciones» (cuando tu empresa habilita el módulo). Eliges el tipo y el rango de fechas, ves los turnos que abarca, indicas el motivo, adjuntas archivos, fotos o audio, firmas y asignas quién cubre cada turno con su código o QR. Quien aprueba puede aprobar o rechazar la solicitud con su firma. Este módulo funciona solo con internet."
     },
     {
-      "title": "Tu sesión se mantiene con mala señal",
-      "description": "Si la conexión o el servidor fallan justo cuando la app renueva tu sesión, la app lo reintenta y conserva tu sesión en lugar de devolverte al inicio de sesión. Solo se cierra cuando el servidor realmente rechaza tu sesión."
+      "title": "Casilla «Llave devuelta»",
+      "description": "Al registrar o editar un movimiento de una llave puedes marcar, si quieres, la casilla «Llave devuelta». Es opcional: si no la marcas, el movimiento se guarda como «No devuelta». En la lista de movimientos verás «Llave devuelta: Sí» o «No»."
     },
     {
-      "title": "Documentos del colaborador en el checklist de supervisión",
-      "description": "Los carnés y licencias que había antes en el checklist se reemplazaron por los documentos de Planillas del colaborador. Lo que registras queda guardado en la evaluación, con sus archivos, y puedes verlo en la lista del módulo: las imágenes se ven, el audio y el video se reproducen y los archivos se descargan al abrir el documento."
+      "title": "Ubicación encendida para guardar",
+      "description": "Antes de guardar un registro la app comprueba que la ubicación esté encendida. Si no lo está, te muestra el aviso «Enciende la ubicación para continuar» con un botón para abrir la configuración. Las acciones guardadas sin conexión se envían igual que antes."
     },
     {
-      "title": "Formulario de cambios más claro",
-      "description": "El formulario para registrar cambios en los documentos tiene el mismo estilo que el resto de la aplicación: textos ordenados y botones de ancho completo para guardar o cancelar."
+      "title": "Aviso cuando una acción no tiene permiso",
+      "description": "Si intentas algo para lo que no tienes permiso, la app te lo avisa siempre, también cuando la acción se reenvía desde los pendientes sin conexión; antes a veces no veías ninguna alerta."
     },
     {
-      "title": "Producto no conforme por puesto",
-      "description": "En el filtro y en el formulario de Producto no conforme ahora puedes elegir el puesto; al filtrar por puesto se muestran solo sus registros, y al abrir se carga tu puesto actual. Cada registro muestra además el puesto, el ejecutivo y la hora real."
-    },
-    {
-      "title": "Incidentes con quién los reportó",
-      "description": "Cada incidente indica ahora la persona que lo reportó."
-    },
-    {
-      "title": "Avisos con turno y persona",
-      "description": "Las notificaciones automáticas indican el turno y la persona a la que se refieren, para que sepas de inmediato de qué se trata."
-    },
-    {
-      "title": "Actividades «Cuando aplica» sin turno",
-      "description": "El módulo de actividades «Cuando aplica» se puede abrir aunque no tengas un turno activo."
+      "title": "Acciones de equipo del puesto en orden",
+      "description": "Las acciones de revisión de equipo que guardaste sin conexión se envían por puesto, de la más antigua a la más reciente, para que queden en el orden en que las hiciste."
     }
   ]
 };
 
 const APP_VERSION_INFO_PROD = {
-  "version": "1.0.9",
-  "id": "8a0a0f2b-8472-46c6-9905-2296f45cf2fe",
+  "version": "1.0.10",
+  "id": "c35f134f-bcac-4524-a5ba-06e385616f00",
   "name": "MonitoreApp",
-  "created_at": "2026-12-09T00:00:00Z",
-  "title": "Tu sesión y tus acciones sin conexión más seguras, documentos en el checklist de supervisión y mejoras en Producto no conforme",
-  "description": "Si la señal falla al renovar tu sesión, ya no vuelves al inicio de sesión; si una acción guardada sin conexión no tiene permiso, solo se quita esa y se te avisa una vez. El checklist de supervisión muestra y guarda los documentos de Planillas del colaborador (con sus archivos), Producto no conforme se filtra y muestra por puesto, los incidentes dicen quién los reportó y las notificaciones indican el turno y la persona.",
+  "created_at": "2026-12-21T00:00:00Z",
+  "title": "Solicitud de vacaciones desde la app, casilla «Llave devuelta» y ubicación encendida al guardar",
+  "description": "Ya puedes solicitar vacaciones desde la app, con tus turnos, tus firmas y el reemplazo de cada turno. Los movimientos de llaves tienen una casilla opcional «Llave devuelta». Antes de guardar algo la app te pide encender la ubicación, te avisa siempre que una acción no tiene permiso y las acciones de revisión de equipo guardadas sin conexión se envían en orden.",
   "notas": [
     {
-      "title": "No se pierden acciones válidas sin conexión",
-      "description": "Si guardaste varias acciones sin conexión y el servidor rechaza una por falta de permiso, ahora se quita solo esa y las demás se envían con normalidad. Antes podían quitarse también las que habías guardado en el mismo momento. Además, se te avisa una sola vez, con un mensaje claro."
+      "title": "Solicitud de vacaciones",
+      "description": "En el menú aparece «Solicitud de vacaciones» (cuando tu empresa habilita el módulo). Eliges el tipo y el rango de fechas, ves los turnos que abarca, indicas el motivo, adjuntas archivos, fotos o audio, firmas y asignas quién cubre cada turno con su código o QR. Quien aprueba puede aprobar o rechazar la solicitud con su firma. Este módulo funciona solo con internet."
     },
     {
-      "title": "Tu sesión se mantiene con mala señal",
-      "description": "Si la conexión o el servidor fallan justo cuando la app renueva tu sesión, la app lo reintenta y conserva tu sesión en lugar de devolverte al inicio de sesión. Solo se cierra cuando el servidor realmente rechaza tu sesión."
+      "title": "Casilla «Llave devuelta»",
+      "description": "Al registrar o editar un movimiento de una llave puedes marcar, si quieres, la casilla «Llave devuelta». Es opcional: si no la marcas, el movimiento se guarda como «No devuelta». En la lista de movimientos verás «Llave devuelta: Sí» o «No»."
     },
     {
-      "title": "Documentos del colaborador en el checklist de supervisión",
-      "description": "Los carnés y licencias que había antes en el checklist se reemplazaron por los documentos de Planillas del colaborador. Lo que registras queda guardado en la evaluación, con sus archivos, y puedes verlo en la lista del módulo: las imágenes se ven, el audio y el video se reproducen y los archivos se descargan al abrir el documento."
+      "title": "Ubicación encendida para guardar",
+      "description": "Antes de guardar un registro la app comprueba que la ubicación esté encendida. Si no lo está, te muestra el aviso «Enciende la ubicación para continuar» con un botón para abrir la configuración. Las acciones guardadas sin conexión se envían igual que antes."
     },
     {
-      "title": "Formulario de cambios más claro",
-      "description": "El formulario para registrar cambios en los documentos tiene el mismo estilo que el resto de la aplicación: textos ordenados y botones de ancho completo para guardar o cancelar."
+      "title": "Aviso cuando una acción no tiene permiso",
+      "description": "Si intentas algo para lo que no tienes permiso, la app te lo avisa siempre, también cuando la acción se reenvía desde los pendientes sin conexión; antes a veces no veías ninguna alerta."
     },
     {
-      "title": "Producto no conforme por puesto",
-      "description": "En el filtro y en el formulario de Producto no conforme ahora puedes elegir el puesto; al filtrar por puesto se muestran solo sus registros, y al abrir se carga tu puesto actual. Cada registro muestra además el puesto, el ejecutivo y la hora real."
-    },
-    {
-      "title": "Incidentes con quién los reportó",
-      "description": "Cada incidente indica ahora la persona que lo reportó."
-    },
-    {
-      "title": "Avisos con turno y persona",
-      "description": "Las notificaciones automáticas indican el turno y la persona a la que se refieren, para que sepas de inmediato de qué se trata."
-    },
-    {
-      "title": "Actividades «Cuando aplica» sin turno",
-      "description": "El módulo de actividades «Cuando aplica» se puede abrir aunque no tengas un turno activo."
+      "title": "Acciones de equipo del puesto en orden",
+      "description": "Las acciones de revisión de equipo que guardaste sin conexión se envían por puesto, de la más antigua a la más reciente, para que queden en el orden en que las hiciste."
     }
   ]
 };

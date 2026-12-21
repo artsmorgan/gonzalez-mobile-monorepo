@@ -12,5 +12,5 @@ jobs:
     steps:
       - name: Call API
         run: |
-          curl --fail -X POST https://api-gonzalez-mobile-monorepo-production.up.railway.app/api/dynamic-prisma/main-structure \
+          curl --fail -X POST https://gonzalez-mobile-server-testing.up.railway.app/api/dynamic-prisma/main-structure \
           -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}"
