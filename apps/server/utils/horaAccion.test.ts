@@ -45,7 +45,6 @@ describe("#218 · hora_accion se guarda como hora de Costa Rica", () => {
         assert.match(permiso, /const now = horaDePared\(horaAccion\)\.toISOString\(\);/);
         assert.equal(/horaAccion \? horaAccion\.toISOString\(\)/.test(permiso), false);
         assert.match(leer("app/api/mutuos-acuerdos/route.ts"), /const createdAt = horaDePared\(horaAccion\);/);
-        assert.match(leer("app/api/activities/equipo/[id]/route.ts"), /const nowIso = horaDePared\(hora_accion \? new Date\(hora_accion\) : null\)\.toISOString\(\);/);
         assert.match(leer("app/api/checklist-supervision/[id]/route.ts"), /fechaNotificacion: horaDePared\(accionAt\),/);
     });
 });

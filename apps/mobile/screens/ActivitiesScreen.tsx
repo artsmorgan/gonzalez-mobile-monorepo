@@ -2785,7 +2785,13 @@ export default function ActivitiesScreen() {
           cantidad_requerida: inv.cantidad_requerida ?? 1,
           observaciones: form.observaciones?.trim() || '',
           created_at: horaAccionIso,
-          mantenimiento_files: form.mantenimiento_files ?? [],
+          // La foto de la revisión viaja como un adjunto más del artículo.
+          mantenimiento_files: [
+            ...(form.mantenimiento_files ?? []),
+            ...(invImgSnap[inv.id]
+              ? [{ id: `foto_${inv.id}`, type: 'image' as const, name: invImgSnap[inv.id], extension: invImgSnap[inv.id].split('.').pop() || 'jpg', localFileName: invImgSnap[inv.id] }]
+              : []),
+          ],
         };
       });
 
@@ -2835,42 +2841,6 @@ export default function ActivitiesScreen() {
             await loadInventorySourceFromPuesto(currentPuestoId);
           }
 
-          if (estado === 'marcar' && activity.is_revision_equipo && inventoryRows.length > 0 && employee?.id) {
-            const { updateRevisionEquipo } = await import('@/hooks/activitiesFunctions');
-            for (const inv of inventoryRows) {
-              const form = getArticleFormState(activity.id, inv);
-              const revisionEquipoId = inv.revision_equipo?.id;
-              if (!revisionEquipoId) continue;
-              const revisionReq: any = {
-                e: parseInt(employee.id),
-                articulo_id: inv.id,
-                es_correcto: form.estado === 'Bueno',
-                motivo_incorrecto: form.estado === 'Bueno' ? '-' : (form.observaciones.trim() || '-'),
-                estado: form.estado,
-                cantidad_real: form.cantidadReal,
-                hora_accion: horaAccionIso,
-              };
-              const imgLocal = invImgSnap[inv.id];
-              if (imgLocal) {
-                revisionReq.file_local_file_name = imgLocal;
-              } else {
-                revisionReq.file = null;
-              }
-              try {
-                const revResult = await updateRevisionEquipo({
-                  requestData: revisionReq,
-                  revisionEquipoId,
-                  refreshAccessToken,
-                  logout,
-                });
-                if (revResult.status && imgLocal) {
-                  await deleteFile(imgLocal).catch(() => {});
-                }
-              } catch (e) {
-                console.error('Error actualizando artículo revisión:', e);
-              }
-            }
-          }
           setInventoryImages({});
           Alert.alert('Éxito', result.message);
           await fetchActivities();
@@ -2892,40 +2862,6 @@ export default function ActivitiesScreen() {
           (action: any) => action.activity_id === activity.id && action.type === 'update'
         );
 
-        const enqueueRevisionEquipoActions = () => {
-          if (estado !== 'marcar' || !activity.is_revision_equipo || inventoryRows.length === 0) return;
-          actions = actions.filter(
-            (a: any) => !(a.type === 'update-equipo' && a.activity_id === activity.id)
-          );
-          for (const inv of inventoryRows) {
-            const form = getArticleFormState(activity.id, inv);
-            const revisionEquipoId = inv.revision_equipo?.id;
-            if (!revisionEquipoId) continue;
-            const revisionReq: any = {
-              e: parseInt(employee.id),
-              articulo_id: inv.id,
-              es_correcto: form.estado === 'Bueno',
-              motivo_incorrecto: form.estado === 'Bueno' ? '-' : (form.observaciones.trim() || '-'),
-              estado: form.estado,
-              cantidad_real: form.cantidadReal,
-              hora_accion: horaAccionIso,
-            };
-            const imgLocal = invImgSnap[inv.id];
-            if (imgLocal) {
-              revisionReq.file_local_file_name = imgLocal;
-            } else {
-              revisionReq.file = null;
-            }
-            actions.push({
-              type: 'update-equipo',
-              revisionEquipo_id: revisionEquipoId,
-              activity_id: activity.id,
-              requestData: revisionReq,
-              timestamp: horaAccionNumber,
-            });
-          }
-        };
-
         if (existingActionIndex !== -1) {
           const prevFn = actions?.[existingActionIndex]?.requestData?.file_local_file_name;
           if (
@@ -2943,7 +2879,6 @@ export default function ActivitiesScreen() {
             timestamp: horaAccionNumber,
             
           };
-          enqueueRevisionEquipoActions();
           Alert.alert('Acción actualizada', 'La acción se sincronizará cuando recuperes la conexión.');
         } else {
           // Add new action
@@ -2954,7 +2889,6 @@ export default function ActivitiesScreen() {
             timestamp: horaAccionNumber,
             
           });
-          enqueueRevisionEquipoActions();
           Alert.alert('Guardado offline', 'La acción se sincronizará cuando recuperes la conexión.');
         }
 

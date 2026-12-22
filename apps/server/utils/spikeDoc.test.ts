@@ -108,7 +108,7 @@ describe("referencias del spike #189", () => {
         ["apps/mobile/screens/MantenimientoEquipoScreen.tsx", 3430, /'Reemplazar'/],
         ["apps/mobile/screens/MantenimientoEquipoScreen.tsx", 3436, /'Reparar en taller'/],
         ["apps/mobile/hooks/mantenimientoEquipoPlantillaLocal.ts", 12, /PLANTILLA_TABLE1_HEADERS/],
-        ["apps/mobile/App.tsx", 4756, /uniform_request/],
+        ["apps/mobile/App.tsx", 4746, /uniform_request/],
         ["apps/server/app/prisma/schema.prisma", 2845, /model c_marca_dia/],
         ["apps/server/app/prisma/schema.prisma", 3605, /e_estructura_articulo_corpo_puesto_plan/],
         ["apps/server/app/prisma/schema.prisma", 3585, /e_estructura_articulo_corpo_puesto_entrega/],

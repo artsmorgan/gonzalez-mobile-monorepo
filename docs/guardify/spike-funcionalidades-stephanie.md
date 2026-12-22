@@ -87,7 +87,7 @@ Tres tipos, todos de **solo lectura** sobre datos que ya existen:
 | Entrega de puestos | Lista plan, entrega y **último mantenimiento** de cada artículo del puesto | `apps/server/app/api/entrega-puestos/route.ts:96` (GET), `:584` plan, `:612` entrega |
 | Producto no conforme | Incidente de calidad con descripción y archivos; **no** enlaza con el inventario | `apps/server/app/prisma/schema.prisma:681` |
 | Acta de entrega de productos | Acta firmada (`tipo_entrega`, `detalle`, `observaciones`); **no tiene campo de faltantes** (solo texto libre) | `apps/server/app/prisma/schema.prisma:21` |
-| Solicitud de uniforme | Cola `uniform_request` → `createUniformRequest`; los planes/entregas de uniforme viven en tablas de Planillas | `apps/mobile/App.tsx:4756`, `apps/mobile/hooks/evaluationFunctions.ts:429`; `schema.prisma:1788`, `:1968`, `:3423`, `:4782` |
+| Solicitud de uniforme | Cola `uniform_request` → `createUniformRequest`; los planes/entregas de uniforme viven en tablas de Planillas | `apps/mobile/App.tsx:4746`, `apps/mobile/hooks/evaluationFunctions.ts:429`; `schema.prisma:1788`, `:1968`, `:3423`, `:4782` |
 
 ### 2.2 Valores de `estado` y `accion`, y regla de «último estado»
 

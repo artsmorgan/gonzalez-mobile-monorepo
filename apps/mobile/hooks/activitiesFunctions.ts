@@ -83,14 +83,6 @@ interface CreateActivityParams {
   logout: () => Promise<any>;
 }
 
-interface UpdateRevisionEquipoParams {
-  /** Incluye `file_local_file_name` o `file` para imagen de artículo. */
-  requestData: any;
-  revisionEquipoId: number;
-  refreshAccessToken: () => Promise<boolean>;
-  logout: () => Promise<any>;
-}
-
 interface ApiResponse {
   status: boolean;
   message: string;
@@ -358,50 +350,3 @@ export const updateActivity = async ({
     };
   }
 };
-
-export const updateRevisionEquipo = async ({
-  requestData,
-  revisionEquipoId,
-  refreshAccessToken,
-  logout,
-}: UpdateRevisionEquipoParams): Promise<ApiResponse> => {
-  try {
-    const apiUrl = apiServer();
-    if (!apiUrl) {
-      throw new Error('Server URL not configured');
-    }
-
-    const payload = await hydrateMarkRequestFileField(requestData);
-
-    const response = await authedFetch({
-      url: `${apiUrl}/api/activities/equipo/${revisionEquipoId}`,
-      init: {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(payload),
-      },
-      refreshAccessToken,
-      logout,
-    });
-
-    if (!response) {
-      throw new Error('Sesión expirada');
-    }
-
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-
-    const data: ApiResponse = await response.json();
-    return data;
-  } catch (error) {
-    console.error('Error updating revision equipo:', error);
-    return {
-      status: false,
-      message: 'Error al actualizar la revisión del equipo',
-    };
-  }
-};
-

@@ -4451,17 +4451,9 @@ function AppContent() {
             refreshAccessToken,
             logout,
           });
-        } else if (action.type === 'update-equipo') {
-          console.log('Actualizando revisión de equipo:', action.revisionEquipo_id);
-          const { updateRevisionEquipo } = await import('@/hooks/activitiesFunctions');
-          result = await updateRevisionEquipo({
-            requestData: action.requestData,
-            revisionEquipoId: action.revisionEquipo_id,
-            refreshAccessToken,
-            logout,
-          });
         } else {
-          // Tipo desconocido: quitar para no bloquear el resto
+          // Tipo desconocido: quitar para no bloquear el resto. Incluye las `update-equipo` de versiones anteriores, que nunca se podían enviar:
+          // los artículos del puesto se envían con sus propios cambios (`cambiosArticulos.ts`).
           console.warn('Acción de actividades desconocida, omitiendo:', action?.type);
           actions.splice(i, 1);
           await AsyncStorage.setItem('activities_actions', JSON.stringify(actions));
@@ -4487,8 +4479,6 @@ function AppContent() {
           await AsyncStorage.setItem('activities_actions', JSON.stringify(actions));
           if (action.type === 'update') {
             console.log('Actividad actualizada correctamente');
-          } else if (action.type === 'update-equipo') {
-            console.log('Revisión de equipo actualizada correctamente');
           }
           // No incrementar i: el siguiente elemento pasa a ser actions[i]
           continue;

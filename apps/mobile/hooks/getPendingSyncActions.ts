@@ -171,6 +171,7 @@ export async function removePendingAction(
         const actions = JSON.parse(actionsStr);
         if (!Array.isArray(actions)) return false;
 
+        // La fila se identifica igual que al listarla: varias colas (actividades, entre ellas) no tienen `id`.
         const updatedActions = actions.filter((action: any, index: number) => {
             if (storageKey === 'checklist_supervision_actions' && actionId.startsWith('checklist|')) {
                 return !checklistActionMatchesMarker(action, actionId);
@@ -181,7 +182,7 @@ export async function removePendingAction(
             if (storageKey === 'job_manuals_actions' && actionId.startsWith('jm|')) {
                 return !jobManualsActionMatchesMarker(action, actionId);
             }
-            return String(action.uid ?? action.id) !== String(actionId);
+            return pendingActionRowId(storageKey, action, index) !== String(actionId);
         });
 
         if (updatedActions.length === actions.length) return false;
