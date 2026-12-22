@@ -227,8 +227,8 @@ export async function GET(req: NextRequest) {
         });
         const entregaPuestosArray = Array.isArray(entregaPuestos) ? entregaPuestos : [];
         if (entregaPuestosArray.length > 0) {
-            await reportError(req, "api/entrega-puestos", "GET", 400, "Ya has registrado la entrega de puesto para este turno");
-            return NextResponse.json({ status: false, message: "Ya has registrado la entrega de puesto para este turno" }, { status: 400 });
+            // No es un error: la app muestra los registros del turno.
+            return NextResponse.json({ status: false, message: "Ya has registrado la entrega de puesto para este turno" }, { status: 200 });
         }
 
         // Construir la fecha de la marca actual para comparación

@@ -600,11 +600,11 @@ export default function EntregaPuestosScreen() {
       });
       if (!response) return;
 
-      if (!response.ok) {
+      // El cuerpo se lee antes del código: «ya registraste la entrega» puede llegar como 400 desde un servidor sin actualizar.
+      const data = await response.json().catch(() => null);
+      if (!data) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
-
-      const data = await response.json();
       if (!data.status) {
         const message = data.message || 'Error al cargar los datos';
         if (message === 'Ya has registrado la entrega de puesto para este turno') {

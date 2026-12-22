@@ -97,7 +97,7 @@ describe("referencias del spike #189", () => {
         ["apps/server/docs/protocolo-acciones.md", 79, /5000 filas/],
         ["apps/server/app/api/activities/route.ts", 31, /marca_id/],
         ["apps/server/app/api/activities/route.ts", 126, /createMany/],
-        ["apps/server/app/api/articulo-mantenimiento/route.ts", 188, /last_estado/],
+        ["apps/server/app/api/articulo-mantenimiento/route.ts", 190, /last_estado/],
         ["apps/server/utils/guardifyReports/auth.ts", 27, /x-guardify-user/],
         ["apps/server/utils/verifyPlanillasToken.ts", 6, /60 \* 60/],
         ["apps/server/utils/createTokenPlanillas.ts", 33, /username: cedula/],

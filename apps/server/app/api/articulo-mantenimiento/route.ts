@@ -179,6 +179,10 @@ export async function POST(req: NextRequest) {
             : (base?.tipo_mant_art_reincid ?? null),
         updated_at: now,
       };
+      if (overrides?.estado !== undefined) data.estado = overrides.estado;
+      if (cantidad_necesaria !== undefined) data.cantidad_necesaria = Math.max(0, Number(cantidad_necesaria) || 0);
+      if (cantidad_real !== undefined) data.cantidad_real = Math.max(0, Number(cantidad_real) || 0);
+      if (observaciones !== undefined) data.observaciones = String(observaciones || "");
       return data;
     };
 
@@ -188,6 +192,21 @@ export async function POST(req: NextRequest) {
     // - Si estado_actual != 'Bueno': crear nuevo si last_estado es Bueno o no había registros, o actualizar último si cambia entre estados no Buenos
     const last_estado: string = latest && latest.id ? String(latest.estado || "") : "Bueno";
     const estado_actual: string = String(estado || "Bueno");
+
+    // Mismo estado que el último registro: no se crea otro, se actualizan sus datos (la fecha de creación no cambia).
+    if (latest && latest.id && last_estado === estado_actual) {
+      await callDynamicPrisma({
+        req,
+        data: {
+          action: "UPDATE",
+          table: "c_articulo_mantenimiento",
+          operation: "update",
+          where: { id: latest.id },
+          data: { ...buildFullUpdateData(latest), ...auditUpdateFields(payload, ["updated_by"]) },
+        },
+      });
+      return NextResponse.json({ status: true, message: "Mantenimiento actualizado correctamente" }, { status: 200 });
+    }
 
     if (estado_actual === "Bueno") {
       if (last_estado !== "Bueno" && latest && latest.id) {

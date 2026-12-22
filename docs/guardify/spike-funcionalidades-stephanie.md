@@ -92,10 +92,10 @@ Tres tipos, todos de **solo lectura** sobre datos que ya existen:
 ### 2.2 Valores de `estado` y `accion`, y regla de «último estado»
 
 - **`estado`**: la app solo ofrece `Bueno`, `Malo` y `No está` (`apps/mobile/screens/ActivitiesScreen.tsx:57`). La columna es texto libre de 55 caracteres (`schema.prisma:174`) y **el servidor no valida el conjunto**: acepta cualquier valor y usa
-  `Bueno` por defecto (`apps/server/app/api/articulo-mantenimiento/route.ts:188`).
+  `Bueno` por defecto (`apps/server/app/api/articulo-mantenimiento/route.ts:190`).
 - **`accion`**: texto libre; la app usa `Reemplazar` y `Reparar en taller` (`apps/mobile/screens/MantenimientoEquipoScreen.tsx:3430`, `:3436`, `:4651`); `Entrada`/`Salida` son de los movimientos.
-- **Regla de último estado** (`apps/server/app/api/articulo-mantenimiento/route.ts:185`): sin historial el último estado es `Bueno`; si el nuevo es `Bueno` solo se actualiza el último registro cuando ese no era `Bueno`;
-  si no es `Bueno` se crea registro nuevo cuando el último era `Bueno` (o no había), y se actualiza el último si cambia entre estados no buenos; si no hay cambio, se omite (`:290`).
+- **Regla de último estado** (`apps/server/app/api/articulo-mantenimiento/route.ts:189`): sin historial el último estado es `Bueno`. Si el nuevo estado es igual al del último registro, se actualizan sus datos sin crear otro ni cambiar su fecha de creación.
+  Si cambia: a `Bueno` completa el último; de `Bueno` a no bueno crea uno nuevo; entre estados no buenos actualiza el último.
 - `⚠ pendiente`: confirmar los valores realmente presentes con datos de testing (el código admite otros).
 
 ### 2.3 Plan vs entrega: ¿qué es «incompleto»?

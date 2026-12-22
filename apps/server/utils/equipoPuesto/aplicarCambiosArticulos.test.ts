@@ -109,3 +109,20 @@ test("si fallan los archivos se conserva el aviso y el reintento los sube sin du
   assert.equal(filas.length, 1);
   assert.equal(filas[0].c_archivos_adjuntos_articulo_mantenimiento.length, 1);
 });
+
+for (const estado of ["Bueno", "Malo", "No está"]) {
+  test(`mismo estado «${estado}»: actualiza el registro, conserva la fecha de creación y suma las imágenes`, async () => {
+    const { filas, deps } = memoria();
+    const foto = (n: string) => [{ type: "image", extension: "jpg", original_name: n, file_base64: "eA==" }];
+    await aplicarCambiosArticulos([cambio({ estado, mantenimiento_files: foto("a.jpg") })], deps);
+    const [r] = await aplicarCambiosArticulos(
+      [cambio({ estado, hora_accion: "2026-12-22T11:00:00.000Z", observaciones: "nuevo", mantenimiento_files: foto("b.jpg") })],
+      deps,
+    );
+    assert.equal(r.resultado, "actualizado");
+    assert.equal(filas.length, 1);
+    assert.equal(filas[0].observaciones, "nuevo");
+    assert.equal(filas[0].created_at, "2026-12-22T10:00:00.000Z");
+    assert.equal(filas[0].c_archivos_adjuntos_articulo_mantenimiento.length, 2);
+  });
+}
