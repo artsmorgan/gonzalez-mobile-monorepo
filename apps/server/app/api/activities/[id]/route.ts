@@ -6,6 +6,7 @@ import { callDynamicPrisma } from "../../../../utils/callDynamicPrisma";
 import { prisma } from "../../../../utils/prismaClient";
 import { uploadDynamicFiles } from "../../../../utils/callDynamicFilesApi";
 import { aPared } from "../../../../utils/zonaHoraria";
+import { horaDePared } from "../../../../utils/horaAccion";
 import { empleadoPorId } from "../../../../utils/proveedorDatos/personas";
 import { reportError } from "../../../../utils/reportError"; import { pncDeInventarioDesdeRuta } from "../../../../utils/pnc/pncAutomaticoDeps"; import { textoRegistro } from "../../../../utils/pnc/inventario";
 
@@ -272,7 +273,7 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
 
                         // #231: inventario en mal estado o con faltante → PNC automático (uno por registro y regla). Nunca hace fallar el marcado.
                         await pncDeInventarioDesdeRuta(req, {
-                            registro: { tabla: "e_actividades_puesto_plaza", id: Number(actividad_marcada.id), texto: textoRegistro(`Actividad «${actividad.nombre_actividad || "inventario"}»`, Number(actividad_marcada.id), aPared(new Date(accionAtMs))) },
+                            registro: { tabla: "e_actividades_puesto_plaza", id: Number(actividad_marcada.id), texto: textoRegistro(`Actividad «${actividad.nombre_actividad || "inventario"}»`, Number(actividad_marcada.id), horaDePared(new Date(accionAtMs))) },
                             puestoId: Number(actividadPuesto.puesto_id),
                             empleadoId: Number(empleado.id) || undefined,
                             horaAccionMs: accionAtMs,

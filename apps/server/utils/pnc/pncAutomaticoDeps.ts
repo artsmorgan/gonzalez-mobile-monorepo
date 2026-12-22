@@ -26,7 +26,6 @@ export function pncAutomaticoDeps(req: NextRequest): PncAutoDeps {
     const dynamic = (data: Record<string, unknown>) => callDynamicPrisma({ req, data: data as any }) as Promise<any>;
     return {
         hoy: hoyCostaRica,
-        aPared: (ms) => aPared(new Date(ms)),
         async ubicacionDePuesto(puestoId) {
             const h = (await loadPuestoHierarchy(prisma as any, [puestoId])).get(puestoId);
             if (!h) return null;

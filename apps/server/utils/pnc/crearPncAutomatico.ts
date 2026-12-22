@@ -20,6 +20,7 @@ import {
  *  - NUNCA lanza: lo llaman flujos críticos (marcado, entrega de puesto…) y un fallo aquí no debe impedirlos. Devuelve qué pasó.
  * Las dependencias (base de datos, avisos, reloj) se inyectan para probar el comportamiento de verdad sin base ni red (ver `pncAutomaticoDeps.ts`).
  */
+import { horaDePared } from "../horaAccion";
 
 export type UbicacionPuesto = { cliente: number; corpo: number; empresa: number; division: number; contrato: number };
 
@@ -40,8 +41,6 @@ export type PncAutoDeps = {
     ejecutivoDeSucursal?: (corpoId: number) => Promise<number | null>;
     /** Ids de los mantenimientos abiertos (sin fecha de solución) más recientes de esos artículos (`tipo`: Plan o Asignado). Opcional. */
     mantenimientosDeArticulos?: (articulos: { id: number; tipo: string }[]) => Promise<number[]>;
-    /** Convierte un instante real a hora de pared de Costa Rica (campos UTC). Sin esto se guarda el instante tal cual. */
-    aPared?: (ms: number) => Date;
     /** Dónde dejar constancia de un fallo (por defecto, la consola del servidor). */
     registrarError?: (mensaje: string, error?: unknown) => void;
 };
@@ -55,7 +54,7 @@ export type CrearPncInput = {
     personaOrigino?: string | null;
     /** Id del empleado que originó el PNC (fijo o quien reemplaza): el aviso lo muestra con su cédula. */
     empleadoId?: number;
-    /** Hora real (ms desde 1970, instante UTC) en que ocurrió la acción (`hora_accion` del dispositivo). Si falta se usa el momento de crear el PNC. */
+    /** `hora_accion` del dispositivo en ms, tal como la manda la app (hora de pared; ver `horaDePared`). Si falta se usa el momento de crear el PNC. */
     horaAccionMs?: number;
     /** Ids de los registros de mantenimiento (`c_articulo_mantenimiento`) que originaron el PNC: al completarse su acción o fecha de solución, el PNC se actualiza. */
     mantenimientoIds?: number[];
@@ -99,8 +98,8 @@ export async function crearPncAutomatico(deps: PncAutoDeps, input: CrearPncInput
 
         const cfg = await deps.config().catch(() => CONFIG_PNC_DEFECTO);
         const texto = String(input.registro?.texto ?? "").trim().slice(0, MAX_REGISTRO_TEXTO) || null;
-        // La hora real: la de la acción si el dispositivo la mandó; si no, ahora. Se guarda como hora de pared de Costa Rica, igual que el PNC manual.
-        const horaReal = Number.isFinite(Number(input.horaAccionMs)) && Number(input.horaAccionMs) > 0 ? Number(input.horaAccionMs) : Date.now();
+        // La hora de la acción si el dispositivo la mandó (ya viene en hora de Costa Rica: no se le vuelven a restar las 6 horas); si no, ahora.
+        const creado_en = horaDePared(Number(input.horaAccionMs) > 0 ? new Date(Number(input.horaAccionMs)) : null).toISOString();
         const ejecutivo = deps.ejecutivoDeSucursal ? await deps.ejecutivoDeSucursal(u.corpo).catch(() => null) : null;
         const mantIds = [...new Set((input.mantenimientoIds ?? []).map(Number).filter((n) => Number.isInteger(n) && n > 0))];
         const mantenimientoIds = mantIds.length ? `,${mantIds.join(",")},`.slice(0, 500) : null;
@@ -124,7 +123,7 @@ export async function crearPncAutomatico(deps: PncAutoDeps, input: CrearPncInput
                 fecha_solucion: null,
                 firma_responsable: null,
                 created_by: "0",
-                created_at: deps.aPared ? deps.aPared(horaReal).toISOString() : new Date(horaReal).toISOString(),
+                created_at: creado_en,
                 origen: "automatico",
                 regla,
                 registro_tabla: tabla,

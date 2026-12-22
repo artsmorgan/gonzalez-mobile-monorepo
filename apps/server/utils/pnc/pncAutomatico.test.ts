@@ -215,3 +215,18 @@ describe("#230 · la base de datos y las rutas", () => {
         for (const k of ["origen:", "regla:", "estado:", "clave_unica:", "registro_tabla:"]) assert.equal(post.includes(k), false, k);
     });
 });
+
+describe("PNC automático · hora de la acción", () => {
+    it("la hora que manda la app (ya de Costa Rica) se guarda tal cual, sin restar otras 6 horas", async () => {
+        const { deps, llamadas } = fakeDeps();
+        await crearPncAutomatico(deps, entrada({ horaAccionMs: Date.parse("2026-11-25T06:10:00.000Z") }));
+        assert.equal(llamadas.crear[0]!.created_at, "2026-11-25T06:10:00.000Z");
+    });
+
+    it("sin hora de la acción usa la hora de Costa Rica de ahora", async () => {
+        const { deps, llamadas } = fakeDeps();
+        const antes = Date.now() - 6 * 3_600_000;
+        await crearPncAutomatico(deps, entrada());
+        assert.ok(Math.abs(Date.parse(llamadas.crear[0]!.created_at) - antes) < 60_000);
+    });
+});
