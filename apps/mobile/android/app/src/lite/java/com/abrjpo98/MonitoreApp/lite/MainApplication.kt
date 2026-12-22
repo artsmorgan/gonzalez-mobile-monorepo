@@ -40,6 +40,14 @@ class MainApplication : Application(), ReactApplication {
 
   override fun onCreate() {
     super.onCreate()
+    // Permite leer filas de AsyncStorage de más de 2 MB (pendientes guardados con fotos por versiones anteriores).
+    try {
+      val campo = android.database.CursorWindow::class.java.getDeclaredField("sCursorWindowSize")
+      campo.isAccessible = true
+      campo.set(null, 30 * 1024 * 1024)
+    } catch (e: Exception) {
+      android.util.Log.w("MonitoreApp", "No se pudo ampliar CursorWindow", e)
+    }
     DefaultNewArchitectureEntryPoint.releaseLevel = try {
       ReleaseLevel.valueOf(BuildConfig.REACT_NATIVE_RELEASE_LEVEL.uppercase())
     } catch (e: IllegalArgumentException) {

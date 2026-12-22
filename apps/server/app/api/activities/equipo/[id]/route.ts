@@ -3,9 +3,6 @@ import { verifyAccessTokenByApi } from "../../../../../utils/verifyAccessTokenBy
 import { callDynamicPrisma } from "../../../../../utils/callDynamicPrisma";
 import { prisma } from "../../../../../utils/prismaClient";
 import { uploadDynamicFiles } from "../../../../../utils/callDynamicFilesApi";
-import { createReport, updateReport, resolveMarcaModeloSerieFromArticuloEstructura } from "../../../../../utils/createReporteArticuloMantenimiento";
-import { claveArticulo, conCandadoArticulos, normalizarHoraAccion } from "../../../../../utils/equipoPuesto/reglaEquipoPuesto";
-import { sendNotificationByRole } from "../../../../../utils/sendNotification";
 import { empleadoPorId } from "../../../../../utils/proveedorDatos/personas";
 import { reportError } from "../../../../../utils/reportError"; import { horaDePared } from "../../../../../utils/horaAccion";
 
@@ -129,23 +126,6 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
             });
         }
 
-        console.log("Llegamos a la evaluación y notificación");
-        const horaAccionEquipo = hora_accion ? normalizarHoraAccion(hora_accion) : null;
-        if (horaAccionEquipo && !horaAccionEquipo.ok && horaAccionEquipo.motivo === "adelantada") {
-            // Hora muy adelantada: la revisión se guarda, pero no se toca el equipo del puesto.
-            console.warn(`[equipo-puesto] revisión de equipo: hora de acción adelantada (${horaAccionEquipo.instante?.toISOString()}); se omite el artículo ${articuloId}.`);
-        } else {
-            // Candado por artículo: leer el último mantenimiento, decidir y escribir no puede intercalarse con otra petición del mismo artículo.
-            await conCandadoArticulos([claveArticulo(selected?.tipo, selected?.id)], () => evaluateAndNotify(
-                req,
-                selected,
-                actividad_marcada.plaza_id,
-                actividad?.nombre_actividad || "actividad",
-                nowIso,
-                { puestoId: actividadPuesto.puesto_id },
-            ));
-        }
-        console.log("Evaluación y notificación completada");
         if (allReviewed) {
             const relatedActividadPuestos = await callDynamicPrisma({
                 req,
@@ -172,133 +152,5 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
         console.error(errorMessage);
         await reportError(req, "api/activities/equipo/[id]", "PUT", 500, errorMessage);
         return NextResponse.json({ status: false, message: errorMessage }, { status: 500 });
-    }
-}
-
-/**
- * Misma lógica que el bucle de artículos en checklist-supervision/route.ts (POST):
- * - Concurrencia: si last_mantenimiento.updated_at > momento de la acción, no crear ni actualizar.
- * - Sin registro previo se asume last_estado = "Bueno".
- * - Bueno: si antes no era Bueno, updateReport al último (fecha_solucion = actionTime).
- * - Malo / No está: Bueno→no Bueno → createReport + notificación; otro cambio → updateReport.
- */
-async function evaluateAndNotify(
-    req: NextRequest,
-    articulo: any,
-    corpoId: number,
-    actividadNombre: string,
-    nowIso: string,
-    estructuraContext?: { puestoId?: number | null; sucursalId?: number | null },
-) {
-    const id = Number(articulo?.id || 0);
-    const tipo = String(articulo?.tipo || "");
-    if (!id || (tipo !== "Plan" && tipo !== "Asignado")) return;
-
-    const createdAt = new Date(nowIso);
-    if (isNaN(createdAt.getTime())) return;
-
-    let last_mantenimiento: any = null;
-    if (tipo === "Plan") {
-        last_mantenimiento = await callDynamicPrisma({
-            req,
-            data: {
-                action: "GET",
-                table: "c_articulo_mantenimiento",
-                operation: "findFirst",
-                where: { articulo_plan_id: id },
-                orderBy: { updated_at: "desc" },
-            },
-        });
-    } else {
-        last_mantenimiento = await callDynamicPrisma({
-            req,
-            data: {
-                action: "GET",
-                table: "c_articulo_mantenimiento",
-                operation: "findFirst",
-                where: { articulo_asignado_id: id },
-                orderBy: { updated_at: "desc" },
-            },
-        });
-    }
-
-    let last_estado: string | null = null;
-    if (last_mantenimiento && last_mantenimiento.id) {
-        last_estado = String(last_mantenimiento.estado || "");
-        if (last_mantenimiento.updated_at) {
-            const lastUpdated = new Date(last_mantenimiento.updated_at);
-            if (!isNaN(lastUpdated.getTime()) && lastUpdated.getTime() > createdAt.getTime()) {
-                return;
-            }
-        }
-    } else {
-        last_estado = "Bueno";
-    }
-
-    const estado_actual = String(articulo.estado || "");
-    const articulos_reporte: any[] = [];
-    const articulos_reporte_update: any[] = [];
-    let send_notification = false;
-
-    switch (estado_actual) {
-        case "Bueno":
-            if (last_estado !== "Bueno" && last_mantenimiento && last_mantenimiento.id) {
-                articulos_reporte_update.push({
-                    id: last_mantenimiento.id,
-                    estado: "Bueno",
-                    cantidad_real: articulo.cantidad_requerida,
-                    fecha_solucion: createdAt,
-                });
-            }
-            break;
-        default:
-            if (last_estado === "Bueno") {
-                send_notification = true;
-                const { marca, modelo, serie } = await resolveMarcaModeloSerieFromArticuloEstructura(
-                    req,
-                    articulo,
-                    estructuraContext,
-                );
-                articulos_reporte.push({
-                    id: articulo.id,
-                    nombre: articulo.nombre,
-                    tipo: articulo.tipo,
-                    marca,
-                    modelo,
-                    serie,
-                    cantidad_requerida: articulo.cantidad_requerida,
-                    cantidad_real: articulo.cantidad_real,
-                    estado: articulo.estado,
-                    observaciones: articulo.observaciones,
-                    created_at: createdAt,
-                    updated_at: createdAt,
-                });
-            } else if (last_estado !== estado_actual && last_mantenimiento && last_mantenimiento.id) {
-                articulos_reporte_update.push({
-                    id: last_mantenimiento.id,
-                    estado: estado_actual,
-                    cantidad_real: articulo.cantidad_real,
-                    fecha_solucion: null,
-                    updated_at: createdAt,
-                });
-            }
-            break;
-    }
-
-    if (articulos_reporte.length > 0) {
-        await createReport(req, articulos_reporte);
-    }
-    if (articulos_reporte_update.length > 0) {
-        await updateReport(req, articulos_reporte_update);
-    }
-    if (send_notification) {
-        await sendNotificationByRole(
-            req,
-            corpoId,
-            [],
-            "Revisión de equipo en actividades",
-            `La actividad "${actividadNombre}" detectó cambios de estado en artículos.`,
-            ["ADMINISTRATIVO", "SUPERVISOR"]
-        );
     }
 }

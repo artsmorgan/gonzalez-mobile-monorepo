@@ -1,3 +1,4 @@
+import { quitarArchivosDeArticulos } from './utils/articuloMantenimientoFiles';
 import { apiServer } from './utils/apiServer';
 import 'react-native-gesture-handler';
 import 'react-native-reanimated';
@@ -29,6 +30,7 @@ import {
 import { useAuth } from './contexts/AuthContext';
 import { createVehicle, updateVehicle, deleteVehicle, deleteVehicleAttachment } from './hooks/vehiclesFunctions';
 import { getFile, deleteFile, hydrateSignatureRef, deleteSignatureLocalRef, persistSignatureRef, reconcileSignatureFieldAfterSync } from './hooks/fileStorage';
+import { fotoParaEnviar, migrarFotosPendientes } from './hooks/fotosCola';
 import {
   patchVehicleVisitasLocalCreateWithServerId,
   stripVehicleVisitasAttachmentForRow,
@@ -207,6 +209,7 @@ import getHoraAccion from './hooks/getHoraAccion';
 import { removeCurrentMarcaIfExpired } from './hooks/currentMarcaExpiry';
 import DeviceStatusModal from './components/DeviceStatusModal';
 import GuardifyGate from './components/GuardifyGate';
+import SinConexionGate from './components/SinConexionGate';
 import authedFetch, { SESSION_REVOKED_EVENT } from './hooks/authedFetch';
 import updateServerTime from './hooks/updateServerTime';
 import { fetchAndPersistModulesRelease } from './hooks/getModulesRelease';
@@ -264,7 +267,7 @@ import {
   HIERARCHY_UPDATE_OVERLAY_SHOW_EVENT,
 } from './hooks/backgroundMainStructureDownload';
 import { getEmbeddedAppVersionInfo } from './hooks/appVariant';
-import { ejecutarColasEquipoOrdenadas, puedeEjecutarAccionEquipo } from './hooks/colaEquipoPuesto';
+import { sincronizarCambiosArticulos } from './hooks/cambiosArticulos';
 
 /**
  * `participantes` (agenda minuta) es un JSON-string con `firma` por elemento, guardado como
@@ -714,7 +717,7 @@ function AppContent() {
   const [loaded] = useFonts({
     SpaceMono: require('./assets/fonts/SpaceMono-Regular.ttf'),
   });
-  const { employee, accessToken, refreshAccessToken, logout } = useAuth();
+  const { employee, accessToken, isLoading: cargandoSesion, refreshAccessToken, logout } = useAuth();
 
   const navigationRef = useRef<any>(null);
   const routeNameRef = useRef<string | undefined>(undefined);
@@ -780,6 +783,11 @@ function AppContent() {
         setHierarchyUpdateModalVisible(false);
       }
     });
+  }, []);
+
+  // Las fotos que esperaban envío en base64 pasan a archivo: llenaban el almacenamiento y bloqueaban las marcas.
+  useEffect(() => {
+    void migrarFotosPendientes();
   }, []);
 
   useEffect(() => {
@@ -867,6 +875,7 @@ function AppContent() {
     'checklist_supervision_actions',
     'attendance_actions',
     'entrega_puestos_actions',
+    'articulos_puesto_cambios_actions',
     'archivos_acciones_actions',
     PUSH_DEVICE_ACTIONS_KEY,
   ];
@@ -1186,13 +1195,12 @@ function AppContent() {
           for (const runCheck of parallelChecks) {
             await runCheck();
           }
-          // Las acciones que esperaban su turno (equipo del puesto) se envían por vueltas, de la más antigua a la más reciente de cada puesto.
-          await ejecutarColasEquipoOrdenadas([
-            checkEntregaPuestosActionsCache,
-            checkActivitiesActionsCache,
-            checkChecklistSupervisionActionsCache,
-            checkArticuloMantenimientoActionsCache,
-          ]);
+          // Cambios a artículos de puesto: se envían aparte y ninguna cola los espera.
+          void sincronizarCambiosArticulos({ refreshAccessToken, logout });
+          await checkEntregaPuestosActionsCache();
+          await checkActivitiesActionsCache();
+          await checkChecklistSupervisionActionsCache();
+          await checkArticuloMantenimientoActionsCache();
 
           // Llaves → movimientos llave → llaveros → movimientos llavero (dependencias), luego evaluaciones/corporativos al final
           await checkLlavesActionsCache();
@@ -1943,7 +1951,11 @@ function AppContent() {
           const firmaVisitanteRef = action.requestData?.firma_visitante;
           const hydratedFirmaVisitante = await hydrateSignatureRef(firmaVisitanteRef);
           const result = await createVisitor({
-            requestData: { ...action.requestData, firma_visitante: hydratedFirmaVisitante ?? null },
+            requestData: {
+              ...action.requestData,
+              firma_visitante: hydratedFirmaVisitante ?? null,
+              foto_cedula: await fotoParaEnviar(action.requestData?.foto_cedula, true),
+            },
             marcaId: action.marcaId,
             refreshAccessToken,
             logout,
@@ -1987,7 +1999,11 @@ function AppContent() {
           const firmaVisitanteRefUpdate = action.requestData?.firma_visitante;
           const hydratedFirmaVisitanteUpdate = await hydrateSignatureRef(firmaVisitanteRefUpdate);
           const result = await updateVisitor({
-            requestData: { ...action.requestData, firma_visitante: hydratedFirmaVisitanteUpdate ?? null },
+            requestData: {
+              ...action.requestData,
+              firma_visitante: hydratedFirmaVisitanteUpdate ?? null,
+              foto_cedula: await fotoParaEnviar(action.requestData?.foto_cedula, true),
+            },
             visitorId: action.id,
             refreshAccessToken,
             logout,
@@ -3260,8 +3276,6 @@ function AppContent() {
       try {
         console.log('action', action);
         if (action.type !== 'update' && action.type !== 'create') continue;
-        // Equipo del puesto: solo se envía la acción más antigua pendiente de su puesto (las demás esperan su turno).
-        if (!(await puedeEjecutarAccionEquipo('mantenimiento', action))) continue;
 
         const isCreate = action.type === 'create';
         const url = isCreate
@@ -3872,8 +3886,6 @@ function AppContent() {
 
       const action = queue[0];
       let success = false;
-      // Equipo del puesto: si hay una acción más antigua del mismo puesto en otra cola, esta espera a la siguiente vuelta.
-      if (!(await puedeEjecutarAccionEquipo('checklist', action))) return;
 
       try {
         if (action.type === 'create') {
@@ -3916,11 +3928,6 @@ function AppContent() {
                 serverPayload,
                 requestData: action.requestData,
               });
-            }
-            const puestoId = Number(action?.requestData?.puesto_id ?? 0);
-            if (puestoId > 0) {
-              const { refreshPuestoArticulosFromServer } = await import('@/hooks/puestoArticulosSync');
-              await refreshPuestoArticulosFromServer({ puestoId, refreshAccessToken, logout });
             }
             success = true;
           }
@@ -3968,11 +3975,6 @@ function AppContent() {
               serverPayload: serverData,
               requestData: action.requestData,
             });
-            const puestoId = Number(action?.requestData?.puesto_id ?? 0);
-            if (puestoId > 0) {
-              const { refreshPuestoArticulosFromServer } = await import('@/hooks/puestoArticulosSync');
-              await refreshPuestoArticulosFromServer({ puestoId, refreshAccessToken, logout });
-            }
             success = true;
           }
         } else if (action.type === 'update_supervisor_firma') {
@@ -4429,11 +4431,6 @@ function AppContent() {
     let i = 0;
     while (i < actions.length) {
       const action = actions[i];
-      // Equipo del puesto: solo se envía la acción más antigua pendiente de su puesto (las demás esperan su turno).
-      if (!(await puedeEjecutarAccionEquipo('activities', action))) {
-        i++;
-        continue;
-      }
       try {
         let result: { status: boolean; message?: string } | null = null;
 
@@ -8836,20 +8833,23 @@ function AppContent() {
     for (const action of [...actions]) {
       try {
         if (action.type !== 'create' || !action.requestData) continue;
-        // Equipo del puesto: solo se envía la acción más antigua pendiente de su puesto (las demás esperan su turno).
-        if (!(await puedeEjecutarAccionEquipo('entrega', action))) continue;
 
         const hydratedFirmaRecibe = await hydrateSignatureRef(action.requestData?.firma_recibe);
         const hydratedFirmaEntrega = await hydrateSignatureRef(action.requestData?.firma_entrega);
         const response = await authedFetch({
           url: `${apiUrl}/api/entrega-puestos`,
+          timeoutMs: 120_000,
           init: {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               ...action.requestData,
+              // El registro de entrega no lleva los adjuntos: van con los cambios de artículos.
+              articulos_puesto: quitarArchivosDeArticulos(String(action.requestData?.articulos_puesto ?? '[]')),
               firma_recibe: hydratedFirmaRecibe ?? null,
               firma_entrega: hydratedFirmaEntrega ?? null,
+              image_receives: await fotoParaEnviar(action.requestData?.image_receives, false),
+              image_delivery: await fotoParaEnviar(action.requestData?.image_delivery, false),
             }),
           },
           refreshAccessToken,
@@ -10146,6 +10146,8 @@ function AppContent() {
         />
         <DeviceStatusModal logout={logout} />
         <GuardifyGate logout={logout} isAuthenticated={!!accessToken} cedula={employee?.cedula ? String(employee.cedula) : null} />
+        {/* Va después de Guardify para quedar encima: sin conexión, sus pantallas tampoco pueden avanzar. */}
+        <SinConexionGate cargandoSesion={cargandoSesion} isAuthenticated={!!accessToken} />
         <PlanillasPasswordRevalidationModal
           visible={showPlanillasRevalidationModal}
           refreshAccessToken={refreshAccessToken}

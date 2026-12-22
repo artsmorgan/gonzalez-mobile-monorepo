@@ -35,7 +35,6 @@ describe("contrato de la hora entre la app y el servidor (desfase de 6 horas)", 
         const upd = leer(mobile, "hooks/updateServerTime.ts");
         assert.match(upd, /server_time: String\(ahoraParedMs\(\)\)/);
         assert.match(upd, /data\.epoch != null/);
-        assert.match(leer(mobile, "screens/ActivitiesScreen.tsx"), /horaAccionValue \?\? ahoraParedMs\(\)/);
     });
 
     it("el servidor guarda la hora_accion en hora de pared en TODAS las rutas que la leen (también articulo-mantenimiento)", () => {

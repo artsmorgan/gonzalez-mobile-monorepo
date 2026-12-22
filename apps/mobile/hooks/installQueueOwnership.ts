@@ -52,6 +52,8 @@ function install(): ReturnType<typeof createQueueLayer> {
 
 const layer = install();
 export const queueRaw: RawQueueAccess = layer.raw;
+/** Reescribe una cola completa (todos los usuarios) sin que otra escritura se cuele en medio. */
+export const mutateQueueRaw = layer.mutateQueue;
 
 /** Hora de reloj de Costa Rica (`getHoraAccion`); si no se puede obtener, la del equipo. Se importa al usarla para no alterar el orden de arranque. */
 async function nowMs(): Promise<number> {

@@ -39,6 +39,7 @@ import {
 import PuestoLocationBlock from '../components/PuestoLocationBlock';
 import {
   attendanceLoadErrorMessage,
+  clasificarErrorDeAlmacenamiento,
   attendanceLoadErrorSupportText,
   classifyAttendanceLoadError,
   isConnectionLoadError,
@@ -91,6 +92,7 @@ import {
 } from '@/hooks/planillasTokenStorage';
 import PlanillasPasswordRevalidationModal from '../components/PlanillasPasswordRevalidationModal';
 import { deleteAllFiles } from '@/hooks/fileStorage';
+import { borrarCopiasLocales, borrarTemporales, espacioLibreEnTelefono } from '@/hooks/liberarEspacio';
 import { isPendingWorkKey } from '@/hooks/cleanupGuard';
 import { mergeJobManualsCacheForPuesto } from '@/hooks/jobManualsCacheHelpers';
 import { getIncidentsCache, mergeIncidentsCacheForCorpo, setIncidentsCache } from '@/hooks/incidentsStorage';
@@ -1311,7 +1313,7 @@ export default function MarcarIngresoSalidaScreen() {
         return;
       }
       // Lo técnico va solo al registro; la persona ve un mensaje claro según lo que pasó y puede abrir una ventana con qué hacer.
-      const info = classifyAttendanceLoadError({ stage: loadStage, error, httpStatus: loadHttpStatus, serverCode: loadServerCode });
+      const info = classifyAttendanceLoadError({ stage: loadStage, error, httpStatus: loadHttpStatus, serverCode: loadServerCode, espacioLibre: espacioLibreEnTelefono() });
       console.error('Error fetching attendance status:', error, { etapa: loadStage, estadoHttp: loadHttpStatus, codigoServidor: loadServerCode, codigo: info.code });
       setLoadErrorInfo(info);
       setErrorMessage(attendanceLoadErrorMessage(info));
@@ -1818,6 +1820,9 @@ export default function MarcarIngresoSalidaScreen() {
       throw new Error('No se encontró la marca');
     }
 
+    // Con el teléfono lleno la marca no se puede guardar, así que el espacio se libera antes y no solo después.
+    await borrarTemporales();
+
     let data = null;
     const markType = type === 'salida' ? 'salida' : 'entrada';
     const preCheck = await validateBeforeMarkAction(markType);
@@ -1865,12 +1870,25 @@ export default function MarcarIngresoSalidaScreen() {
             logout,
           });
         } else {
-          await appendAttendanceAction({
-            type: 'salida',
-            marcaId: attendanceData.marca.id,
-            reason: reason ?? '',
-            horaAccion: actionHoraAccion,
-          });
+          try {
+            await appendAttendanceAction({
+              type: 'salida',
+              marcaId: attendanceData.marca.id,
+              reason: reason ?? '',
+              horaAccion: actionHoraAccion,
+            });
+          } catch (error) {
+            // Sin conexión la marca solo existe si se guarda aquí: hay que decir que no quedó registrada y por qué.
+            console.error('No se pudo guardar la salida en el teléfono:', error);
+            const info = clasificarErrorDeAlmacenamiento(error, espacioLibreEnTelefono());
+            setIsProcessingMark(false);
+            setProcessingType(null);
+            Alert.alert(
+              'Tu salida NO quedó registrada',
+              info ? `${info.mensaje}\n\n${info.queHacer}` : 'No se pudo guardar en el teléfono. Vuelve a intentarlo y, si continúa, avisa a tu administrador.',
+            );
+            return;
+          }
           const rawMarca = await AsyncStorage.getItem('current_marca');
           if (rawMarca) {
             try {
@@ -1898,6 +1916,8 @@ export default function MarcarIngresoSalidaScreen() {
           setProcessingType(null);
           return;
         }
+
+        await borrarCopiasLocales();
 
         data = await saveMarca({
           data_params: { type, reason, horaAccion: actionHoraAccion, cords: actionCords },

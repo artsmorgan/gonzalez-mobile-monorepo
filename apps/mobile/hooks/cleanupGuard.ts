@@ -17,6 +17,8 @@ import { LAST_SEEN_KEY, collectStrings, fileNamesOf } from './queueRetention';
 const PRESERVED_KEYS: readonly string[] = [
   LAST_SEEN_KEY,
   'secure_pending_deletes',
+  // Motivo del rechazo de cada pendiente (`rechazosLogica.ts`).
+  'queue_rejections_v1',
   // Marca de salida pendiente de versiones anteriores: se migra a `attendance_actions` al abrir la app.
   'marca_cache',
 ];

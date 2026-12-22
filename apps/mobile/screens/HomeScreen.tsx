@@ -8,7 +8,7 @@ import EmployeeProfile from '../components/EmployeeProfile';
 import { useAuth } from '../contexts/AuthContext';
 import { useQRScanner } from '../hooks/useQRScanner';
 import React, { useCallback, useState, useEffect } from 'react';
-import { ActivityIndicator, StyleSheet, TouchableOpacity, Alert, View, Image, ScrollView, Modal, Dimensions } from 'react-native';
+import { ActivityIndicator, StyleSheet, TouchableOpacity, Alert, View, Text, Image, ScrollView, Modal, Dimensions } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../App';
@@ -20,6 +20,8 @@ import {
   pendingActionRowId,
   PendingSyncActions,
 } from '../hooks/getPendingSyncActions';
+import { leerRechazos } from '../hooks/rechazos';
+import { claveDeAccion, type Rechazos } from '../hooks/rechazosLogica';
 import { eventBus } from '../hooks/eventBus';
 import { convertDateTimestampToLocalString } from '@/hooks/convertDateTimestampToLocalString';
 import {
@@ -88,6 +90,7 @@ export default function HomeScreen() {
   const { scanQR, QRScannerComponent } = useQRScanner();
   const [isSyncModalVisible, setIsSyncModalVisible] = useState(false);
   const [pendingActions, setPendingActions] = useState<PendingSyncActions>({});
+  const [rechazos, setRechazos] = useState<Rechazos>({});
   const [expandedSections, setExpandedSections] = useState<{ [key: string]: boolean }>({});
   const [expandedActions, setExpandedActions] = useState<{ [key: string]: string | null }>({});
   const [isLoadingActions, setIsLoadingActions] = useState(false);
@@ -370,7 +373,8 @@ export default function HomeScreen() {
   const loadPendingActions = async () => {
     setIsLoadingActions(true);
     try {
-      const actions = await getPendingSyncActions();
+      const [actions, motivos] = await Promise.all([getPendingSyncActions(), leerRechazos()]);
+      setRechazos(motivos);
       setPendingActions(actions);
     } catch (error) {
       console.error('Error loading pending actions:', error);
@@ -470,6 +474,7 @@ export default function HomeScreen() {
       'movimientos_llaveros_actions': 'Movimientos de Llaveros',
       'movimientos_activos_mantenimiento_actions': 'Movimientos Activos Mantenimiento',
       'articulo_mantenimiento_actions': 'Artículo Mantenimiento',
+      'articulos_puesto_cambios_actions': 'Artículos del puesto',
       'articulo_mantenimiento_delete_archivo_actions': 'Eliminar adjuntos mantenimiento',
       'movimientos_articulos_mantenimiento_actions': 'Movimientos Artículos Mantenimiento',
       'activo_mantenimiento_actions': 'Activo Mantenimiento',
@@ -646,6 +651,7 @@ export default function HomeScreen() {
                 Object.entries(pendingActions).map(([storageKey, actions]) => {
                   const isSectionExpanded = expandedSections[storageKey] || false;
                   const totalActions = actions.length;
+                  const rechazadas = actions.filter((a) => rechazos[claveDeAccion(storageKey, a) ?? '']).length;
 
                   return (
                     <ThemedView key={storageKey} style={styles.sectionContainer}>
@@ -656,6 +662,7 @@ export default function HomeScreen() {
                       >
                         <ThemedText style={styles.sectionTitleModal}>
                           {getStorageKeyLabel(storageKey)} ({totalActions})
+                          {rechazadas > 0 && <Text style={styles.rechazoTexto}> · {rechazadas} con rechazo</Text>}
                         </ThemedText>
                         <Ionicons
                           name={isSectionExpanded ? "chevron-up" : "chevron-down"}
@@ -670,6 +677,7 @@ export default function HomeScreen() {
                             const rowId = pendingActionRowId(storageKey, action, index);
                             const actionKey = `${storageKey}-${rowId}`;
                             const isActionExpanded = expandedActions[storageKey] === rowId;
+                            const rechazo = rechazos[claveDeAccion(storageKey, action) ?? ''];
                             const titleId =
                               storageKey === 'checklist_supervision_actions'
                                 ? action.type === 'create'
@@ -693,6 +701,20 @@ export default function HomeScreen() {
                                     color="#666"
                                   />
                                 </TouchableOpacity>
+
+                                <View style={styles.estadoEnvio}>
+                                  {rechazo ? (
+                                    <>
+                                      <Text style={styles.rechazoTexto}>No se aceptó: {rechazo.motivo}</Text>
+                                      <Text style={styles.estadoDetalle}>
+                                        {rechazo.intentos === 1 ? '1 intento' : `${rechazo.intentos} intentos`} · último:{' '}
+                                        {new Date(rechazo.at).toLocaleString('es-CR')}
+                                      </Text>
+                                    </>
+                                  ) : (
+                                    <Text style={styles.estadoDetalle}>Pendiente de envío</Text>
+                                  )}
+                                </View>
 
                                 {isActionExpanded && (
                                   <ThemedView style={styles.actionContent}>
@@ -1053,6 +1075,18 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     color: '#333',
     flex: 1,
+  },
+  estadoEnvio: {
+    paddingHorizontal: 12,
+    paddingBottom: 8,
+  },
+  rechazoTexto: {
+    fontSize: 13,
+    color: '#C62828',
+  },
+  estadoDetalle: {
+    fontSize: 12,
+    color: '#666',
   },
   actionContent: {
     padding: 12,

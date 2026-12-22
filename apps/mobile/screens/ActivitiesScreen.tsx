@@ -33,7 +33,8 @@ import authedFetch from '@/hooks/authedFetch';
 import { loadMainStructureTreeMerged } from '@/hooks/bitacoraMainStructureCache';
 import { convertDateTimestampToLocalString } from '@/hooks/convertDateTimestampToLocalString';
 import { deleteFile, getLocalFileDisplayUri, saveFile } from '@/hooks/fileStorage';
-import { loadPuestoArticulosForTable, refreshPuestoArticulosFromServer, rewritePuestoArticulosInMainStructure } from '@/hooks/puestoArticulosSync';
+import { loadPuestoArticulosForTable } from '@/hooks/puestoArticulosSync';
+import { registrarCambiosArticulos } from '@/hooks/cambiosArticulos';
 import { prioritizePlanByArticuloNomencladorId } from '@/hooks/prioritizePlanByArticuloNomencladorId';
 import ArticuloMantenimientoArchivosModal from '@/components/ArticuloMantenimientoArchivosModal';
 import type { ArticuloMantenimientoPendingFile } from '@/utils/articuloMantenimientoFiles';
@@ -1121,65 +1122,6 @@ export default function ActivitiesScreen() {
    * @param activityOverride Si se pasa (p. ej. justo después de marcar), se usa como fuente principal
    *        para el mapa de artículos; evita depender de `activities` aún no refrescado tras el PUT.
    */
-  const updateMainStructureCacheFromActivities = useCallback(async (activityOverride?: Actividad | null) => {
-    try {
-      if (activityOverride && !activityOverride.is_revision_equipo) return;
-      const currentMarcaStr = await AsyncStorage.getItem('current_marca');
-      if (!currentMarcaStr) return;
-      const currentMarca = JSON.parse(currentMarcaStr);
-      const puestoId = Number(currentMarca?.puesto?.id);
-      if (!Number.isFinite(puestoId) || puestoId <= 0) return;
-
-      const horaAccionValue = await getHoraAccion();
-      const horaAccionMs = horaAccionValue ?? ahoraParedMs(); // hora de pared, no el instante real
-      const horaAccionIso = new Date(horaAccionMs).toISOString();
-
-      const articleMap = new Map<number, ActivityArticleFormRow>();
-
-      const pushInventario = (act: Actividad) => {
-        if (!act?.is_revision_equipo || !Array.isArray(act.inventario)) return;
-        act.inventario.forEach((inv) => {
-          const form = getArticleFormState(act.id, inv);
-          articleMap.set(inv.id, {
-            id: inv.id,
-            tipo: form.tipo ?? (inv as any)?.tipo,
-            cantidad_requerida: normalizeCantidadNecesaria(
-              inv.cantidad_requerida ?? (inv as any)?.cantidad_requerida
-            ),
-            cantidad_real: form.cantidadReal,
-            estado: form.estado,
-            observaciones: form.observaciones || '',
-            created_at: horaAccionIso,
-            mantenimiento_files: form.mantenimiento_files,
-          });
-        });
-      };
-
-      if (activityOverride) {
-        pushInventario(activityOverride);
-      }
-      activities.forEach((act) => {
-        if (activityOverride && act.id === activityOverride.id) return;
-        pushInventario(act);
-      });
-      if (articleMap.size === 0) return;
-      console.log('articleMap', articleMap);
-      await rewritePuestoArticulosInMainStructure({
-        puestoId,
-        formsById: articleMap,
-        horaAccionMs,
-        origin: 'activities',
-      });
-      const merged = await loadMainStructureTreeMerged();
-      if (Array.isArray(merged)) {
-        structureRef.current = merged as MainStructureTree;
-        setStructure(merged as MainStructureTree);
-      }
-    } catch (e) {
-      console.error('Error updating main_structure_cache from activities:', e);
-    }
-  }, [activities, getArticleFormState]);
-
   /**
    * Actualiza activities_cache con el estado actual de los artículos
    * para todas las actividades de revisión de equipo, sin depender de conexión.
@@ -2846,6 +2788,23 @@ export default function ActivitiesScreen() {
           mantenimiento_files: form.mantenimiento_files ?? [],
         };
       });
+
+      // Los artículos se guardan y envían aparte, en paralelo con la actividad; la actividad no lleva los adjuntos.
+      if (currentPuestoId) {
+        await registrarCambiosArticulos({
+          puestoId: currentPuestoId,
+          sucursalId: Number(currentCorpoId),
+          origen: 'Actividad',
+          articulos: requestData.articles_state,
+          horaAccionMs: horaAccionNumber,
+          isConnected,
+          refreshAccessToken,
+          logout,
+        });
+      }
+      requestData.articles_state = requestData.articles_state.map(
+        ({ mantenimiento_files: _adjuntos, ...articulo }: any) => articulo,
+      );
     }
 
     if (activityLocalImageFileName) {
@@ -2871,17 +2830,9 @@ export default function ActivitiesScreen() {
             await deleteFile(activityLocalImageFileName).catch(() => {});
           }
 
-          // Sincronizar solo para actividades de inventario.
           if (activity.is_revision_equipo) {
-            await updateMainStructureCacheFromActivities(activity);
             await updateActivitiesCacheFromActivities();
-            if (currentPuestoId) {
-              await refreshPuestoArticulosFromServer({
-                puestoId: currentPuestoId,
-                refreshAccessToken,
-                logout,
-              }).catch(() => {});
-            }
+            await loadInventorySourceFromPuesto(currentPuestoId);
           }
 
           if (estado === 'marcar' && activity.is_revision_equipo && inventoryRows.length > 0 && employee?.id) {
@@ -2941,9 +2892,6 @@ export default function ActivitiesScreen() {
           (action: any) => action.activity_id === activity.id && action.type === 'update'
         );
 
-        // Equipo del puesto: la acción lleva su puesto para sincronizarse en orden con las demás del mismo puesto.
-        const puestoCola = activity.is_revision_equipo && currentPuestoId ? { puesto_cola: currentPuestoId } : {};
-
         const enqueueRevisionEquipoActions = () => {
           if (estado !== 'marcar' || !activity.is_revision_equipo || inventoryRows.length === 0) return;
           actions = actions.filter(
@@ -2974,7 +2922,6 @@ export default function ActivitiesScreen() {
               activity_id: activity.id,
               requestData: revisionReq,
               timestamp: horaAccionNumber,
-              ...puestoCola,
             });
           }
         };
@@ -2994,7 +2941,7 @@ export default function ActivitiesScreen() {
             activity_id: activity.id,
             requestData,
             timestamp: horaAccionNumber,
-            ...puestoCola,
+            
           };
           enqueueRevisionEquipoActions();
           Alert.alert('Acción actualizada', 'La acción se sincronizará cuando recuperes la conexión.');
@@ -3005,7 +2952,7 @@ export default function ActivitiesScreen() {
             activity_id: activity.id,
             requestData,
             timestamp: horaAccionNumber,
-            ...puestoCola,
+            
           });
           enqueueRevisionEquipoActions();
           Alert.alert('Guardado offline', 'La acción se sincronizará cuando recuperes la conexión.');
@@ -3016,10 +2963,9 @@ export default function ActivitiesScreen() {
         // Update cache siempre (offline también)
         await upsertMarkedActivityInCache(activity, estado === 'marcar');
 
-        // Sincronizar solo para actividades de inventario (offline también)
         if (activity.is_revision_equipo) {
-          await updateMainStructureCacheFromActivities(activity);
           await updateActivitiesCacheFromActivities();
+          await loadInventorySourceFromPuesto(currentPuestoId);
         }
 
         // Reload activities list after offline update

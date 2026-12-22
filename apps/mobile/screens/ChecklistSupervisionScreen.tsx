@@ -54,8 +54,8 @@ import {
 import {
   loadPuestoArticulosForTable,
   refreshPuestoArticulosFromServer,
-  rewritePuestoArticulosInMainStructure,
 } from '@/hooks/puestoArticulosSync';
+import { registrarCambiosArticulos } from '@/hooks/cambiosArticulos';
 import { prioritizePlanByArticuloNomencladorId } from '@/hooks/prioritizePlanByArticuloNomencladorId';
 import ArticuloMantenimientoArchivosModal from '@/components/ArticuloMantenimientoArchivosModal';
 import type { ArticuloMantenimientoPendingFile } from '@/utils/articuloMantenimientoFiles';
@@ -936,35 +936,6 @@ function normalizeCantidadNecesaria(value: any): number {
   const n = Number(value);
   if (!Number.isFinite(n)) return 1;
   return Math.max(1, Math.floor(n));
-}
-
-/**
- * Actualiza en main_structure_cache el último mantenimiento de los artículos del puesto
- * supervisado usando el estado actual del formulario de checklist.
- * Con esquema de fragmentos: lee/escribe `puesto_{id}_articulos` y mantiene compatibilidad
- * con `puestos_{id}_articulos` si existe en datos previos.
- * Solo actualiza caché local; no encola acciones de articulo_mantenimiento_actions.
- */
-async function updateMainStructureCacheWithChecklist(
-  selectedPuestoId: number | null,
-  articulos: ArticuloForm[],
-  options?: { horaAccion?: number }
-) {
-  try {
-    if (!selectedPuestoId || !Array.isArray(articulos) || articulos.length === 0) return;
-    const horaAccionValue = options?.horaAccion ?? Date.now();
-    const articulosById = new Map<number, ArticuloForm>(
-      articulos.map((a) => [a.id, a] as [number, ArticuloForm])
-    );
-    await rewritePuestoArticulosInMainStructure({
-      puestoId: Number(selectedPuestoId),
-      formsById: articulosById,
-      horaAccionMs: horaAccionValue,
-      origin: 'checklist_supervision',
-    });
-  } catch (e) {
-    console.error('Error updating main_structure_cache from checklist:', e);
-  }
 }
 
 /**
@@ -2484,15 +2455,6 @@ export default function ChecklistSupervisionScreen() {
     );
   };
 
-  const refreshPuestoArticulosCacheAfterSave = useCallback(async () => {
-    if (!selectedPuestoId) return;
-    await refreshPuestoArticulosFromServer({
-      puestoId: Number(selectedPuestoId),
-      refreshAccessToken,
-      logout,
-    });
-  }, [selectedPuestoId, refreshAccessToken, logout]);
-
   // Funciones para cámara (siguiendo patrón de VehiclesScreen)
   const openCamera = async (target: string) => {
     console.log('[ChecklistSupervision] openCamera called with target:', target);
@@ -3371,8 +3333,19 @@ export default function ChecklistSupervisionScreen() {
           : {}),
       };
 
+      // Los artículos se guardan y envían aparte, en paralelo con el checklist.
+      await registrarCambiosArticulos({
+        puestoId: Number(selectedPuestoId),
+        sucursalId: Number(selectedCorpoId),
+        origen: 'Checklist de supervisión',
+        articulos: articulos ?? [],
+        horaAccionMs: horaAccion,
+        isConnected,
+        refreshAccessToken,
+        logout,
+      });
+
       if (editing && editing.id && editing.id !== 0) {
-        // Actualizar (PUT): el servidor aplica la misma lógica que en POST sobre c_articulo_mantenimiento
         if (isConnected) {
           const result = await updateChecklistSupervision({
             id: editing.id,
@@ -3382,12 +3355,7 @@ export default function ChecklistSupervisionScreen() {
             logout,
           });
           if (result.status) {
-            // Online: actualizar caches sin encolar acciones de mantenimiento (ya se sincronizan por API)
-            await updateMainStructureCacheWithChecklist(selectedPuestoId || null, articulos, {
-              horaAccion,
-            });
             await updateActivitiesCacheWithChecklist(selectedPuestoId || null, articulos);
-            await refreshPuestoArticulosCacheAfterSave();
 
             Alert.alert('Éxito', result.message || 'Checklist actualizado correctamente');
             await clearDraftAfterSuccessfulSubmit();
@@ -3458,10 +3426,6 @@ export default function ChecklistSupervisionScreen() {
           await saveChecklistSupervisionCacheForPuesto(cachePuestoId, nextBucket);
           await syncChecklistsFromCache(cachePuestoId);
 
-          // Offline: actualizar solo caches locales (sin encolar acciones de mantenimiento)
-          await updateMainStructureCacheWithChecklist(selectedPuestoId || null, articulos, {
-            horaAccion,
-          });
           await updateActivitiesCacheWithChecklist(selectedPuestoId || null, articulos);
 
           Alert.alert('Éxito', 'Checklist guardado localmente. Se sincronizará cuando haya conexión.');
@@ -3538,12 +3502,7 @@ export default function ChecklistSupervisionScreen() {
               await saveChecklistSupervisionCacheForPuesto(selectedPuestoId, nextBucket);
               await syncChecklistsFromCache(selectedPuestoId);
             }
-            // Online: actualizar caches sin encolar acciones de mantenimiento
-            await updateMainStructureCacheWithChecklist(selectedPuestoId || null, articulos, {
-              horaAccion,
-            });
             await updateActivitiesCacheWithChecklist(selectedPuestoId || null, articulos);
-            await refreshPuestoArticulosCacheAfterSave();
 
             docsPlanillasHandledRef.current = true; // los archivos de los documentos ya viajaron (y se borraron)
             borrarDescargasDocumentos();
@@ -3637,10 +3596,6 @@ export default function ChecklistSupervisionScreen() {
           await saveChecklistSupervisionCacheForPuesto(cachePuestoId, nextBucket);
           await syncChecklistsFromCache(cachePuestoId);
 
-          // Offline: actualizar solo caches locales (sin encolar acciones de mantenimiento)
-          await updateMainStructureCacheWithChecklist(selectedPuestoId || null, articulos, {
-            horaAccion,
-          });
           await updateActivitiesCacheWithChecklist(selectedPuestoId || null, articulos);
 
           docsPlanillasHandledRef.current = true; // los archivos de los documentos quedan en la cola hasta que se sincronice

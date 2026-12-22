@@ -20,6 +20,8 @@ export type AttendanceLoadErrorInput = {
   httpStatus?: number | null;
   /** `code` que manda el servidor en sus errores (por ejemplo `SIN_MARCA`, `ESTRUCTURA_INCOMPLETA`). */
   serverCode?: string | null;
+  /** Bytes libres en el teléfono; distingue «teléfono lleno» de «almacén de la aplicación lleno». */
+  espacioLibre?: number | null;
 };
 
 export type AttendanceLoadErrorInfo = {
@@ -36,6 +38,35 @@ const errorText = (error: unknown): string => {
   if (error instanceof Error) return `${error.name}: ${error.message}`;
   return String(error ?? '');
 };
+
+/** Con menos espacio libre que esto, el que está lleno es el teléfono y no solo el almacén de la aplicación. */
+export const ESPACIO_LIBRE_MINIMO = 200 * 1024 * 1024;
+
+const NO_BORRAR_DATOS = 'No borres los datos de esta aplicación ni la desinstales: podrías perder marcas que aún no se han enviado.';
+
+/** Fallo al guardar en el teléfono por falta de espacio, o `null` si el error es de otra cosa. */
+export function clasificarErrorDeAlmacenamiento(error: unknown, espacioLibre?: number | null): AttendanceLoadErrorInfo | null {
+  const text = errorText(error);
+  if (!/database or disk is full|disk is full|SQLITE_FULL|row too big|CursorWindow|QuotaExceeded|ENOSPC|no space left/i.test(text)) return null;
+  // «Fila demasiado grande» siempre es de la aplicación. «Base o disco lleno» puede ser cualquiera de los dos: lo decide el espacio libre.
+  const esDelTelefono =
+    !/row too big|CursorWindow/i.test(text) &&
+    (/ENOSPC|no space left/i.test(text) || (typeof espacioLibre === 'number' && espacioLibre >= 0 && espacioLibre < ESPACIO_LIBRE_MINIMO));
+  if (esDelTelefono) {
+    return {
+      code: 'SIN-ESPACIO',
+      titulo: 'Tu teléfono no tiene espacio',
+      mensaje: 'No se pudo guardar la información porque el almacenamiento del teléfono está lleno.',
+      queHacer: `Libera espacio (borra fotos, videos o aplicaciones que no uses) y vuelve a intentarlo. ${NO_BORRAR_DATOS}`,
+    };
+  }
+  return {
+    code: 'ALMACEN-APP',
+    titulo: 'La aplicación no pudo guardar la información',
+    mensaje: 'El espacio donde la aplicación guarda sus datos está lleno. Borrar fotos o aplicaciones del teléfono no lo soluciona.',
+    queHacer: `Cierra la aplicación, ábrela con internet para que envíe lo pendiente y vuelve a intentarlo. Si sigue igual, avisa a tu administrador. ${NO_BORRAR_DATOS}`,
+  };
+}
 
 export function classifyAttendanceLoadError(input: AttendanceLoadErrorInput): AttendanceLoadErrorInfo {
   const { stage, httpStatus, serverCode } = input;
@@ -130,14 +161,8 @@ export function classifyAttendanceLoadError(input: AttendanceLoadErrorInput): At
   }
 
   // 3) Problemas del propio teléfono o de los datos recibidos.
-  if (/database or disk is full|disk is full|SQLITE_FULL|row too big|CursorWindow|QuotaExceeded|ENOSPC|no space left/i.test(text)) {
-    return {
-      code: 'SIN-ESPACIO',
-      titulo: 'Tu teléfono no tiene espacio',
-      mensaje: 'No se pudo guardar la información de tu turno porque el almacenamiento del teléfono está lleno.',
-      queHacer: 'Libera espacio (borra fotos, videos o aplicaciones que no uses) y vuelve a intentarlo.',
-    };
-  }
+  const deAlmacenamiento = clasificarErrorDeAlmacenamiento(input.error, input.espacioLibre);
+  if (deAlmacenamiento) return deAlmacenamiento;
   if (/Invalid time value|Invalid Date/i.test(text)) {
     return {
       code: 'HORA-INVALIDA',

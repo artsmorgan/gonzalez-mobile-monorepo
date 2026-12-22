@@ -39,10 +39,34 @@ const APP_VERSION_INFO_LITE = {
   "version": "1.0.11",
   "id": "6c2e24f9-0856-40c2-987e-5793be857f83",
   "name": "MonitoreApp",
-  "created_at": "2026-12-21T00:00:00Z",
-  "title": "Solicitud de vacaciones desde la app, casilla «Llave devuelta» y ubicación encendida al guardar",
-  "description": "Ya puedes solicitar vacaciones desde la app, con tus turnos, tus firmas y el reemplazo de cada turno. Los movimientos de llaves tienen una casilla opcional «Llave devuelta». Antes de guardar algo la app te pide encender la ubicación, te avisa siempre que una acción no tiene permiso y las acciones de revisión de equipo guardadas sin conexión se envían en orden.",
+  "created_at": "2026-12-22T00:00:00Z",
+  "title": "Las marcas ya no se bloquean por falta de espacio, vacaciones desde la app y aviso cuando no hay conexión",
+  "description": "La app guarda menos datos en el teléfono y libera espacio antes de marcar, para que las marcas no se queden sin guardar. En «Sincronizaciones» ves por qué no se aceptó un pendiente. Aparece un aviso si no hay internet y no has iniciado sesión. Se corrigen la entrega de puestos y el envío de los cambios de artículos. Además, puedes solicitar vacaciones desde la app, marcar «Llave devuelta» y la app pide encender la ubicación antes de guardar.",
   "notas": [
+    {
+      "title": "Marcas y espacio en el teléfono",
+      "description": "La app puede guardar más información y ya no conserva las fotos pendientes dentro de su base de datos. Antes de marcar borra temporales y, antes de una entrada, las copias del turno anterior. Lo que aún no se ha enviado no se borra."
+    },
+    {
+      "title": "Mensaje claro cuando no se puede guardar",
+      "description": "La app distingue entre el teléfono sin espacio y el almacenamiento de la aplicación lleno, y explica qué hacer en cada caso. Si una salida sin conexión no se puede guardar, te avisa que no quedó registrada. No borres los datos de la aplicación ni la desinstales si tienes marcas sin enviar."
+    },
+    {
+      "title": "Motivo del rechazo en «Sincronizaciones»",
+      "description": "Cada pendiente indica si está por enviarse o si no se aceptó, con el motivo, el número de intentos y la hora del último."
+    },
+    {
+      "title": "Aviso sin conexión antes de iniciar sesión",
+      "description": "Si no has iniciado sesión y no hay internet, aparece un aviso de pantalla completa para que restablezcas la conexión. Se quita solo cuando vuelve."
+    },
+    {
+      "title": "Entrega de puestos",
+      "description": "Se corrige el error que aparecía aunque la entrega sí se había guardado, y que dejaba el pendiente sin borrarse."
+    },
+    {
+      "title": "Cambios en los artículos del puesto",
+      "description": "Los cambios que haces desde Actividades, Checklist de supervisión y Entrega de puestos se guardan y se envían juntos, también si los hiciste sin conexión. Mientras estén pendientes los ves en el equipo del puesto. Si ya hay un registro más reciente, se conserva ese."
+    },
     {
       "title": "Solicitud de vacaciones",
       "description": "En el menú aparece «Solicitud de vacaciones» (cuando tu empresa habilita el módulo). Eliges el tipo y el rango de fechas, ves los turnos que abarca, indicas el motivo, adjuntas archivos, fotos o audio, firmas y asignas quién cubre cada turno con su código o QR. Quien aprueba puede aprobar o rechazar la solicitud con su firma. Este módulo funciona solo con internet."
@@ -58,10 +82,6 @@ const APP_VERSION_INFO_LITE = {
     {
       "title": "Aviso cuando una acción no tiene permiso",
       "description": "Si intentas algo para lo que no tienes permiso, la app te lo avisa siempre, también cuando la acción se reenvía desde los pendientes sin conexión; antes a veces no veías ninguna alerta."
-    },
-    {
-      "title": "Acciones de equipo del puesto en orden",
-      "description": "Las acciones de revisión de equipo que guardaste sin conexión se envían por puesto, de la más antigua a la más reciente, para que queden en el orden en que las hiciste."
     }
   ]
 };
@@ -70,10 +90,34 @@ const APP_VERSION_INFO_PROD = {
   "version": "1.0.10",
   "id": "c35f134f-bcac-4524-a5ba-06e385616f00",
   "name": "MonitoreApp",
-  "created_at": "2026-12-21T00:00:00Z",
-  "title": "Solicitud de vacaciones desde la app, casilla «Llave devuelta» y ubicación encendida al guardar",
-  "description": "Ya puedes solicitar vacaciones desde la app, con tus turnos, tus firmas y el reemplazo de cada turno. Los movimientos de llaves tienen una casilla opcional «Llave devuelta». Antes de guardar algo la app te pide encender la ubicación, te avisa siempre que una acción no tiene permiso y las acciones de revisión de equipo guardadas sin conexión se envían en orden.",
+  "created_at": "2026-12-22T00:00:00Z",
+  "title": "Las marcas ya no se bloquean por falta de espacio, vacaciones desde la app y aviso cuando no hay conexión",
+  "description": "La app guarda menos datos en el teléfono y libera espacio antes de marcar, para que las marcas no se queden sin guardar. En «Sincronizaciones» ves por qué no se aceptó un pendiente. Aparece un aviso si no hay internet y no has iniciado sesión. Se corrigen la entrega de puestos y el envío de los cambios de artículos. Además, puedes solicitar vacaciones desde la app, marcar «Llave devuelta» y la app pide encender la ubicación antes de guardar.",
   "notas": [
+    {
+      "title": "Marcas y espacio en el teléfono",
+      "description": "La app puede guardar más información y ya no conserva las fotos pendientes dentro de su base de datos. Antes de marcar borra temporales y, antes de una entrada, las copias del turno anterior. Lo que aún no se ha enviado no se borra."
+    },
+    {
+      "title": "Mensaje claro cuando no se puede guardar",
+      "description": "La app distingue entre el teléfono sin espacio y el almacenamiento de la aplicación lleno, y explica qué hacer en cada caso. Si una salida sin conexión no se puede guardar, te avisa que no quedó registrada. No borres los datos de la aplicación ni la desinstales si tienes marcas sin enviar."
+    },
+    {
+      "title": "Motivo del rechazo en «Sincronizaciones»",
+      "description": "Cada pendiente indica si está por enviarse o si no se aceptó, con el motivo, el número de intentos y la hora del último."
+    },
+    {
+      "title": "Aviso sin conexión antes de iniciar sesión",
+      "description": "Si no has iniciado sesión y no hay internet, aparece un aviso de pantalla completa para que restablezcas la conexión. Se quita solo cuando vuelve."
+    },
+    {
+      "title": "Entrega de puestos",
+      "description": "Se corrige el error que aparecía aunque la entrega sí se había guardado, y que dejaba el pendiente sin borrarse."
+    },
+    {
+      "title": "Cambios en los artículos del puesto",
+      "description": "Los cambios que haces desde Actividades, Checklist de supervisión y Entrega de puestos se guardan y se envían juntos, también si los hiciste sin conexión. Mientras estén pendientes los ves en el equipo del puesto. Si ya hay un registro más reciente, se conserva ese."
+    },
     {
       "title": "Solicitud de vacaciones",
       "description": "En el menú aparece «Solicitud de vacaciones» (cuando tu empresa habilita el módulo). Eliges el tipo y el rango de fechas, ves los turnos que abarca, indicas el motivo, adjuntas archivos, fotos o audio, firmas y asignas quién cubre cada turno con su código o QR. Quien aprueba puede aprobar o rechazar la solicitud con su firma. Este módulo funciona solo con internet."
@@ -89,10 +133,6 @@ const APP_VERSION_INFO_PROD = {
     {
       "title": "Aviso cuando una acción no tiene permiso",
       "description": "Si intentas algo para lo que no tienes permiso, la app te lo avisa siempre, también cuando la acción se reenvía desde los pendientes sin conexión; antes a veces no veías ninguna alerta."
-    },
-    {
-      "title": "Acciones de equipo del puesto en orden",
-      "description": "Las acciones de revisión de equipo que guardaste sin conexión se envían por puesto, de la más antigua a la más reciente, para que queden en el orden en que las hiciste."
     }
   ]
 };
@@ -197,6 +237,7 @@ module.exports = ({ config }) => {
         "./plugins/withAndroidSecurityPolicy.js",
         // APK por arquitectura en vez de uno universal de ~130 MB (issue #179).
         "./plugins/withAndroidAbiSplits.js",
+        "./plugins/withAndroidAlmacenamiento.js",
         [
           "./plugins/withAndroidAppVariantsFinalize.js"
         ]

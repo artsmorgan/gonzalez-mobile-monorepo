@@ -19,6 +19,8 @@ import { DENIED_STAMPS_KEY, addDeniedStamp } from './permissionRejectedQueue';
 import { AppState } from 'react-native';
 import { debeExigirUbicacion } from './ubicacionAccionCore';
 import { exigirUbicacionParaAccion } from './ubicacionAccion';
+import { claveDePeticion } from './rechazosLogica';
+import { observarRespuesta } from './rechazos';
 
 /** Anota el identificador de sello de una acción denegada (uno a la vez: leer-modificar-escribir). Nunca lanza. */
 let denialWrites: Promise<void> = Promise.resolve();
@@ -137,6 +139,9 @@ export function installEvidenceFetch(): void {
     }
 
     const response = await original(input as RequestInfo, nextInit);
+    // Si era el envío de un pendiente, se anota por qué no se aceptó (o se borra el motivo anterior) para mostrarlo en «Sincronizaciones».
+    const pendiente = claveDePeticion({ url, method, body: nextInit?.body, stampId: headerValue(nextInit?.headers, 'X-Evidence-Id') });
+    if (pendiente) void observarRespuesta(pendiente, response.clone());
     // El servidor exige otra versión de la app (HTTP 426): se avisa a la app para que lo muestre. La respuesta sigue su camino.
     if (response.status === 426) void notifyIfUpdateRequired(response);
     // El servidor niega el permiso (403 `permission_denied|<permiso>`): se avisa una vez, se recuerda la acción y la respuesta lleva el texto para

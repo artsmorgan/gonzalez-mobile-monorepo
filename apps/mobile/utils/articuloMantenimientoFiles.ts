@@ -213,6 +213,20 @@ export function serializeArticulosPuestoForStorage(
   return JSON.stringify(rows);
 }
 
+/**
+ * `articulos_puesto` para el registro del módulo (checklist, entrega): sin adjuntos. Los archivos viajan una sola vez,
+ * por `registrarCambiosArticulos`.
+ */
+export function quitarArchivosDeArticulos(articulosPuestoJson: string): string {
+  try {
+    const parsed = JSON.parse(articulosPuestoJson || '[]');
+    if (!Array.isArray(parsed)) return articulosPuestoJson;
+    return JSON.stringify(parsed.map(({ mantenimiento_files: _mf, ...resto }: any) => resto));
+  } catch {
+    return articulosPuestoJson;
+  }
+}
+
 /** Nombres de los archivos locales (expo-files) que referencia un `articulos_puesto` guardado en una acción. */
 export function localFileNamesDeArticulosPuesto(raw: unknown): string[] {
   let lista: any = raw;

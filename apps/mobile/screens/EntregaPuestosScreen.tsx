@@ -21,13 +21,15 @@ import getHoraAccion from '@/hooks/getHoraAccion';
 import getCurrentUserDigitalSignature from '@/hooks/getCurrentUserDigitalSignature';
 import authedFetch from '@/hooks/authedFetch';
 import { persistSignatureRef } from '@/hooks/fileStorage';
+import { sacarFotosDeEntregas } from '@/hooks/almacenamientoLogica';
+import { guardarFotoCola, useTamanoFoto } from '@/hooks/fotosCola';
 import { Collapsible } from '@/components/Collapsible';
 import { convertDateTimestampToLocalString } from '@/hooks/convertDateTimestampToLocalString';
-import { rewritePuestoArticulosInMainStructure } from '@/hooks/puestoArticulosSync';
+import { registrarCambiosArticulos } from '@/hooks/cambiosArticulos';
 import ArticuloMantenimientoArchivosModal from '@/components/ArticuloMantenimientoArchivosModal';
 import type { ArticuloMantenimientoPendingFile } from '@/utils/articuloMantenimientoFiles';
 import {
-  hydrateArticulosPuestoFilesForApi,
+  quitarArchivosDeArticulos,
   serializeArticulosPuestoForStorage,
 } from '@/utils/articuloMantenimientoFiles';
 import { prioritizePlanByArticuloNomencladorId } from '@/hooks/prioritizePlanByArticuloNomencladorId';
@@ -249,6 +251,7 @@ export default function EntregaPuestosScreen() {
   const { scanQR, QRScannerComponent } = useQRScanner();
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const cameraRef = useRef<CameraView | null>(null);
+  const tamanoFoto = useTamanoFoto(cameraRef);
   const [isCameraVisible, setIsCameraVisible] = useState(false);
   const [cameraFacing, setCameraFacing] = useState<'front' | 'back'>('front');
   const [cameraTarget, setCameraTarget] = useState<'receives' | 'delivery'>('receives');
@@ -483,79 +486,6 @@ export default function EntregaPuestosScreen() {
    * Actualiza el último mantenimiento de los artículos del puesto tras confirmar la entrega.
    * Con esquema de fragmentos: escribe `puesto_{id}_articulos`; si no, mergea el árbol y persiste el monolito.
    */
-  const updateMainStructureCacheWithEntrega = async (options?: { enqueueActions?: boolean }) => {
-    try {
-      if (!currentMarca || !Array.isArray(articulos) || articulos.length === 0) {
-        return;
-      }
-      const shouldEnqueueActions = Boolean(options?.enqueueActions);
-
-      const horaAccion = await getHoraAccion();
-      if (!horaAccion) {
-        throw new Error('No se pudo obtener la hora de acción');
-      }
-
-      const puestoId = currentMarca.puesto.id;
-      const actionsKey = 'articulo_mantenimiento_actions';
-      const actionsStr = shouldEnqueueActions ? await AsyncStorage.getItem(actionsKey) : null;
-      const actions = shouldEnqueueActions && actionsStr ? JSON.parse(actionsStr) : [];
-      const actionsArr: any[] = Array.isArray(actions) ? actions : [];
-
-      const upsertAction = (newAction: any) => {
-        if (!shouldEnqueueActions) return;
-        if (newAction?.type === 'update' && newAction?.id) {
-          const idx = actionsArr.findIndex((a: any) => a?.type === 'update' && Number(a?.id) === Number(newAction.id));
-          if (idx !== -1) actionsArr[idx] = { ...actionsArr[idx], ...newAction };
-          else actionsArr.push(newAction);
-          return;
-        }
-        if (newAction?.type === 'create') {
-          const planId = Number(newAction?.requestData?.articulo_plan_id || 0);
-          const asigId = Number(newAction?.requestData?.articulo_asignado_id || 0);
-          const idx = actionsArr.findIndex((a: any) => {
-            if (a?.type !== 'create') return false;
-            const aPlan = Number(a?.requestData?.articulo_plan_id || 0);
-            const aAsig = Number(a?.requestData?.articulo_asignado_id || 0);
-            return (planId > 0 && aPlan === planId) || (asigId > 0 && aAsig === asigId);
-          });
-          if (idx !== -1) actionsArr[idx] = { ...actionsArr[idx], ...newAction };
-          else actionsArr.push(newAction);
-        }
-      };
-
-      const enqueueFn = shouldEnqueueActions
-        ? (p: {
-            id: number;
-            requestData: Record<string, unknown>;
-            meta: { puestoId: number; source: 'plan' | 'asignado'; estructuraId: number | null };
-          }) => {
-            upsertAction({
-              type: 'update',
-              id: p.id,
-              requestData: p.requestData,
-              meta: p.meta,
-            });
-          }
-        : undefined;
-
-      const articulosById = new Map<number, ArticuloForm>(
-        articulos.map((a) => [a.id, a] as [number, ArticuloForm])
-      );
-      await rewritePuestoArticulosInMainStructure({
-        puestoId,
-        formsById: articulosById,
-        horaAccionMs: horaAccion,
-        origin: 'entrega_puestos',
-        enqueueUpdate: enqueueFn,
-      });
-      if (shouldEnqueueActions) {
-        await AsyncStorage.setItem(actionsKey, JSON.stringify(actionsArr));
-      }
-    } catch (e) {
-      console.error('Error updating main_structure_cache after entrega-puestos:', e);
-    }
-  };
-
   const formatDate = (date: Date | string): string => {
     if (typeof date === 'string') {
       return convertDateTimestampToLocalString(date, false);
@@ -1037,8 +967,9 @@ export default function EntregaPuestosScreen() {
                   : '[]';
 
               const isConnected = await getConnectionStatus();
+              // El registro de entrega no lleva los adjuntos: van con los cambios de artículos.
               const articulosPuestoForRequest = isConnected
-                ? await hydrateArticulosPuestoFilesForApi(articulosPuestoStorage)
+                ? quitarArchivosDeArticulos(articulosPuestoStorage)
                 : articulosPuestoStorage;
 
               const isSelfDelivery = Boolean(info.is_self_delivery);
@@ -1093,6 +1024,18 @@ export default function EntregaPuestosScreen() {
                 marca_id: marcaRecibeId,
               };
 
+              // Los artículos se guardan y envían aparte, en paralelo con el registro de entrega.
+              await registrarCambiosArticulos({
+                puestoId: currentMarca.puesto.id,
+                sucursalId: currentMarca.corpo.id,
+                origen: 'Entrega de puesto',
+                articulos: articulos ?? [],
+                horaAccionMs: horaAccion,
+                isConnected,
+                refreshAccessToken,
+                logout,
+              });
+
               if (isConnected) {
                 const apiUrl = apiServer();
                 if (!apiUrl) {
@@ -1109,6 +1052,8 @@ export default function EntregaPuestosScreen() {
                   },
                   refreshAccessToken,
                   logout,
+                  // El envío lleva fotos, firmas y adjuntos: 30 s no alcanzan.
+                  timeoutMs: 120_000,
                 });
                 if (!response) return;
 
@@ -1122,8 +1067,6 @@ export default function EntregaPuestosScreen() {
                   throw new Error(data.message || 'Error al guardar');
                 }
 
-                // Actualizar caches locales con el nuevo estado de mantenimiento de los artículos
-                await updateMainStructureCacheWithEntrega({ enqueueActions: false });
                 await updateActivitiesCacheWithEntrega();
 
                 Alert.alert('Éxito', data.message || 'Registro de entrega de puesto guardado correctamente');
@@ -1143,6 +1086,7 @@ export default function EntregaPuestosScreen() {
                   value: requestData.firma_entrega || null,
                   prefix: 'entrega_puesto_firma_entrega',
                 });
+                // Las fotos también van a archivo: en base64 llenan el almacenamiento y bloquean las marcas.
                 const requestDataOffline = {
                   ...requestData,
                   firma_recibe: firmaRecibeRefOffline,
@@ -1155,14 +1099,12 @@ export default function EntregaPuestosScreen() {
                   marcaId: currentMarca.id,
                   id: localId,
                   type: 'create',
-                  // Equipo del puesto: puesto y hora de la acción, para sincronizarla en orden con las demás del mismo puesto.
-                  puesto_cola: currentMarca.puesto.id,
-                  hora_cola: horaAccion,
                 });
-                await AsyncStorage.setItem('entrega_puestos_actions', JSON.stringify(actions));
+                await AsyncStorage.setItem(
+                  'entrega_puestos_actions',
+                  JSON.stringify(sacarFotosDeEntregas(actions, guardarFotoCola, quitarArchivosDeArticulos)),
+                );
 
-                // Mantener consistencia offline de caches y encolar sincronización de mantenimiento de artículos
-                await updateMainStructureCacheWithEntrega({ enqueueActions: true });
                 await updateActivitiesCacheWithEntrega();
 
                 Alert.alert('Éxito', 'Registro guardado localmente. Se sincronizará cuando haya conexión.');
@@ -2262,6 +2204,7 @@ export default function EntregaPuestosScreen() {
         <ThemedView style={{ flex: 1, backgroundColor: '#000' }}>
           <CameraView
             ref={cameraRef}
+            {...tamanoFoto}
             style={{ flex: 1 }}
             facing={cameraFacing}
             onMountError={() => {

@@ -30,6 +30,7 @@ export async function getPendingSyncActions(): Promise<PendingSyncActions> {
         'movimientos_llaveros_actions',
         'movimientos_activos_mantenimiento_actions',
         'articulo_mantenimiento_actions',
+        'articulos_puesto_cambios_actions',
         'articulo_mantenimiento_delete_archivo_actions',
         'movimientos_articulos_mantenimiento_actions',
         'activo_mantenimiento_actions',
@@ -97,6 +98,7 @@ export function pendingActionRowId(storageKey: string, action: any, index: numbe
         const empleadoId = action.empleadoId != null ? String(action.empleadoId) : '';
         return `jm|${t}|${id}|${manualLocalId}|${manualId}|${actionQueueId}|${field}|${empleadoId}`;
     }
+    if (action?.uid) return String(action.uid);
     if (action?.id != null && action.id !== '') return String(action.id);
     if (action?.id_local) return String(action.id_local);
     return `${storageKey}-${index}`;
@@ -179,7 +181,7 @@ export async function removePendingAction(
             if (storageKey === 'job_manuals_actions' && actionId.startsWith('jm|')) {
                 return !jobManualsActionMatchesMarker(action, actionId);
             }
-            return String(action.id) !== String(actionId);
+            return String(action.uid ?? action.id) !== String(actionId);
         });
 
         if (updatedActions.length === actions.length) return false;

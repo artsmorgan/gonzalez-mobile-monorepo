@@ -1,5 +1,8 @@
 import { apiServer } from '../utils/apiServer';
 import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react';
+import { superponerCambiosPendientes } from '@/hooks/puestoArticulosSync';
+import { leerCambiosPendientes } from '@/hooks/cambiosArticulosCola';
+import type { CambioArticuloPendiente } from '@/hooks/cambiosArticulosCore';
 import { Alert, ScrollView, StyleSheet, TextInput, TouchableOpacity, ActivityIndicator, Platform, View, Image, Dimensions, Linking, Modal, RefreshControl } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -868,6 +871,20 @@ export default function MantenimientoEquipoScreen() {
     // Nota: este módulo ahora lista artículos del puesto (Plan + Asignado) y sus mantenimientos
     const [reportes, setReportes] = useState<ArticuloPuestoMantenimientoItem[]>([]);
     const [selectedReporte, setSelectedReporte] = useState<ArticuloPuestoMantenimientoItem | null>(null);
+    // Cambios de artículos hechos en otros módulos que aún no llegan al servidor: se ven encima de lo que dice la jerarquía.
+    const [cambiosPendientes, setCambiosPendientes] = useState<CambioArticuloPendiente[]>([]);
+    useEffect(() => {
+        void leerCambiosPendientes().then(setCambiosPendientes);
+    }, [reportes]);
+    const reportesVisibles = useMemo(() => {
+        if (cambiosPendientes.length === 0) return reportes;
+        return reportes.map((reporte) => {
+            const puestoId = resolvePuestoIdForReporte(reporte);
+            const delPuesto = cambiosPendientes.filter((c) => Number(c.puesto_id) === puestoId);
+            const [conCambios] = superponerCambiosPendientes([reporte], delPuesto);
+            return conCambios === reporte ? reporte : normalizeMantenimientoEquipoReporteItem(conCambios);
+        });
+    }, [reportes, cambiosPendientes, resolvePuestoIdForReporte]);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [submitResponse, setSubmitResponse] = useState<{ type: 'success' | 'error', message: string } | null>(null);
     const [activos, setActivos] = useState<ArticuloMantenimiento[]>([]);
@@ -5753,7 +5770,7 @@ export default function MantenimientoEquipoScreen() {
                                 </ThemedView>
                             ) : (
                                 <ThemedView style={styles.listContainer}>
-                                    {reportes.map(renderReporte)}
+                                    {reportesVisibles.map(renderReporte)}
                                 </ThemedView>
                             )}
                         </>

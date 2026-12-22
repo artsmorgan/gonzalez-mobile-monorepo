@@ -29,8 +29,12 @@ describe("errores al cargar el turno: cada situación tiene su mensaje", () => {
     });
 
     it("la respuesta llega bien pero falla al procesarla en el teléfono", () => {
-        assert.equal(codigo({ stage: "procesar_bloqueada", error: new Error("database or disk is full") }), "SIN-ESPACIO");
-        assert.equal(codigo({ stage: "procesar_bloqueada", error: new Error("Row too big to fit into CursorWindow") }), "SIN-ESPACIO");
+        const lleno = new Error("database or disk is full");
+        assert.equal(codigo({ stage: "procesar_bloqueada", error: lleno, espacioLibre: 50 * 1024 * 1024 }), "SIN-ESPACIO");
+        assert.equal(codigo({ stage: "procesar_bloqueada", error: lleno, espacioLibre: 5 * 1024 * 1024 * 1024 }), "ALMACEN-APP");
+        assert.equal(codigo({ stage: "procesar_bloqueada", error: lleno }), "ALMACEN-APP");
+        assert.equal(codigo({ stage: "procesar_bloqueada", error: new Error("ENOSPC: no space left on device") }), "SIN-ESPACIO");
+        assert.equal(codigo({ stage: "procesar_bloqueada", error: new Error("Row too big to fit into CursorWindow"), espacioLibre: 0 }), "ALMACEN-APP");
         assert.equal(codigo({ stage: "procesar_bloqueada", error: new RangeError("Invalid time value") }), "HORA-INVALIDA");
         assert.equal(codigo({ stage: "procesar_exito", error: new Error("Server time not found") }), "HORA-SERVICIO");
         assert.equal(codigo({ stage: "procesar_exito", error: new Error("HTTP error! status: 404 getLunchTimeConfig") }), "TURNO-PARCIAL");
@@ -104,7 +108,7 @@ describe("errores al cargar el turno: el servidor y la pantalla", () => {
         assert.match(p, /let loadStage: AttendanceLoadStage = 'preparacion';/);
         assert.match(p, /loadStage = 'respuesta_http';[\s\S]*?loadServerCode = isPermissionDeniedPayload\(errorBody\) \? 'permission_denied' : typeof errorBody\?\.code === 'string'/);
         assert.match(p, /loadStage = 'respuesta_json';\s*data = await response\.json\(\);\s*loadStage = data\?\.status \? 'procesar_exito' : 'procesar_bloqueada';/);
-        assert.match(p, /classifyAttendanceLoadError\(\{ stage: loadStage, error, httpStatus: loadHttpStatus, serverCode: loadServerCode \}\)/);
+        assert.match(p, /classifyAttendanceLoadError\(\{ stage: loadStage, error, httpStatus: loadHttpStatus, serverCode: loadServerCode, espacioLibre: espacioLibreEnTelefono\(\) \}\)/);
         assert.match(p, /setErrorMessage\(attendanceLoadErrorMessage\(info\)\);/);
         assert.match(p, /if \(!shownLoadErrorCodesRef\.current\.has\(info\.code\)\)/);
         assert.equal(p.includes("setErrorMessage('Error al cargar los datos. Por favor, intenta nuevamente.')"), false, "ya no hay un único texto genérico");

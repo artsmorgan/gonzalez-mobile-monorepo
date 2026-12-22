@@ -8,12 +8,11 @@ import { callDynamicPrisma } from "../../../utils/callDynamicPrisma";
 import { prisma } from "../../../utils/prismaClient";
 import { uploadDynamicFiles } from "../../../utils/callDynamicFilesApi";
 import { mapChecklistSupervisionPublicRow } from "./mapPublicRow";
-import { processChecklistSupervisionArticulosMantenimiento } from "./articulosMantenimiento";
+import { pncDeChecklist } from "./articulosMantenimiento";
 import { processChecklistEvaluationImages, validateChecklistEmpleadoHoras } from "./evaluationImages";
 import { notifyChecklistSupervisionEmpleado } from "./notifyEmpleado";
 import {
   sanitizeArticulosPuestoForPersistence,
-  stripMantenimientoFilesFromArticulosPuesto,
 } from "../../../utils/sanitizeArticulosPuestoForPersistence";
 import { hydratePreexistentRelations, splitIncludeByTableGroup } from "../../../utils/hydratePreexistentIncludes";
 import { reportError } from "../../../utils/reportError";
@@ -285,32 +284,14 @@ export async function POST(req: NextRequest) {
     }
 
     if (created) {
-      await processChecklistSupervisionArticulosMantenimiento({
+      await pncDeChecklist({
         req,
         articulos_puesto,
-        accionAt,
-        corpo_id: parseInt(String(corpo_id)),
         puesto_id: parseInt(String(puesto_id)),
-        payload,
-        notifySenderIds: [created.created_by],
+        empleadoId: parseInt(String((payload as any)?.id ?? 0)) || 0,
         fechaNotificacion: createdAt,
-        isUpdate: false,
-        registro: { id: Number(created.id) },
+        registroId: Number(created.id),
       });
-
-      const articulosStored = stripMantenimientoFilesFromArticulosPuesto(
-        sanitizeArticulosPuestoForPersistence(articulos_puesto),
-      );
-      await callDynamicPrisma({
-        req,
-        data: {
-          action: "UPDATE",
-          table: "c_checklist_supervision",
-          where: { id: created.id },
-          data: { articulos_puesto: articulosStored },
-        },
-      });
-      (created as any).articulos_puesto = articulosStored;
     }
 
     const createdBy = parseInt(String((payload as any)?.id ?? 0)) || 0;

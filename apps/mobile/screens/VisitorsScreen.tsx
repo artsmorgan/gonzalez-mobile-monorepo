@@ -26,7 +26,9 @@ import {
 } from '@/hooks/visitorsCacheHelpers';
 import CambiosAppsModulesModal, { type CambiosAppsModulesRow } from '@/components/CambiosAppsModulesModal';
 import { loadMainStructureTreeMerged } from '@/hooks/bitacoraMainStructureCache';
-import { persistSignatureRef, resolveStoredSignatureDisplayUri, localizeSignatureFieldInList, deleteSignatureLocalRef } from '@/hooks/fileStorage';
+import { persistSignatureRef, resolveStoredSignatureDisplayUri, localizeSignatureFieldInList, deleteSignatureLocalRef, getLocalFileDisplayUri } from '@/hooks/fileStorage';
+import { esRefFoto, sacarFotosDeCacheVisitantes, sacarFotosDeVisitantes } from '@/hooks/almacenamientoLogica';
+import { fotoParaEnviar, guardarFotoCola, useTamanoFoto } from '@/hooks/fotosCola';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import SignatureScreen from 'react-native-signature-canvas';
 import HierarchyPickerFields, { type HierarchyPickerValues } from '@/components/HierarchyPickerFields';
@@ -375,6 +377,7 @@ export default function VisitorsScreen() {
     const raw = v.foto_cedula;
     if (!raw || typeof raw !== 'string' || raw.trim() === '') return null;
     const t = raw.trim();
+    if (esRefFoto(t)) return getLocalFileDisplayUri(t) || null;
     if (t.startsWith('data:') || t.startsWith('file:')) return t;
     if (/^https?:\/\//i.test(t)) return appendTokenToUrl(t);
     return getVisitorCedulaImageUrl(v.id, t);
@@ -475,6 +478,7 @@ export default function VisitorsScreen() {
   const [isCameraVisible, setIsCameraVisible] = useState(false);
   const [permission, requestPermission] = useCameraPermissions();
   const cameraRef = useRef<CameraView | null>(null);
+  const tamanoFoto = useTamanoFoto(cameraRef);
   const [isEditingCamera, setIsEditingCamera] = useState(false);
   const [showVisitorDatePicker, setShowVisitorDatePicker] = useState(false);
   const [showVisitorTimePicker, setShowVisitorTimePicker] = useState(false);
@@ -1441,7 +1445,8 @@ export default function VisitorsScreen() {
       });
 
       // Procesar foto_cedula
-      let fotoCedula = visitor.foto_cedula;
+      // Una foto pendiente de envío está en un archivo: se lee para mostrarla en el formulario.
+      let fotoCedula = await fotoParaEnviar(visitor.foto_cedula, true);
       let shouldFetchImage = fotoCedula && !fotoCedula.startsWith('data:image');
 
       if (shouldFetchImage) {
@@ -1742,7 +1747,7 @@ export default function VisitorsScreen() {
                   type: 'create',
                 });
 
-                await AsyncStorage.setItem('visitors_actions', JSON.stringify(actions));
+                await AsyncStorage.setItem('visitors_actions', JSON.stringify(sacarFotosDeVisitantes(actions, guardarFotoCola)));
 
                 // Guardar en visitors_cache
                 const cacheStr = await AsyncStorage.getItem('visitors_cache');
@@ -1797,7 +1802,7 @@ export default function VisitorsScreen() {
                 };
 
                 cache.push(newVisitorCache);
-                await AsyncStorage.setItem('visitors_cache', JSON.stringify(cache));
+                await AsyncStorage.setItem('visitors_cache', JSON.stringify(sacarFotosDeCacheVisitantes(cache, guardarFotoCola)));
 
                 Alert.alert('Modo Offline', 'Persona registrada localmente. Se sincronizará cuando haya conexión.');
                 cancelCreating();
@@ -2107,7 +2112,7 @@ export default function VisitorsScreen() {
                     });
                   }
 
-                  await AsyncStorage.setItem('visitors_actions', JSON.stringify(actions));
+                  await AsyncStorage.setItem('visitors_actions', JSON.stringify(sacarFotosDeVisitantes(actions, guardarFotoCola)));
                   } else {
                   const vid = Number(editingVisitor.id);
                   actions = stripQueuedVisitorUpdatesForVisitorId(actions, vid);
@@ -2117,7 +2122,7 @@ export default function VisitorsScreen() {
                       type: 'update',
                   });
 
-                  await AsyncStorage.setItem('visitors_actions', JSON.stringify(actions));
+                  await AsyncStorage.setItem('visitors_actions', JSON.stringify(sacarFotosDeVisitantes(actions, guardarFotoCola)));
                 }
 
                 // Actualizar visitors_cache (reutiliza el índice ya resuelto arriba)
@@ -2168,7 +2173,7 @@ export default function VisitorsScreen() {
                         }
                       : {}),
                   };
-                  await AsyncStorage.setItem('visitors_cache', JSON.stringify(cache));
+                  await AsyncStorage.setItem('visitors_cache', JSON.stringify(sacarFotosDeCacheVisitantes(cache, guardarFotoCola)));
                 }
 
                 Alert.alert('Modo Offline', 'Persona actualizada localmente. Se sincronizará cuando haya conexión.');
@@ -2249,7 +2254,7 @@ export default function VisitorsScreen() {
                   await AsyncStorage.setItem('visitors_actions', JSON.stringify(filteredActions));
                 } else {
                     actions = appendOfflineVisitorDelete(actions, visitor.id);
-                  await AsyncStorage.setItem('visitors_actions', JSON.stringify(actions));
+                  await AsyncStorage.setItem('visitors_actions', JSON.stringify(sacarFotosDeVisitantes(actions, guardarFotoCola)));
                 }
 
                 const cacheStr = await AsyncStorage.getItem('visitors_cache');
@@ -2261,7 +2266,7 @@ export default function VisitorsScreen() {
                 if (visitor.firma_visitante) {
                   await deleteSignatureLocalRef(visitor.firma_visitante);
                 }
-                await AsyncStorage.setItem('visitors_cache', JSON.stringify(filteredCache));
+                await AsyncStorage.setItem('visitors_cache', JSON.stringify(sacarFotosDeCacheVisitantes(filteredCache, guardarFotoCola)));
 
                 Alert.alert('Modo Offline', 'Persona eliminada localmente. Se sincronizará cuando haya conexión.');
                 fetchVisitors();
@@ -3787,6 +3792,7 @@ export default function VisitorsScreen() {
         <View style={styles.cameraContainer}>
           <CameraView
             ref={cameraRef}
+            {...tamanoFoto}
             style={styles.camera}
             facing="back"
           />

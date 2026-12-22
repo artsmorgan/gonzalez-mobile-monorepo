@@ -5,15 +5,7 @@ import { verifyAccessTokenByApi } from "../../../../utils/verifyAccessTokenByApi
 import { callDynamicPrisma } from "../../../../utils/callDynamicPrisma";
 import { prisma } from "../../../../utils/prismaClient";
 import { uploadDynamicFiles } from "../../../../utils/callDynamicFilesApi";
-import { createReport, updateReport, resolveMarcaModeloSerieFromArticuloEstructura } from "../../../../utils/createReporteArticuloMantenimiento";
-import { sendNotificationByRole } from "../../../../utils/sendNotification";
-import { uploadArticuloMantenimientoFiles } from "../../../../utils/uploadArticuloMantenimientoFiles";
-import {
-    articuloIncomingTimestamp,
-    cantidadNecesariaFromArticulo,
-} from "../../checklist-supervision/articulosMantenimiento";
 import { aPared } from "../../../../utils/zonaHoraria";
-import { claveArticulo, conCandadoArticulos, decidirCambioArticulo, normalizarHoraAccion } from "../../../../utils/equipoPuesto/reglaEquipoPuesto";
 import { empleadoPorId } from "../../../../utils/proveedorDatos/personas";
 import { reportError } from "../../../../utils/reportError"; import { pncDeInventarioDesdeRuta } from "../../../../utils/pnc/pncAutomaticoDeps"; import { textoRegistro } from "../../../../utils/pnc/inventario";
 
@@ -33,6 +25,11 @@ function resolveArticuloTipoMantenimiento(tipo: unknown): "Plan" | "Asignado" | 
     if (s === "asignado" || s.includes("asignado")) return "Asignado";
     if (raw === "Plan" || raw === "Asignado") return raw;
     return null;
+}
+
+function cantidadNecesariaFromArticulo(articulo: any): number {
+    const n = Number(articulo?.cantidad_necesaria ?? articulo?.cantidad_requerida ?? 0);
+    return Number.isFinite(n) ? Math.max(1, Math.floor(n)) : 1;
 }
 
 function mergeArticlesStateIntoStored(stored: any[], articles_state: any[]): any[] {
@@ -267,21 +264,11 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
                                 action: "UPDATE",
                                 table: "e_actividades_puesto_plaza",
                                 where: { id: actividad_marcada.id },
-                                data: { articles: JSON.stringify(articlesForEvaluation), updated_at: now },
+                                // Los archivos de los artículos viajan a /api/articulo-mantenimiento/sincronizar: aquí no se guardan.
+                                data: { articles: JSON.stringify(articlesForEvaluation.map(({ mantenimiento_files: _archivos, ...a }: any) => a)), updated_at: now },
                                 returning: false,
                             },
                         });
-
-                        await evaluateAndNotifyArticles(
-                            req,
-                            articlesForEvaluation,
-                            actividad_marcada.plaza_id,
-                            actividad.nombre_actividad || "actividad",
-                            accionAtMs,
-                            {
-                                puestoId: actividadPuesto.puesto_id,
-                            },
-                        );
 
                         // #231: inventario en mal estado o con faltante → PNC automático (uno por registro y regla). Nunca hace fallar el marcado.
                         await pncDeInventarioDesdeRuta(req, {
@@ -319,190 +306,5 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
         console.log(errorMessage);
         await reportError(req, "api/activities/[id]", "PUT", 500, errorMessage);
         return NextResponse.json({ message: errorMessage }, { status: 500 });
-    }
-}
-
-async function evaluateAndNotifyArticles(
-    req: NextRequest,
-    articles: any[],
-    corpoId: number,
-    actividadNombre: string,
-    accionAtMs: number,
-    estructuraContext?: { puestoId?: number | null; sucursalId?: number | null },
-) {
-    // Candado por artículo: leer el último mantenimiento, decidir y escribir no puede intercalarse con otra petición del mismo artículo.
-    const claves = Array.isArray(articles) ? articles.map((a: any) => claveArticulo(a?.tipo, a?.id)) : [];
-    return conCandadoArticulos(claves, () => evaluateAndNotifyArticlesSinCandado(req, articles, corpoId, actividadNombre, accionAtMs, estructuraContext));
-}
-
-async function evaluateAndNotifyArticlesSinCandado(
-    req: NextRequest,
-    articles: any[],
-    corpoId: number,
-    actividadNombre: string,
-    accionAtMs: number,
-    estructuraContext?: { puestoId?: number | null; sucursalId?: number | null },
-) {
-    if (!Array.isArray(articles) || articles.length === 0) return;
-
-    const articulosReporte: any[] = [];
-    const articulosReporteUpdate: any[] = [];
-    let sendNotification = false;
-
-    for (const art of articles) {
-        const id = Number(art?.id || 0);
-        const tipo = resolveArticuloTipoMantenimiento(art?.tipo);
-        if (!id || !tipo) continue;
-
-        const accionAt = new Date(accionAtMs);
-        // La hora de la acción llega como instante real: se pasa a hora de pared para comparar y guardar (mismo criterio que la base).
-        const horaAccion = normalizarHoraAccion(articuloIncomingTimestamp(art, accionAt));
-        if (!horaAccion.ok && horaAccion.motivo === "adelantada") {
-            // Hora muy adelantada: la actividad se marca, pero no se toca el equipo del puesto.
-            console.warn(`[equipo-puesto] actividad: hora de acción adelantada (${horaAccion.instante?.toISOString()}); se omite el artículo ${id}.`);
-            continue;
-        }
-        const incomingTs = horaAccion.ok ? horaAccion.pared : aPared(new Date());
-        const cantidad_requerida = cantidadNecesariaFromArticulo(art);
-        const cantidad_real = Number(art?.cantidad_real || 0);
-
-        const last_mantenimiento = await callDynamicPrisma({
-            req,
-            data: {
-                action: "GET",
-                table: "c_articulo_mantenimiento",
-                operation: "findFirst",
-                where: isPlanTipoArticulo(tipo) ? { articulo_plan_id: id } : { articulo_asignado_id: id },
-                orderBy: { updated_at: "desc" },
-            },
-        });
-
-        const estado_actual = String(art?.estado || "Bueno");
-        // Más viejo que el último mantenimiento: no crea ni modifica nada de ese artículo.
-        if (decidirCambioArticulo(last_mantenimiento, estado_actual, incomingTs).accion === "descartar") {
-            continue;
-        }
-        const serverNow = incomingTs;
-        const observaciones = String(art?.observaciones || "");
-        const marca = art?.marca || "";
-        const modelo = art?.modelo || "";
-        const serie = art?.serie || "";
-        const mantenimientoFiles = Array.isArray(art?.mantenimiento_files) ? art.mantenimiento_files : [];
-
-        const pushCreate = async () => {
-            const { marca, modelo, serie } = await resolveMarcaModeloSerieFromArticuloEstructura(
-                req,
-                art,
-                estructuraContext,
-            );
-            articulosReporte.push({
-                id,
-                nombre: art?.nombre || "Artículo",
-                tipo,
-                marca,
-                modelo,
-                serie,
-                cantidad_requerida,
-                cantidad_real,
-                estado: estado_actual,
-                observaciones,
-                created_at: incomingTs,
-                updated_at: incomingTs,
-                mantenimiento_files: mantenimientoFiles,
-            });
-        };
-
-        if (!last_mantenimiento?.id) {
-            await pushCreate();
-            if (estado_actual !== "Bueno") sendNotification = true;
-            continue;
-        }
-
-        const last_estado = String(last_mantenimiento.estado || "").trim();
-
-        if (last_estado !== "Bueno" && estado_actual === "Bueno") {
-            articulosReporteUpdate.push({
-                id: last_mantenimiento.id,
-                estado: estado_actual,
-                cantidad_real: cantidad_requerida,
-                cantidad_necesaria: cantidad_requerida,
-                fecha_solucion: serverNow,
-                observaciones,
-                marca,
-                modelo,
-                serie_placa: serie,
-                updated_at: serverNow,
-                mantenimiento_files: mantenimientoFiles,
-            });
-        } else if (last_estado !== "Bueno" && estado_actual !== "Bueno") {
-            const upd: Record<string, unknown> = {
-                id: last_mantenimiento.id,
-                estado: estado_actual,
-                cantidad_real,
-                cantidad_necesaria: cantidad_requerida,
-                observaciones,
-                marca,
-                modelo,
-                serie_placa: serie,
-                updated_at: serverNow,
-                mantenimiento_files: mantenimientoFiles,
-            };
-            if (last_estado !== estado_actual) {
-                upd.fecha_solucion = null;
-            }
-            articulosReporteUpdate.push(upd);
-        } else if (last_estado === "Bueno" && estado_actual !== "Bueno") {
-            sendNotification = true;
-            await pushCreate();
-        } else {
-            articulosReporteUpdate.push({
-                id: last_mantenimiento.id,
-                estado: estado_actual,
-                cantidad_real,
-                cantidad_necesaria: cantidad_requerida,
-                observaciones,
-                marca,
-                modelo,
-                serie_placa: serie,
-                updated_at: serverNow,
-                mantenimiento_files: mantenimientoFiles,
-            });
-        }
-    }
-
-    if (articulosReporteUpdate.length > 0) {
-        await updateReport(req, articulosReporteUpdate);
-        for (const upd of articulosReporteUpdate) {
-            const files = Array.isArray(upd.mantenimiento_files) ? upd.mantenimiento_files : [];
-            if (files.length > 0 && upd.id) {
-                try {
-                    await uploadArticuloMantenimientoFiles(req, Number(upd.id), files);
-                } catch (e) {
-                    console.error("Error subiendo archivos de mantenimiento (update actividad):", e);
-                }
-            }
-        }
-    }
-    if (articulosReporte.length > 0) {
-        const created = await createReport(req, articulosReporte);
-        const reporteByArticuloId = new Map(
-            articulosReporte.map((item) => [Number(item.id), item] as const),
-        );
-        for (const item of created) {
-            const art = reporteByArticuloId.get(item.articuloId);
-            const files = Array.isArray(art?.mantenimiento_files) ? art.mantenimiento_files : [];
-            if (files.length > 0 && item.mantenimientoId) {
-                try {
-                    await uploadArticuloMantenimientoFiles(req, item.mantenimientoId, files);
-                } catch (e) {
-                    console.error("Error subiendo archivos de mantenimiento (create actividad):", e);
-                }
-            }
-        }
-    }
-
-    if (sendNotification) {
-        const description = `La actividad "${actividadNombre}" reportó artículos que pasaron de "Bueno" a otro estado.`;
-        await sendNotificationByRole(req, corpoId, [], "Revisión de equipo en actividades", description, ["ADMINISTRATIVO", "SUPERVISOR"]);
     }
 }

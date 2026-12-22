@@ -165,8 +165,9 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
         created_at: baseNow,
         updated_at: baseNow,
       };
-      if (planId) createData.e_estructura_articulo_corpo_puesto_plan = { connect: { id: planId } };
-      if (asignadoId) createData.e_estructura_articulo_corpo_puesto_entrega = { connect: { id: asignadoId } };
+      // Llaves escalares: con `connect` Prisma no admite a la vez `created_by` y la creación fallaba con 500.
+      if (planId) createData.articulo_plan_id = planId;
+      if (asignadoId) createData.articulo_asignado_id = asignadoId;
 
       await callDynamicPrisma({
         req,

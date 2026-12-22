@@ -6,9 +6,10 @@ import { callDynamicPrisma } from "../../../utils/callDynamicPrisma";
 import { prisma } from "../../../utils/prismaClient";
 import { sendNotificationByRole } from "../../../utils/sendNotification";
 import { sanitizeArticulosPuestoForPersistence } from "../../../utils/sanitizeArticulosPuestoForPersistence";
-import { processEntregaPuestosArticulosMantenimiento } from "./articulosMantenimiento"; import { pncDeInventarioDesdeRuta } from "../../../utils/pnc/pncAutomaticoDeps"; import { textoRegistro } from "../../../utils/pnc/inventario";
+import { pncDeInventarioDesdeRuta } from "../../../utils/pnc/pncAutomaticoDeps"; import { textoRegistro } from "../../../utils/pnc/inventario";
 import { uploadDynamicFiles } from "../../../utils/callDynamicFilesApi";
 import { reportError } from "../../../utils/reportError";
+import { entregaYaEnviada } from "../../../utils/entregaPuestoExistente";
 import { v4 as uuidv4 } from "uuid";
 import axios from "axios";
 import dotenv from "dotenv";
@@ -805,6 +806,11 @@ export async function POST(req: NextRequest) {
             });
             const entregaPuestosArray = Array.isArray(entregaPuestos) ? entregaPuestos : [];
             if (entregaPuestosArray.length > 0) {
+                // Reenvío de un envío que sí llegó (la app no alcanzó a recibir la respuesta): es éxito, para que borre la acción pendiente.
+                const enviada = entregaYaEnviada(entregaPuestosArray as { created_by?: unknown }[], empleadoId);
+                if (enviada) {
+                    return NextResponse.json({ status: true, message: "Registro de entrega de puesto creado correctamente", data: enviada }, { status: 200 });
+                }
                 await reportError(req, "api/entrega-puestos", "POST", 409, "Ya has registrado la entrega de puesto para este turno");
                 return NextResponse.json({ status: false, message: "Ya has registrado la entrega de puesto para este turno" }, { status: 409 });
             }
@@ -985,15 +991,10 @@ export async function POST(req: NextRequest) {
                         imageError instanceof Error ? imageError.message : "Error al subir imágenes";
                     console.error("Error uploading entrega-puestos images:", imageMsg);
                     await reportError(req, "api/entrega-puestos", "POST", 500, `El registro se creó (id ${registroId}) pero falló la carga de imágenes: ${imageMsg}`);
-                    return NextResponse.json(
-                        {
-                            status: false,
-                            message: `El registro se creó (id ${registroId}) pero falló la carga de imágenes: ${imageMsg}`,
-                        },
-                        { status: 500 },
-                    );
                 }
             }
+
+            try {
 
             const marcaIdForActivities = marcaRecibeId ?? parseOptionalId(marca_id);
             if (marcaIdForActivities) {
@@ -1086,28 +1087,8 @@ export async function POST(req: NextRequest) {
                 employee = `${empleado.nombre || ""} ${empleado.primer_apellido || ""} ${empleado.segundo_apellido || ""}`;
             }
 
-            const mantResult = await processEntregaPuestosArticulosMantenimiento(
-                req,
-                articulos_puesto,
-                new Date(now),
-                {
-                    puesto_id: parseInt(String(puesto_id)),
-                    corpo_id: parseInt(String(corpo_id)),
-                },
-            );
-            const { send_notification, articulos_desc } = mantResult;
-
+            // El equipo del puesto NO se cambia aquí: la app lo envía a /api/articulo-mantenimiento/sincronizar.
             if (nuevoRegistro?.id) {
-                await callDynamicPrisma({
-                    req,
-                    data: {
-                        action: "UPDATE",
-                        table: "e_registro_entrega_puesto",
-                        where: { id: nuevoRegistro.id },
-                        data: { articulos_puesto: mantResult.articulos_puesto_stored },
-                    },
-                });
-
                 // #231: inventario en mal estado o con faltante → PNC automático (uno por registro y regla). Nunca hace fallar la entrega.
                 await pncDeInventarioDesdeRuta(req, {
                     registro: { tabla: "e_registro_entrega_puesto", id: Number(nuevoRegistro.id), texto: textoRegistro("Entrega de puesto", Number(nuevoRegistro.id), new Date(now)) },
@@ -1117,18 +1098,10 @@ export async function POST(req: NextRequest) {
                     articulos: articulos_puesto,
                 });
             }
-
-            if (send_notification) {
-                const fechaEntradaRecibeFormatted = fecha_entrada_recibe.includes("T")
-                    ? fecha_entrada_recibe.split("T")[0]
-                    : fecha_entrada_recibe;
-                const horaEntradaRecibeFormatted = hora_entrada_recibe.includes("T")
-                    ? hora_entrada_recibe.split("T")[1].split(".")[0]
-                    : hora_entrada_recibe;
-                const description = isSelfDelivery
-                    ? `El usuario ${employee} ha registrado una recepción de puesto${location} el día ${fechaEntradaRecibeFormatted} a las ${horaEntradaRecibeFormatted}${articulos_desc}`
-                    : `El usuario ${employee} ha registrado una entrega de puesto${location} (Ocupado anteriormente por ${oficial_entrega}) el día ${fechaEntradaRecibeFormatted} a las ${horaEntradaRecibeFormatted}${articulos_desc}`;
-                await sendNotificationByRole(req, nuevoRegistro.corpo_id, [], "Registro de entrega de puesto creado", description, ["ADMINISTRATIVO", "SUPERVISOR"]);
+            } catch (postError: unknown) {
+                const msg = postError instanceof Error ? postError.message : "Error desconocido";
+                console.error("Entrega de puesto creada; falló un paso posterior:", msg);
+                await reportError(req, "api/entrega-puestos", "POST", 500, `El registro se creó (id ${(nuevoRegistro as { id?: number })?.id}) pero falló un paso posterior: ${msg}`);
             }
         }
 

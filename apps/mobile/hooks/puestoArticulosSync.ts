@@ -9,6 +9,13 @@ import authedFetch from '@/hooks/authedFetch';
 import { syncPuestoArticulosFragmentFromReportesList } from '@/hooks/mantenimientoEquipoMainStructureSync';
 import type { ArticuloMantenimientoPendingFile } from '@/utils/articuloMantenimientoFiles';
 import {
+  claveDeArticulo,
+  claveDeCambio,
+  ordenarCambios,
+  type CambioArticuloPendiente,
+} from '@/hooks/cambiosArticulosCore';
+import { leerCambiosPendientes } from '@/hooks/cambiosArticulosCola';
+import {
   pendingFileToArchivoAdjuntoRef,
   sanitizeArchivosAdjuntosForCache,
   sanitizeArticuloNodeForCache,
@@ -29,17 +36,10 @@ export type PuestoArticuloFormInput = {
   mantenimiento_files?: ArticuloMantenimientoPendingFile[];
 };
 
-type EnqueueUpdatePayload = {
-  id: number;
-  requestData: Record<string, unknown>;
-  meta: { puestoId: number; source: 'plan' | 'asignado'; estructuraId: number | null };
-};
-
 type PatchOpts = {
   origin: 'activities' | 'checklist_supervision' | 'entrega_puestos' | string;
   horaAccionMs: number;
   puestoId?: number;
-  enqueueUpdate?: (payload: EnqueueUpdatePayload) => void;
 };
 
 function normalizeCantidadNecesaria(value: unknown): number {
@@ -219,7 +219,7 @@ export function patchPuestoArticulosWithForms(
   formsById: Map<number, PuestoArticuloFormInput>,
   opts: PatchOpts
 ): any[] {
-  const { origin, horaAccionMs, puestoId, enqueueUpdate } = opts;
+  const { origin, horaAccionMs } = opts;
   const horaIso = new Date(horaAccionMs).toISOString();
 
   return articulosArray.map((art: any) => {
@@ -341,27 +341,6 @@ export function patchPuestoArticulosWithForms(
 
     const createsNew = !hasServerLast || (lastEst === 'Bueno' && newEst !== 'Bueno');
 
-    if (enqueueUpdate && hasServerLast && !createsNew && puestoId) {
-      const rd: Record<string, unknown> = {
-        estado: newEst,
-        cantidad_necesaria: nextUltimo.cantidad_necesaria,
-        cantidad_real: nextUltimo.cantidad_real,
-        observaciones: nextUltimo.observaciones ?? '',
-        hora_accion: horaAccionMs,
-      };
-      if (lastEst !== 'Bueno' && newEst === 'Bueno') rd.fecha_solucion = horaIso;
-      else if (lastEst !== 'Bueno' && newEst !== 'Bueno' && lastEst !== newEst) rd.fecha_solucion = null;
-      enqueueUpdate({
-        id: Number(existingUltimo!.id),
-        requestData: rd,
-        meta: {
-          puestoId,
-          source: (isPlan ? 'plan' : 'asignado') as 'plan' | 'asignado',
-          estructuraId: articuloEstructuraId,
-        },
-      });
-    }
-
     const ultimoFinal = mergePendingArchivosIntoUltimo(
       nextUltimo,
       existingUltimo,
@@ -381,16 +360,13 @@ export function patchPuestoArticulosWithForms(
   });
 }
 
-export async function rewritePuestoArticulosInMainStructure(params: {
-  puestoId: number;
-  formsById: Map<number, PuestoArticuloFormInput>;
-  horaAccionMs: number;
-  origin: PatchOpts['origin'];
-  enqueueUpdate?: PatchOpts['enqueueUpdate'];
-}): Promise<boolean> {
-  const { puestoId, formsById, horaAccionMs, origin, enqueueUpdate } = params;
+/** Cambia los artículos de un puesto en la jerarquía guardada (fragmento del puesto o árbol principal). */
+export async function modificarArticulosDelPuesto(
+  puestoId: number,
+  cambiar: (articulos: any[]) => any[],
+): Promise<boolean> {
   const pid = Number(puestoId);
-  if (!Number.isFinite(pid) || pid <= 0 || formsById.size === 0) return false;
+  if (!Number.isFinite(pid) || pid <= 0) return false;
 
   const fr = await loadMainStructureFragmentsObject();
   const fragKey = `puesto_${pid}_articulos`;
@@ -407,14 +383,7 @@ export async function rewritePuestoArticulosInMainStructure(params: {
       }
     }
     if (baseArticulos != null && baseArticulos.length > 0) {
-      const patched = sanitizeArticulosArrayForCache(
-        patchPuestoArticulosWithForms(baseArticulos, formsById, {
-          origin,
-          horaAccionMs,
-          puestoId: pid,
-          enqueueUpdate,
-        }),
-      );
+      const patched = sanitizeArticulosArrayForCache(cambiar(baseArticulos));
       await writeMainStructureFragmentPatch(fragKey, patched);
       if (fr[legacyFragKey] != null) {
         await writeMainStructureFragmentPatch(legacyFragKey, patched);
@@ -448,17 +417,7 @@ export async function rewritePuestoArticulosInMainStructure(params: {
                       ...sucursal,
                       puestos: sucursal.puestos.map((puesto: any) => {
                         if (!puesto || Number(puesto.id) !== pid || !Array.isArray(puesto.articulos)) return puesto;
-                        return {
-                          ...puesto,
-                          articulos: sanitizeArticulosArrayForCache(
-                            patchPuestoArticulosWithForms(puesto.articulos, formsById, {
-                              origin,
-                              horaAccionMs,
-                              puestoId: pid,
-                              enqueueUpdate,
-                            }),
-                          ),
-                        };
+                        return { ...puesto, articulos: sanitizeArticulosArrayForCache(cambiar(puesto.articulos)) };
                       }),
                     };
                   }),
@@ -475,19 +434,43 @@ export async function rewritePuestoArticulosInMainStructure(params: {
   return true;
 }
 
+/**
+ * Lo que la jerarquía dice de los artículos, más los cambios guardados en el teléfono que aún no llegan al servidor
+ * (del más viejo al más nuevo; uno anterior al último registro no cuenta). No escribe nada.
+ */
+export function superponerCambiosPendientes(articulos: any[], cambios: CambioArticuloPendiente[]): any[] {
+  return ordenarCambios(cambios).reduce((lista, cambio) => {
+    const horaAccionMs = new Date(cambio.hora_accion).getTime();
+    return lista.map((art: any) => {
+      if (claveDeArticulo(art) !== claveDeCambio(cambio)) return art;
+      const id = Number(art.id ?? art.estructura_id);
+      const [conCambio] = patchPuestoArticulosWithForms(
+        [{ ...art, id }],
+        new Map([[id, { ...cambio, id, created_at: cambio.hora_accion } as PuestoArticuloFormInput]]),
+        { origin: cambio.origen, horaAccionMs },
+      );
+      if (art.id != null) return conCambio;
+      const { id: _id, ...sinId } = conCambio;
+      return sinId;
+    });
+  }, articulos);
+}
+
 export async function loadPuestoArticulosForTable(puestoId: number): Promise<any[]> {
   const pid = Number(puestoId);
   if (!Number.isFinite(pid) || pid <= 0) return [];
+  let base: any[] | null = null;
   const fr = await loadMainStructureFragmentsObject();
   if (fr && Object.keys(fr).length > 0) {
     const bySingular = fr[`puesto_${pid}_articulos`];
     const byPlural = fr[`puestos_${pid}_articulos`];
     const pick = Array.isArray(bySingular) && bySingular.length > 0 ? bySingular : byPlural;
-    if (Array.isArray(pick)) return sanitizeArticulosArrayForCache(pick);
+    if (Array.isArray(pick)) base = pick;
   }
-  const merged = await loadMainStructureTreeMerged();
-  const fromTree = extractArticulosForPuestoFromTree(merged, pid);
-  return Array.isArray(fromTree) ? sanitizeArticulosArrayForCache(fromTree) : [];
+  if (base == null) base = extractArticulosForPuestoFromTree(await loadMainStructureTreeMerged(), pid);
+  if (!Array.isArray(base)) return [];
+  const pendientes = (await leerCambiosPendientes()).filter((c) => Number(c.puesto_id) === pid);
+  return sanitizeArticulosArrayForCache(superponerCambiosPendientes(base, pendientes));
 }
 
 /** Refresca el fragmento `puesto_{id}_articulos` desde el API tras guardar online o sync. */

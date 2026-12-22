@@ -5,11 +5,10 @@ import { callDynamicPrisma } from "../../../../utils/callDynamicPrisma";
 
 import { uploadDynamicFiles } from "../../../../utils/callDynamicFilesApi";
 import { mapChecklistSupervisionPublicRow } from "../mapPublicRow";
-import { processChecklistSupervisionArticulosMantenimiento } from "../articulosMantenimiento";
+import { pncDeChecklist } from "../articulosMantenimiento";
 import { processChecklistEvaluationImages, validateChecklistEmpleadoHoras } from "../evaluationImages";
 import {
   sanitizeArticulosPuestoForPersistence,
-  stripMantenimientoFilesFromArticulosPuesto,
 } from "../../../../utils/sanitizeArticulosPuestoForPersistence";
 import { hydratePreexistentRelations, splitIncludeByTableGroup } from "../../../../utils/hydratePreexistentIncludes";
 import { reportError } from "../../../../utils/reportError"; import { horaDePared } from "../../../../utils/horaAccion";
@@ -237,52 +236,17 @@ export async function PUT(req: NextRequest, context: { params: Promise<{ id: str
     });
 
     if (articulos_puesto !== undefined) {
-      const corpoIdNum =
-        corpo_id !== undefined ? parseInt(String(corpo_id), 10) : Number((existing as any).corpo_id);
       const puestoIdNum =
         puesto_id !== undefined ? parseInt(String(puesto_id), 10) : Number((existing as any).puesto_id);
-      if (
-        Number.isFinite(corpoIdNum) &&
-        Number.isFinite(puestoIdNum) &&
-        corpoIdNum > 0 &&
-        puestoIdNum > 0
-      ) {
-        const accionAt =
-          hora_accion != null && String(hora_accion).trim()
-            ? new Date(hora_accion)
-            : created_at != null && String(created_at).trim()
-              ? new Date(created_at)
-              : new Date();
-        const existingCreatedBy = Number((existing as any).created_by);
-        const curUser = parseInt(String((payload as any)?.id ?? 0), 10) || 0;
-        const notifySenderIds =
-          existingCreatedBy > 0 ? [existingCreatedBy] : curUser > 0 ? [curUser] : [];
-        await processChecklistSupervisionArticulosMantenimiento({
-          req,
-          articulos_puesto,
-          accionAt,
-          corpo_id: corpoIdNum,
-          puesto_id: puestoIdNum,
-          payload,
-          notifySenderIds,
-          fechaNotificacion: horaDePared(accionAt),
-          isUpdate: true,
-          registro: { id },
-        });
-
-        const articulosStored = stripMantenimientoFilesFromArticulosPuesto(
-          sanitizeArticulosPuestoForPersistence(articulos_puesto),
-        );
-        await callDynamicPrisma({
-          req,
-          data: {
-            action: "UPDATE",
-            table: "c_checklist_supervision",
-            where: { id },
-            data: { ...auditUpdateFields(payload, ["updated_at", "updated_by"]), articulos_puesto: articulosStored },
-          },
-        });
-      }
+      const accionAt = new Date(String(hora_accion || created_at || new Date().toISOString()));
+      await pncDeChecklist({
+        req,
+        articulos_puesto,
+        puesto_id: puestoIdNum,
+        empleadoId: parseInt(String((payload as any)?.id ?? 0), 10) || 0,
+        fechaNotificacion: horaDePared(accionAt),
+        registroId: id,
+      });
     }
 
     // Registrar cambios si hay alguno

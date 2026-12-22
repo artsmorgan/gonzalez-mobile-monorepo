@@ -3,7 +3,7 @@ import authedFetch, { getLastAuthedFailure } from './authedFetch';
 import { failureUserMessage } from './apiFailure';
 import { readStoredPlanillasToken } from './planillasTokenStorage';
 import { hydrateChecklistEvaluationImagesForApi } from './checklistSupervisionEvaluationFiles';
-import { hydrateArticulosPuestoFilesForApi } from '@/utils/articuloMantenimientoFiles';
+import { quitarArchivosDeArticulos } from '@/utils/articuloMantenimientoFiles';
 import { documentosParaEnvio } from './planillasDocumentos';
 import { archivosLocalesDe } from './planillasDocumentosLogic';
 import { deleteFile } from './fileStorage';
@@ -15,7 +15,7 @@ async function requestDataWithHydratedEvaluacion(requestData: any): Promise<any>
   rd.evaluacion = await hydrateChecklistEvaluationImagesForApi(evStr);
   const apRaw = rd?.articulos_puesto;
   const apStr = typeof apRaw === 'string' ? apRaw : JSON.stringify(apRaw ?? '[]');
-  rd.articulos_puesto = await hydrateArticulosPuestoFilesForApi(apStr);
+  rd.articulos_puesto = quitarArchivosDeArticulos(apStr);
   return rd;
 }
 

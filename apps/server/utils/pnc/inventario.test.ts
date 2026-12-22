@@ -151,16 +151,21 @@ describe("#231 · las tres rutas que revisan inventario", () => {
 
     it("el checklist de supervisión lo evalúa al registrarse y al actualizarse (función compartida) y las dos rutas le pasan el registro", () => {
         const f = leer("app/api/checklist-supervision/articulosMantenimiento.ts");
-        assert.match(f, /registro\?: \{ id: number \};/);
-        assert.match(f, /if \(registro\?\.id && puesto_id\) \{\s*await pncDeInventarioDesdeRuta\(req, \{\s*registro: \{ tabla: "c_checklist_supervision", id: Number\(registro\.id\)/);
-        assert.match(leer("app/api/checklist-supervision/route.ts"), /isUpdate: false,\s*registro: \{ id: Number\(created\.id\) \},/);
-        assert.match(leer("app/api/checklist-supervision/[id]/route.ts"), /isUpdate: true,\s*registro: \{ id \},/);
+        assert.match(f, /await pncDeInventarioDesdeRuta\(req, \{\s*registro: \{ tabla: "c_checklist_supervision", id: registroId/);
+        assert.match(leer("app/api/checklist-supervision/route.ts"), /await pncDeChecklist\(\{[\s\S]*?registroId: Number\(created\.id\),/);
+        assert.match(leer("app/api/checklist-supervision/[id]/route.ts"), /await pncDeChecklist\(\{[\s\S]*?registroId: id,/);
     });
 
-    it("el aviso de mantenimiento de siempre no cambia: las rutas siguen creando el mantenimiento antes de evaluar el PNC", () => {
-        const s = leer("app/api/activities/[id]/route.ts");
-        assert.ok(s.indexOf("await evaluateAndNotifyArticles(") < s.indexOf("await pncDeInventarioDesdeRuta(req"));
-        const f = leer("app/api/checklist-supervision/articulosMantenimiento.ts");
-        assert.ok(f.indexOf("await createReport(req, articulos_reporte)") < f.indexOf("await pncDeInventarioDesdeRuta(req"));
+    it("los módulos no cambian el equipo del puesto: solo lo hace /api/articulo-mantenimiento/sincronizar", () => {
+        for (const ruta of [
+            "app/api/activities/[id]/route.ts",
+            "app/api/activities/equipo/[id]/route.ts",
+            "app/api/checklist-supervision/route.ts",
+            "app/api/checklist-supervision/[id]/route.ts",
+            "app/api/checklist-supervision/articulosMantenimiento.ts",
+            "app/api/entrega-puestos/route.ts",
+        ]) {
+            assert.doesNotMatch(leer(ruta), /createReport\(|updateReport\(|action: "(POST|UPDATE)",\s*table: "c_articulo_mantenimiento"/, ruta);
+        }
     });
 });
