@@ -1,0 +1,74 @@
+{
+  "modo": "validar",
+  "filas": [
+    {
+      "codigo_puesto": "0-CG-SEG",
+      "nombre_actividad": "PRUEBA 213 - Ronda diaria",
+      "descripcion_actividad": "Ronda diaria de prueba (frecuencia diaria, turno diurno)",
+      "fecha_inicio": "10-12-2026",
+      "frecuencia": "diaria",
+      "tipos_turno": "D",
+      "horarios": "08:00,14:00"
+    },
+    {
+      "codigo_puesto": "0-CG-SEG",
+      "nombre_actividad": "PRUEBA 213 - Revisión semanal",
+      "descripcion_actividad": "Revisión semanal de prueba (turno mixto y nocturno)",
+      "fecha_inicio": "10-12-2026",
+      "frecuencia": "semanal",
+      "tipos_turno": "M,N",
+      "fecha_fin": "31-12-2026"
+    },
+    {
+      "codigo_puesto": "0-CG-SEG",
+      "nombre_actividad": "PRUEBA 213 - Lunes a viernes",
+      "descripcion_actividad": "Actividad de lunes a viernes (tipos escritos con palabras)",
+      "fecha_inicio": "2026-12-11",
+      "frecuencia": "laborables",
+      "tipos_turno": "Diurno, Mixto"
+    },
+    {
+      "codigo_puesto": "0-CG-SEG",
+      "nombre_actividad": "PRUEBA 213 - Informe mensual",
+      "descripcion_actividad": "Informe mensual de prueba (los tres turnos)",
+      "fecha_inicio": "15/12/2026",
+      "frecuencia": "mensual",
+      "tipos_turno": "D,M,N"
+    },
+    {
+      "codigo_puesto": "0-CG-SEG",
+      "nombre_actividad": "PRUEBA 213 - Inventario anual",
+      "descripcion_actividad": "Inventario anual de prueba",
+      "fecha_inicio": "10-12-2026",
+      "frecuencia": "anual",
+      "tipos_turno": "D",
+      "fecha_fin": "10-12-2027"
+    },
+    {
+      "codigo_puesto": "0-CG-SEG",
+      "nombre_actividad": "PRUEBA 213 - Cuando aplica",
+      "descripcion_actividad": "Actividad «Cuando aplica» de prueba (no cuenta en el porcentaje)",
+      "fecha_inicio": "10-12-2026",
+      "frecuencia": "cuando aplica",
+      "tipos_turno": "D,M,N"
+    },
+    {
+      "codigo_puesto": "0-CG-SEG",
+      "nombre_actividad": "PRUEBA 213 - Revisión de equipo",
+      "descripcion_actividad": "Revisión de equipo de prueba",
+      "fecha_inicio": "10-12-2026",
+      "frecuencia": "diaria",
+      "tipos_turno": "N",
+      "es_revision_equipo": "sí"
+    },
+    {
+      "codigo_puesto": "0-CG-SEG",
+      "nombre_actividad": "PRUEBA 213 - Ronda diaria",
+      "descripcion_actividad": "Ronda diaria de prueba (frecuencia diaria, turno diurno)",
+      "fecha_inicio": "10-12-2026",
+      "frecuencia": "diaria",
+      "tipos_turno": "D",
+      "horarios": "08:00,14:00"
+    }
+  ]
+}
