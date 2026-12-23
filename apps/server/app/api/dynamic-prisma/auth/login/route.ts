@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { prisma } from "../../../../../utils/prismaClient";
+import { limpiarSesionesAntiguas } from "../../../../../utils/limpiarSesionesAntiguas";
 
 type DynamicAuthLoginBody = {
     empleadoId?: number;
@@ -58,6 +59,8 @@ export async function POST(request: NextRequest) {
                 revoked: false,
             },
         });
+
+        void limpiarSesionesAntiguas(prisma);
 
         await prisma.c_login_marca_almuerzo.create({
             data: {

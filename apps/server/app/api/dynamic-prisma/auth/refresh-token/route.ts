@@ -1,6 +1,7 @@
 /* Rotación de sesión: refresh_token y c_login_marca_almuerzo (invocado desde /api/auth/refresh-token). */
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "../../../../../utils/prismaClient";
+import { limpiarSesionesAntiguas } from "../../../../../utils/limpiarSesionesAntiguas";
 import { rotarRefreshToken } from "../../../../../utils/rotarRefreshToken";
 
 type DynamicRefreshTokenBody = {
@@ -48,6 +49,7 @@ export async function POST(request: NextRequest) {
             loginMarca: body.loginMarca ?? {},
         });
         if (result.status !== 200) return NextResponse.json(result.body, { status: result.status });
+        void limpiarSesionesAntiguas(prisma);
 
         return NextResponse.json(result.body, { status: 200 });
     } catch (error) {
