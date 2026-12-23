@@ -138,3 +138,11 @@ export function esTemporalBorrable(
   const t = Number(archivo.modificadoMs);
   return Number.isFinite(t) && t > 0 && ahoraMs - t >= EDAD_MINIMA_TEMPORAL_MS;
 }
+
+/**
+ * Descargas que pueden quedar olvidadas fuera de las carpetas temporales: documentos abiertos solo para verlos, reportes a medio guardar
+ * (en la raíz del caché) y el instalador de una actualización (en documentos). Ninguna forma parte de un pendiente.
+ */
+export function esDescargaOlvidada(nombre: string): boolean {
+  return /^(planillas_doc_|checklist_doc_|reportes?_)/.test(nombre) || /\.apk$/i.test(nombre);
+}

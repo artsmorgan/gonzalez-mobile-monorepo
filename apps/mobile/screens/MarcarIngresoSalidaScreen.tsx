@@ -1218,9 +1218,12 @@ export default function MarcarIngresoSalidaScreen() {
         marca_send.current_time = Number.isFinite(serverTimeMs) ? serverTimeMs : horaAccionValue || Date.now();
 
         const cache = await AsyncStorage.getItem('current_marca');
+        // ¿El teléfono ya conocía el ingreso de este turno? Si se registró fuera de la app, es ahora cuando se renueva y se limpia.
+        let ingresoConocido = false;
         if (cache) {
           try {
             const marca_cache = JSON.parse(cache);
+            ingresoConocido = marca_cache.id === marca_send.id && marca_cache.hora_entrada_digitada != null;
             if (marca_cache.id !== marca_send.id) {
               await AsyncStorage.removeItem('current_marca');
             }
@@ -1229,12 +1232,7 @@ export default function MarcarIngresoSalidaScreen() {
           }
         }
 
-        const current_marca_before = await AsyncStorage.getItem('current_marca');
-        if (
-          marca_send.hora_entrada_digitada != null &&
-          marca_send.hora_salida_digitada == null &&
-          (!current_marca_before || current_marca_before.trim() === '')
-        ) {
+        if (marca_send.hora_entrada_digitada != null && marca_send.hora_salida_digitada == null && !ingresoConocido) {
           shouldUpdateData = true;
         }
         await persistCurrentMarcaWithFlags(marca_send, {
@@ -1749,6 +1747,7 @@ export default function MarcarIngresoSalidaScreen() {
     try {
       await resetLunchTimeCompleted();
       await cleanAsyncStorage();
+      await borrarTemporales();
 
       try {
         const { collectPendingSyncLocalFileNames } = await import('@/hooks/collectPendingSyncLocalFileNames');

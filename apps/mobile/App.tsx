@@ -95,6 +95,7 @@ import { APP_UPDATE_REQUIRED_EVENT, type AppUpdateRequiredPayload } from './hook
 import { PERMISSION_DENIED_EVENT, PERMISSION_DENIED_MESSAGE } from './hooks/permissionDeniedNotice';
 import { shouldCheckVersion } from './hooks/versionCheckThrottle';
 import { purgePermissionRejectedActions, runQueueRetention } from './hooks/installQueueOwnership';
+import { borrarTemporales } from './hooks/liberarEspacio';
 import { QUEUE_PERMISSION_REJECTED_EVENT, queueRejectedMessage, type QueuePermissionRejectedPayload } from './hooks/permissionRejectedQueue';
 import {
   patchSucursalPuestosUbicacionInFragments,
@@ -713,6 +714,11 @@ function getSyncCachesSlot(): SyncCachesSlot {
 }
 
 function AppContent() {
+  // Quien no marca turnos no pasa por la limpieza de la marca: los temporales y descargas olvidadas se borran al abrir la app.
+  useEffect(() => {
+    void borrarTemporales();
+  }, []);
+
   const colorScheme = useColorScheme();
   const [loaded] = useFonts({
     SpaceMono: require('./assets/fonts/SpaceMono-Regular.ttf'),
