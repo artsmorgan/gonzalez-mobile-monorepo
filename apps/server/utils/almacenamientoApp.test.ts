@@ -8,7 +8,7 @@ import {
   esCopiaLocalBorrable,
   esFotoEnBase64,
   esRefFoto,
-  esTemporalBorrable,
+  esDescargaOlvidada, esTemporalBorrable,
   sacarFotosDeCacheVisitantes,
   sacarFotosDeEntregas,
   sacarFotosDeVisitantes,
@@ -96,7 +96,21 @@ describe('limpieza antes de marcar', () => {
   it('las copias se borran solo antes de la entrada con conexión; los temporales, en toda marca', () => {
     const s = leer('screens/MarcarIngresoSalidaScreen.tsx');
     assert.equal(s.split('await borrarCopiasLocales()').length - 1, 1);
-    assert.equal(s.split('await borrarTemporales()').length - 1, 1);
+    assert.equal(s.split('await borrarTemporales()').length - 1, 2); // antes de marcar y al renovar el turno
+    assert.match(leer('App.tsx'), /void borrarTemporales\(\);/);
+  });
+});
+
+describe('renovación del turno', () => {
+  it('un ingreso registrado fuera de la app también limpia', () => {
+    const s = leer('screens/MarcarIngresoSalidaScreen.tsx');
+    assert.match(s, /ingresoConocido = marca_cache\.id === marca_send\.id && marca_cache\.hora_entrada_digitada != null;/);
+    assert.match(s, /marca_send\.hora_salida_digitada == null && !ingresoConocido\)/);
+  });
+
+  it('reconoce el instalador y las descargas para ver, no los archivos de trabajo', () => {
+    for (const n of ['MonitoreApp.apk', 'planillas_doc_1.pdf', 'checklist_doc_a.jpg', 'reporte_5_1_x.xlsx', 'reportes_3_1_x.zip']) assert.ok(esDescargaOlvidada(n), n);
+    for (const n of ['foto_cola_a.jpg', 'ExponentAsset-1.png', 'main_structure_cache.json']) assert.equal(esDescargaOlvidada(n), false, n);
   });
 });
 
